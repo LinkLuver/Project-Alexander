@@ -824,6 +824,28 @@ force_parliament_issue = {
 	}
 }
 
+reroll_parliament_agendas = {
+	type = parliament
+
+	price = price:reroll_parliament_agendas
+
+	allow = {
+		scope:actor = {
+			is_active_parliament = yes
+			has_parliament_agendas = yes
+		}
+	}
+
+	effect = {
+		scope:actor = {
+			reroll_parliament_agendas = yes
+		}
+	}
+
+	ai_tick = never
+	automation_tick = never
+}
+
 challenge_bureaucratic_entrenchment = {
 	type = parliament
 	
@@ -977,6 +999,154 @@ declare_holidays_request = { #P:A TODO Not sure if we wanna keep this, especiall
 				}
 				value = 10
 			}
+		}
+	}
+}
+
+force_parliament_support = {
+	type = parliament
+
+	sound = PARLIAMENT_REQUEST_MORE_TAXES
+
+	ai_tick = daily
+	ai_tick_frequency = 100
+	automation_tick = daily
+	automation_tick_frequency = 7
+	player_automated_category = parliament
+
+	allow = {
+		scope:actor = {
+			is_active_parliament = yes
+			political_influence >= {
+				value = political_influence_radical_penalty
+				multiply = -1
+			}
+		}
+	}
+
+	effect = {
+		scope:actor = {
+			add_political_influence = political_influence_radical_penalty
+			change_parliament_issue_support = {
+				value = 0.25
+			}
+			if = {
+				limit = {
+					modifier:nobles_estate_can_participate_in_parliament = yes
+					country_has_estate = estate_type:nobles_estate
+				}
+				add_estate_satisfaction = {
+					type = estate_type:nobles_estate
+					value = -0.10
+				}
+			}
+			if = {
+				limit = {
+					modifier:clergy_estate_can_participate_in_parliament = yes
+					country_has_estate = estate_type:clergy_estate
+				}
+				add_estate_satisfaction = {
+					type = estate_type:clergy_estate
+					value = -0.10
+				}
+			}
+			if = {
+				limit = {
+					modifier:burghers_estate_can_participate_in_parliament = yes
+					country_has_estate = estate_type:burghers_estate
+				}
+				add_estate_satisfaction = {
+					type = estate_type:burghers_estate
+					value = -0.10
+				}
+			}
+			if = {
+				limit = {
+					modifier:peasants_estate_can_participate_in_parliament = yes
+					country_has_estate = estate_type:peasants_estate
+				}
+				add_estate_satisfaction = {
+					type = estate_type:peasants_estate
+					value = -0.10
+				}
+			}
+		}
+	}
+
+	ai_will_do = {
+		# Base negative — costs 75 PI and upsets every participating estate
+		subtract = {
+			value = 2
+			desc = "base reluctance"
+		}
+
+		# Never waste this if support is already above the request threshold
+		add = {
+			if = {
+				limit = {
+					scope:actor = {
+						or = {
+							parliament_issue_support >= parliament_request_support
+							parliament_issue_support < 0.25
+						}
+					}
+				}
+				value = -1000
+			}
+			desc = "too high or too low support"
+		}
+
+		# Core value: support is below threshold and we cannot act without a boost
+		add = {
+			if = {
+				limit = {
+					scope:actor = {
+						parliament_issue_support < parliament_request_support
+					}
+				}
+				value = 5
+			}
+			desc = "below threshold"
+		}
+
+		# Urgency when at war — need taxes and levies from parliament
+		add = {
+			if = {
+				limit = {
+					scope:actor = { at_war = yes }
+				}
+				value = 3
+			}
+			desc = "at war"
+		}
+
+		# Strong urgency when losing — every parliamentary tool matters
+		add = {
+			if = {
+				limit = {
+					scope:actor = { is_in_losing_war = yes }
+				}
+				value = 5
+			}
+			desc = "losing war"
+		}
+
+		# Caution: avoid compounding estate grievances when multiple estates already discontented
+		add = {
+			if = {
+				limit = {
+					scope:actor = {
+						calc_true_if = {
+							amount >= 2
+							estate_satisfaction:nobles_estate < 0.5
+							estate_satisfaction:clergy_estate < 0.5
+							estate_satisfaction:burghers_estate < 0.5
+						}
+					}
+				}
+				value = -4
+			}
+			desc = "low estate satisfaction"
 		}
 	}
 }
