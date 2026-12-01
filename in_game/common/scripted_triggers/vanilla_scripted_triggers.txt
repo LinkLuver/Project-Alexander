@@ -1,0 +1,5830 @@
+﻿#P:A Vanilla objects Project Alexander keeps, in its own version, over PA: Core. Each section names the vanilla file and the game version its text was last matched to, the base for the next patch's 3-way diff.
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/international_organization_triggers.txt
+##############################################
+# Personal Unions International Organization #
+##############################################
+REPLACE_OR_CREATE:is_same_ruler_personal_union = {
+	custom_description = {
+		text = is_same_ruler_personal_union_text
+		any_international_organization_member = {
+			ruler ?= { save_temporary_scope_as = ruler_character }
+		}
+		any_international_organization_member = {
+			ruler ?= scope:ruler_character
+			count > 1
+		}
+	}
+}
+
+REPLACE_OR_CREATE:is_most_likely_candidate_for_seniority = {
+	trigger_if = {
+		limit = { exists = $union$ }
+		save_temporary_scope_value_as = {
+			name = union_highest_non_root_economical_base
+			value = {
+				value = 0
+				$union$ = {
+					ordered_international_organization_member = {
+						limit = { this != root }
+						order_by = country_economical_base
+						max = 1
+						check_range_bounds = no
+						add = country_economical_base
+					}
+				}
+			}
+		}
+		country_economical_base >= scope:union_highest_non_root_economical_base
+	}
+	trigger_else = {
+		exists = $union$
+	}
+}
+
+REPLACE_OR_CREATE:get_most_likely_candidate_for_seniority = {
+	trigger_if = {
+		limit = { exists = $union$ }
+		save_temporary_scope_value_as = {
+			name = union_highest_non_root_economical_base
+			value = {
+				value = 0
+				$union$ = {
+					ordered_international_organization_member = {
+						order_by = country_economical_base
+						max = 1
+						check_range_bounds = no
+						add = country_economical_base
+					}
+				}
+			}
+		}
+		$union$ = {
+			trigger_if = {
+				limit = { has_variable = pre_selected_senior_partner }
+				var:pre_selected_senior_partner = {
+					country_economical_base >= scope:union_highest_non_root_economical_base
+					save_temporary_scope_as = likely_senior_partner
+				}
+			}
+			trigger_else = {
+				any_international_organization_member = {
+					country_economical_base >= scope:union_highest_non_root_economical_base
+					save_temporary_scope_as = likely_senior_partner
+				}
+			}
+		}
+	}
+	trigger_else = {
+		exists = $union$
+	}
+}
+
+REPLACE_OR_CREATE:get_senior_partner = {
+	trigger_if = {
+		limit = { exists = $union$ }
+		save_temporary_scope_value_as = {
+			name = union_highest_non_root_economical_base
+			value = {
+				value = 0
+				$union$ = {
+					ordered_country_with_special_status_of_type = {
+						type = senior_partner
+						limit = { this != root }
+						order_by = country_economical_base
+						max = 1
+						check_range_bounds = no
+						add = country_economical_base
+					}
+				}
+			}
+		}
+		$union$ = {
+			any_international_organization_member = {
+				country_economical_base >= scope:union_highest_non_root_economical_base
+				save_temporary_scope_as = senior_partner_scope
+			}
+		}
+	}
+	trigger_else = {
+		exists = $union$
+	}
+}
+
+REPLACE_OR_CREATE:policy_is_voting_target = {
+	custom_description = {
+		text = policy_is_voting_target_text
+		object = $policy$
+		trigger_if = {
+			limit = {
+				resolution_is_active = resolution:policy_vote
+				has_variable = io_law_target
+			}
+			hidden_trigger = {
+				var:io_law_target = $policy$
+			}
+		}
+		trigger_else = {
+			NOT = { resolution_is_active = resolution:policy_vote }
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/00_clothing_triggers.txt
+#P:A TODO Manual cleanup of file required
+# CORE TRIGGERS
+REPLACE_OR_CREATE:portrait_clothing_trigger = {
+	gfx_culture_applicable = $CULTURE_FLAG$
+}
+
+REPLACE_OR_CREATE:portrait_country_clothing_trigger = {
+	employer ?= {
+		gfx_culture_applicable = $CULTURE_FLAG$
+	}
+}
+
+REPLACE_OR_CREATE:portrait_religion_clothing_trigger = {
+	gfx_culture_applicable = $RELIGION_FLAG$
+}
+
+# AGE TRIGGERS
+REPLACE_OR_CREATE:portrait_early_trigger = {
+	OR = {
+		birth_age = age:age_1_princes
+		birth_age = age:age_2_imperialism
+	}
+}
+
+REPLACE_OR_CREATE:portrait_mid_trigger = {
+	OR = {
+		birth_age = age:age_3_TBD
+		#birth_age = age:age_4_reformation
+	}
+}
+
+REPLACE_OR_CREATE:portrait_late_trigger = {
+	OR = {
+		always = no
+		#birth_age = age:age_5_absolutism
+		#birth_age = age:age_6_revolutions
+	}
+}
+
+# SITUATIONAL TRIGGERS
+REPLACE_OR_CREATE:portrait_is_hre_elector_trigger = {
+	trigger_if = {
+		limit = { exists = this } # To check if this is an actual character
+		AND = {
+			is_ruler = yes
+			any_ruling_countries = {
+				government_type = government_type:monarchy
+				#exists = international_organization:hre #P:A Removed vanilla reference
+				#has_special_status_in_international_organization = { #P:A Removed vanilla reference
+					#type = special_status:elector
+					#international_organization = international_organization:hre
+				#}
+				always = no #P:A Removed vanilla reference
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:portrait_is_ruler_of_trigger = {
+	trigger_if = {
+		limit = { exists = this } # To check if this is an actual character
+		OR = {
+			AND = {
+				any_ruling_countries = { tag = $COUNTRY$ }
+				is_ruler = yes
+			}
+			AND = {
+				any_ruling_countries = { tag = $COUNTRY$ }
+				is_alive = no
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:portrait_cannot_wear_armor_trigger = {
+	# Will remove armor and helmet if true
+	OR = {
+		# Various reasons from being blocked
+		is_adult = no
+		modifier:blocked_from_being_leader = yes
+		is_religious_figure = yes
+
+		# Clergy in Catholic Military Orders
+		AND = {
+			portrait_clergy_trigger = { RELIGION_GFX = catholic_gfx }
+			#NOT = { employer ?= { has_reform = government_reform:military_order_reform } } #P:A Removed vanilla reference
+		}
+
+		# Clergy Estate but Military Orders
+		AND = {
+			has_estate = estate_type:clergy_estate
+			any_ruling_countries = {
+				#NOT = { has_reform = government_reform:military_order_reform } #P:A Removed vanilla reference
+			}
+		}
+
+		# Ruler of Theocracy but Military Orders
+		AND = {
+			is_ruler = yes
+			owner = {
+				government_type = government_type:theocracy
+				#NOT = { has_reform = government_reform:military_order_reform } #P:A Removed vanilla reference
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:portrait_wear_armor_trigger = {
+	exists = this
+	NOT = { portrait_cannot_wear_armor_trigger = yes }
+	OR = {
+		is_general = yes
+		is_mercenary_leader = yes
+		AND = {
+			has_trait_category = general
+			NOR = {
+				has_trait = unsuited_for_army_command
+				has_trait = unsuited_for_naval_command
+			}
+		}
+		any_ruling_countries = {
+			OR = {
+				AND = {
+					#has_reform = government_reform:military_order_reform #P:A Removed vanilla reference
+					portrait_religion_clothing_trigger = { RELIGION_FLAG = western_christian_gfx }
+					always = no #P:A Removed vanilla reference
+				}
+				country_type = army
+			}
+		}
+		AND = {
+			mil > 75
+			employer ?= {
+				OR = {
+					AND = {
+						#has_reform = government_reform:military_order_reform #P:A Removed vanilla reference
+						portrait_religion_clothing_trigger = { RELIGION_FLAG = western_christian_gfx }
+						always = no #P:A Removed vanilla reference
+					}
+					country_type = army
+				}
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:portrait_wear_helmet_trigger = {
+	exists = this
+	NOR = {
+		portrait_wear_armor_trigger = no # The character must have an armor to wear an helmet
+		#any_ruling_countries = { has_reform = government_reform:military_order_reform } #P:A Removed vanilla reference
+		AND = {
+			any_ruling_countries = { country_rank_level >= 3 }
+			gfx_culture_applicable = european_gfx
+		}
+	}
+	OR = {
+		is_general = yes
+		is_mercenary_leader = yes
+		any_ruling_countries = { country_type = army }
+	}
+}
+
+REPLACE_OR_CREATE:portrait_wear_crowned_helmet_trigger = {
+	exists = this
+	portrait_wear_armor_trigger = yes # The character must have an armor to wear an helmet
+	OR = {
+		is_general = yes
+		is_mercenary_leader = yes
+		any_ruling_countries = { country_type = army }
+	}
+}
+
+REPLACE_OR_CREATE:portrait_muslim_trigger = {
+	trigger_if = {
+		limit = { 
+			portrait_religion_clothing_trigger = { RELIGION_FLAG = muslim_gfx }
+			gfx_culture_applicable = european_gfx
+		}
+		portrait_$RANK$_trigger = { CULTURE_GFX = european_gfx }
+	}
+	trigger_else_if = {
+		limit = { 
+			portrait_religion_clothing_trigger = { RELIGION_FLAG = muslim_gfx }
+			gfx_culture_applicable = african_gfx
+		}
+		portrait_$RANK$_trigger = { CULTURE_GFX = african_gfx }
+	}
+	trigger_else_if = {
+		limit = { 
+			portrait_religion_clothing_trigger = { RELIGION_FLAG = muslim_gfx }
+			gfx_culture_applicable = east_african_gfx
+		}
+		portrait_$RANK$_trigger = { CULTURE_GFX = east_african_gfx }
+	}
+	trigger_else_if = {
+		limit = { 
+			portrait_religion_clothing_trigger = { RELIGION_FLAG = muslim_gfx }
+			gfx_culture_applicable = indian_gfx
+		}
+		portrait_$RANK$_trigger = { CULTURE_GFX = indian_gfx }
+	}
+	trigger_else_if = {
+		limit = { 
+			portrait_religion_clothing_trigger = { RELIGION_FLAG = muslim_gfx }
+			gfx_culture_applicable = north_american_gfx
+		}
+		portrait_$RANK$_trigger = { CULTURE_GFX = north_american_gfx }
+	}
+	trigger_else_if = {
+		limit = { 
+			portrait_religion_clothing_trigger = { RELIGION_FLAG = muslim_gfx }
+			gfx_culture_applicable = south_american_gfx
+		}
+		portrait_$RANK$_trigger = { CULTURE_GFX = south_american_gfx }
+	}
+	trigger_else_if = {
+		limit = { 
+			portrait_religion_clothing_trigger = { RELIGION_FLAG = muslim_gfx }
+			gfx_culture_applicable = east_asian_gfx
+		}
+		portrait_$RANK$_trigger = { CULTURE_GFX = east_asian_gfx }
+	}
+	trigger_else = { always = no }
+}
+
+REPLACE_OR_CREATE:portrait_abrahamic_african_trigger = {
+	trigger_if = {
+		limit = { 
+			portrait_religion_clothing_trigger = { RELIGION_FLAG = abrahamic_gfx }
+			gfx_culture_applicable = african_gfx
+		}
+		portrait_$RANK$_trigger = { CULTURE_GFX = african_gfx }
+	}
+	trigger_else = { always = no }
+}
+
+## SOCIAL RANKS
+REPLACE_OR_CREATE:portrait_commoner_trigger = {
+	trigger_if = {
+		limit = { exists = this }
+		portrait_clothing_trigger = { CULTURE_FLAG = $CULTURE_GFX$ }
+		OR = {
+			has_estate = estate_type:peasants_estate
+			has_estate = estate_type:tribes_estate
+		}
+	}
+}
+
+REPLACE_OR_CREATE:portrait_low_nobility_trigger = {
+	trigger_if = {
+		limit = { exists = this }
+		portrait_clothing_trigger = { CULTURE_FLAG = $CULTURE_GFX$ }
+	}
+}
+
+REPLACE_OR_CREATE:portrait_high_nobility_trigger = {
+	trigger_if = { # Spouse
+		limit = { 
+			exists = this
+			is_ruler = no
+			is_married = yes
+			num_of_spouses >= 1
+		}
+		any_spouse ?= {
+			is_ruler = yes
+			any_ruling_countries = { 
+				OR = {
+					country_rank_level = 2
+					AND = {
+						country_rank_level >= 3
+						government_type = government_type:republic
+					}
+				}
+			}
+		}
+		portrait_clothing_trigger = { CULTURE_FLAG = $CULTURE_GFX$ }
+	}
+	trigger_else_if = { # Child
+		limit = { 
+			exists = this
+			is_ruler = no
+			is_adult = no
+		}
+		any_parent = {
+			any_ruling_countries = { country_rank_level >= 2 } # all children of dukes and above will wear high nobility child clothing unless they are rulers
+		}
+		portrait_clothing_trigger = { CULTURE_FLAG = $CULTURE_GFX$ }
+	}
+	trigger_else_if = { # Ruler
+		limit = {
+			exists = this
+		}
+		any_ruling_countries = {
+			OR = {
+				country_rank_level = 2
+				AND = { # level 3 republics can't wear royal outfit so they'd fallback on low nobility trigger
+					country_rank_level >= 3
+					government_type = government_type:republic
+				}
+			}
+			NOR = {	
+				government_type = government_type:theocracy
+				#is_leader_of_international_organization = international_organization:hre #P:A Removed vanilla reference
+			}
+		}
+		NOR = {
+			any_ruling_countries = { # makes sure that this is the highest title but for republics
+				country_rank_level > 2
+				NOT = { government_type = government_type:republic }
+			}
+			has_estate = estate_type:clergy_estate
+		}
+		portrait_clothing_trigger = { CULTURE_FLAG = $CULTURE_GFX$ }
+	}
+	trigger_else = { always = no }
+}
+
+REPLACE_OR_CREATE:portrait_clergy_trigger = {
+	trigger_if = {
+		limit = { exists = this }
+		portrait_religion_clothing_trigger = { RELIGION_FLAG = $RELIGION_GFX$ }
+		OR = {
+			has_estate = estate_type:clergy_estate
+			is_religious_figure = yes
+			AND = {
+				is_ruler = yes
+				any_ruling_countries = { government_type = government_type:theocracy }
+			}
+		}
+		NOT = {
+			any_ruling_countries = {
+				OR = {
+					#has_reform = government_reform:military_order_reform #P:A Removed vanilla reference
+					government_type = government_type:monarchy
+					government_type = government_type:republic
+				}
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:portrait_royalty_trigger = {
+	trigger_if = { # Spouse
+		limit = { 
+			exists = this
+			is_ruler = no
+			is_married = yes
+			num_of_spouses >= 1
+		}
+		any_spouse ?= {
+			is_ruler = yes
+			any_ruling_countries = {
+				country_rank_level = 3
+				NOR = {
+					government_type = government_type:theocracy
+					government_type = government_type:republic
+				}
+			}
+		}
+		portrait_country_clothing_trigger = { CULTURE_FLAG = $CULTURE_GFX$ }
+	}
+	trigger_else_if = { # Ruler
+		limit = {
+			exists = this
+		}
+		OR = {
+			any_ruling_countries = {
+				OR = {
+					country_rank_level = 3
+					any_international_organizations_member_of = {
+						#international_organization_type = international_organization_type:high_kingship #P:A Removed vanilla reference
+						exists = leader_country
+						leader_country ?= prev
+						always = no #P:A Removed vanilla reference
+					}
+				}
+				NOR = {
+					government_type = government_type:theocracy
+					government_type = government_type:republic
+				}
+			}
+			AND = {
+				character_is_co_ruler_trigger = yes
+				owner ?= {
+					OR = {
+						country_rank_level = 3
+						any_international_organizations_member_of = {
+							#international_organization_type = international_organization_type:high_kingship #P:A Removed vanilla reference
+							exists = leader_country
+							leader_country ?= prev
+							always = no #P:A Removed vanilla reference
+						}
+					}
+					NOR = {
+						government_type = government_type:theocracy
+						government_type = government_type:republic
+					}
+				}
+			}
+		}
+		portrait_country_clothing_trigger = { CULTURE_FLAG = $CULTURE_GFX$ }
+	}
+	trigger_else = { always = no }
+}
+
+REPLACE_OR_CREATE:portrait_imperial_trigger = {
+	trigger_if = { # Spouse
+		limit = {
+			exists = this
+			is_ruler = no
+			is_married = yes
+			num_of_spouses >= 1
+		}
+		any_spouse ?= {
+			is_ruler = yes
+			any_ruling_countries = {
+				OR = {
+					country_rank_level = 4
+					#is_leader_of_international_organization = international_organization:hre #P:A Removed vanilla reference
+				}
+				NOR = {
+					government_type = government_type:theocracy
+					government_type = government_type:republic
+				}
+			}
+		}
+		portrait_country_clothing_trigger = { CULTURE_FLAG = $CULTURE_GFX$ }
+	}
+	trigger_else_if = { # Ruler
+		limit = {
+			exists = this
+		}
+		OR = {
+			any_ruling_countries = {
+				OR = {
+					country_rank_level = 4
+					#is_leader_of_international_organization = international_organization:hre #P:A Removed vanilla reference
+				}
+				NOR = {
+					government_type = government_type:theocracy
+					government_type = government_type:republic
+				}
+			}
+			AND = {
+				character_is_co_ruler_trigger = yes
+				owner ?= {
+					OR = {
+						country_rank_level = 4
+						any_international_organizations_member_of = {
+							#international_organization_type = international_organization_type:high_kingship #P:A Removed vanilla reference
+							exists = leader_country
+							leader_country ?= prev
+							always = no #P:A Removed vanilla reference
+						}
+					}
+					NOR = {
+						government_type = government_type:theocracy
+						government_type = government_type:republic
+					}
+				}
+			}
+		}
+		portrait_country_clothing_trigger = { CULTURE_FLAG = $CULTURE_GFX$ }
+	}
+	trigger_else = { always = no }
+}
+
+## SPECIFIC TRIGGERS
+REPLACE_OR_CREATE:portrait_is_patriarch_trigger = {
+	trigger_if = {
+		limit = { exists = this }
+		portrait_clergy_trigger = { RELIGION_GFX = eastern_christian_gfx }
+		OR = {
+			any_ruling_countries = { country_rank_level >= 3 }
+			has_variable = is_patriarch
+			has_variable = is_pentarch
+		}
+	}
+}
+
+## DISEASES
+REPLACE_OR_CREATE:portrait_bubonic_plague_trigger = {
+	has_trait = bubonic_plague_trait
+}
+
+REPLACE_OR_CREATE:portrait_disfigurement_trigger = {
+	has_trait = disfigured
+}
+
+REPLACE_OR_CREATE:portrait_healthy_trigger = {
+	has_trait = healthy
+}
+
+REPLACE_OR_CREATE:portrait_hunchback_trigger = {
+	has_trait = hunchback
+}
+
+REPLACE_OR_CREATE:portrait_illness_trigger = {
+	has_trait = sickly
+}
+
+REPLACE_OR_CREATE:portrait_pox_scars_trigger = {
+	has_trait = pockmarked_trait
+}
+
+REPLACE_OR_CREATE:portrait_smallpox_trigger = {
+	has_trait = smallpox_trait
+}
+
+REPLACE_OR_CREATE:portrait_scarred_trigger = {
+	has_trait = scarred
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/00_event_illustration_triggers.txt
+REPLACE_OR_CREATE:event_illustration_background_trigger = {
+	
+	# location
+	trigger_if = {
+		limit = { NOT = { exists = scope:target_location } }
+
+		trigger_if = { limit = { exists = scope:target_pop_bckg } scope:target_pop_bckg.location = { save_temporary_scope_as = target_location } }
+
+		trigger_if = {
+			limit = { NOT = { exists = scope:target_location } }			
+			trigger_if = { limit = { exists = scope:target_character } scope:target_character.location = { save_temporary_scope_as = target_location } }
+		}
+		trigger_if = {
+			limit = { NOT = { exists = scope:target_location } }			
+			trigger_if = { limit = { exists = capital } capital = { save_temporary_scope_as = target_location } }
+		}
+	}
+
+	# culture
+	trigger_if = {
+		limit = { NOT = { exists = scope:target_culture_bckg } }
+
+		trigger_if = { limit = { exists = scope:target_pop_bckg } scope:target_pop_bckg.culture = { save_temporary_scope_as = target_culture_bckg } }
+
+		trigger_if = {
+			limit = { NOT = { exists = scope:target_culture_bckg } }
+			trigger_if = { limit = { exists = scope:target_location } scope:target_location.dominant_culture = { save_temporary_scope_as = target_culture_bckg } }
+		}
+		trigger_if = {
+			limit = { NOT = { exists = scope:target_culture_bckg } }
+			root.culture = { save_temporary_scope_as = target_culture_bckg }
+		}
+	}
+
+	# religion
+	trigger_if = {
+		limit = { NOT = { exists = scope:target_religion_bckg } }
+
+		trigger_if = { limit = { exists = scope:target_pop_bckg } scope:target_pop_bckg.religion = { save_temporary_scope_as = target_religion_bckg } }
+
+		trigger_if = {
+			limit = { NOT = { exists = scope:target_religion_bckg } }
+			trigger_if = { limit = { exists = scope:target_location } scope:target_location.dominant_religion = { save_temporary_scope_as = target_religion_bckg } }
+		}
+		trigger_if = {
+			limit = { NOT = { exists = scope:target_religion_bckg } }
+			root.religion = { save_temporary_scope_as = target_religion_bckg }
+		}
+	}
+
+	# pop type 
+	trigger_if = {
+		limit = { NOT = { exists = scope:target_pop_type_bckg } }
+
+		trigger_if = { limit = { exists = scope:target_pop_bckg } scope:target_pop_bckg.pop_type = { save_temporary_scope_as = target_pop_type_bckg } }
+	}
+}
+
+REPLACE_OR_CREATE:event_illustration_foreground_trigger = {
+	# location
+	trigger_if = {
+		limit = { NOT = { exists = scope:target_location } }
+
+		trigger_if = { limit = { exists = scope:target_pop } scope:target_pop.location = { save_temporary_scope_as = target_location } }
+
+		trigger_if = {
+			limit = { NOT = { exists = scope:target_location } }			
+			trigger_if = { limit = { exists = scope:target_character } scope:target_character.location = { save_temporary_scope_as = target_location } }
+		}
+		trigger_if = {
+			limit = { NOT = { exists = scope:target_location } }			
+			trigger_if = { limit = { exists = capital } capital = { save_temporary_scope_as = target_location } }
+		}
+	}
+
+	# culture
+	trigger_if = {
+		limit = { NOT = { exists = scope:target_culture } }
+
+		trigger_if = { limit = { exists = scope:target_pop } scope:target_pop.culture = { save_temporary_scope_as = target_culture } }
+
+		trigger_if = {
+			limit = { NOT = { exists = scope:target_culture } }
+			trigger_if = { limit = { exists = scope:target_location } scope:target_location.dominant_culture = { save_temporary_scope_as = target_culture } }
+		}
+		trigger_if = {
+			limit = { NOT = { exists = scope:target_culture } }
+			root.culture = { save_temporary_scope_as = target_culture }
+		}
+	}
+
+	# religion
+	trigger_if = {
+		limit = { NOT = { exists = scope:target_religion } }
+
+		trigger_if = { limit = { exists = scope:target_pop } scope:target_pop.religion = { save_temporary_scope_as = target_religion } }
+
+		trigger_if = {
+			limit = { NOT = { exists = scope:target_religion } }
+			trigger_if = { limit = { exists = scope:target_location } scope:target_location.dominant_religion = { save_temporary_scope_as = target_religion } }
+		}
+		trigger_if = {
+			limit = { NOT = { exists = scope:target_religion } }
+			root.religion = { save_temporary_scope_as = target_religion }
+		}
+	}
+
+	# pop type 
+	trigger_if = {
+		limit = { NOT = { exists = scope:target_pop_type } }
+
+		trigger_if = { limit = { exists = scope:target_pop } scope:target_pop.pop_type = { save_temporary_scope_as = target_pop_type } }
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/building_triggers.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:is_adjacent_to_owned_or_subject_owns = {
+	custom_tooltip = {
+		text = is_adjacent_to_owned_or_subject_owns
+		any_neighbor_location = {
+			OR = {
+				owner ?= scope:actor 
+				owner ?= { 
+					exists = overlord
+					overlord = scope:actor 
+				}
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:is_coastal_within_range = { 
+	custom_tooltip = {
+		text = is_coastal_within_range
+		
+		is_coastal = yes
+		within_colonial_range_of = scope:actor
+	}
+}
+
+REPLACE_OR_CREATE:has_midgame_manufactory_building = {
+	any_buildings_in_location = {
+		building_type = {
+			has_tag = midgame_manufactory
+		}
+	}
+}
+
+REPLACE_OR_CREATE:has_land_military_building = {
+	any_buildings_in_location = {
+		building_type = {
+			building_manpower_produced > 0
+		}
+	}
+}
+
+REPLACE_OR_CREATE:has_military_producing_building = {
+	any_buildings_in_location = {
+		OR = {
+			#building_produced_goods = goods:weaponry #P:A Removed vanilla reference
+			building_produced_goods = goods:firearms		
+			building_produced_goods = goods:cannons		
+		}
+	}
+}
+
+REPLACE_OR_CREATE:has_any_guild_building = {
+	any_buildings_in_location = {
+		building_type = {
+			has_tag = guild
+		}
+	}
+}
+
+REPLACE_OR_CREATE:owner_owns_no_copies_of_building = {
+	custom_tooltip = {
+		text = owner_owns_no_copies_of_building_tt
+		owner = {
+			not = {
+				any_owned_location = {
+					has_building = building_type:$type$
+				}
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:is_historical_route_of_great_wall = {
+	custom_tooltip = {
+		text = is_historical_route_of_great_wall_tt
+		OR = {
+			#Ancient wall route
+			location_key = yangguan
+			location_key = shazhou
+			location_key = kuyu_shazhou
+			location_key = chijin
+			location_key = jinta
+			location_key = suzhou_gansu
+			location_key = gaotai
+			location_key = ganzhou
+			location_key = shandan
+			location_key = yongchang_ganzhou
+			location_key = xiliang
+			location_key = gulang
+			location_key = longxi_gongchang
+			location_key = tongwei
+			location_key = jingning
+			location_key = sanchuan
+			location_key = kaicheng_guyuan
+			location_key = baimachen
+			location_key = huanzhou_qingyang
+			location_key = anbian
+			location_key = jingbian
+			location_key = huaiyuan_mizhi
+			location_key = yulin
+			location_key = kaiguang
+			location_key = shenmu
+			location_key = fugu
+			location_key = hebin
+			location_key = yinshan
+			location_key = wuchuan
+			location_key = pingdi
+			location_key = jining
+			location_key = erdao
+			location_key = weining
+			location_key = xuanping
+			location_key = xuande
+			location_key = longmen_chicheng
+			location_key = dushikou
+			location_key = yixingzhou
+			location_key = liuyuan
+			location_key = songzhou
+			location_key = quanning
+			location_key = naiman
+			location_key = yizhou_jurchen
+			location_key = kaicheng
+			#Ming wall route
+			location_key = lutang
+			location_key = yingli
+			location_key = mingsha
+			location_key = lingwu
+			location_key = ningxia
+			location_key = lingzhou
+			location_key = yanchi
+			location_key = piantouguan
+			location_key = shenwu
+			location_key = ningbian
+			location_key = zhenwu
+			location_key = liangcheng
+			location_key = guozhou
+			location_key = jianzhou_daizhou
+			location_key = lingqiu
+			location_key = feihu
+			location_key = lingxian_shanxi
+			location_key = baoan_baoan
+			location_key = huairou
+			location_key = miyun
+			location_key = luanyang
+			location_key = xiabancheng
+			location_key = kuanhe_xingzhou
+			location_key = sanchakou
+			location_key = longshan
+			location_key = shenshui
+			location_key = xiankang
+			location_key = yizhou_jinzhou
+			location_key = dalinghe
+			location_key = shenyang
+			location_key = fushun_liaoyang
+			location_key = qinhe
+			location_key = dingliao
+			location_key = dandong
+		}
+	}
+}
+
+REPLACE_OR_CREATE:has_great_or_unique_palace = {
+	any_buildings_in_location = {
+		building_type = {
+			has_tag = unique_palace
+		}
+	}
+}
+
+REPLACE_OR_CREATE:show_production_building_trigger = { 
+	any_buildings_in_location = {
+		OR = {
+			building_category = consumer_goods_category
+			building_category = weapons_industry_category
+			building_category = basic_industry_category
+		}
+		count > 10	
+	}
+}
+
+REPLACE_OR_CREATE:is_no_longer_capital = {
+	location ?= {
+		is_capital = no
+		owner ?= { in_civil_war = no }
+	}
+}
+
+# Scope into the TC that owns root.region so the cap is checked on the actual building owner, not the overlord.
+REPLACE_OR_CREATE:can_build_satellite_trade_building = {
+	OR = {
+		scope:actor = {
+			is_subject = yes
+			total_effective_building_levels:$BUILDING_TYPE$ < {
+				value = overlord.modifier:number_of_satellite_trade_buildings
+			}
+		}
+		AND = {
+			NOT = { scope:actor = { is_subject = yes } }
+			scope:actor = {
+				any_subject = {
+					custom_tooltip = {
+						text = trade_company_home_region_tt
+						has_variable = trade_company_home_region
+					}
+					custom_tooltip = {
+						text = trade_company_regions_tt
+						is_target_in_variable_list = {
+							name = trade_company_regions
+							target = root.region
+						}
+					}
+					total_effective_building_levels:$BUILDING_TYPE$ < {
+						value = overlord.modifier:number_of_satellite_trade_buildings
+					}
+				}
+			}
+		}
+	}
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/cabinet_triggers.txt
+REPLACE_OR_CREATE:cabinet_already_performing_same_task_on_target = {
+	custom_description = {
+		text = cabinet_already_performing_same_task_on_target_text
+		scope:actor = {
+			any_cabinet ?= {
+				has_cabinet_action = yes
+				cabinet_action = cabinet_action:$cabinet_action$
+				interaction_target:$interaction_target$ ?= root
+			}
+		}
+	}
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/character_background_triggers.txt
+#P:A TODO Review imported vanilla file (1.4.7)
+REPLACE_OR_CREATE:character_bg_use_general = {
+	OR = {
+		is_general = yes
+		has_trait_category = general
+	}
+	modifier:blocked_from_being_leader = no
+}
+
+REPLACE_OR_CREATE:character_bg_use_admiral = {
+	OR = {
+		is_admiral = yes
+		has_trait_category = admiral
+	}
+	modifier:blocked_from_being_leader = no
+}
+
+REPLACE_OR_CREATE:character_bg_use_royalty = {
+	OR = {
+		is_ruler = yes
+		is_regent = yes
+		is_heir = yes
+		is_consort = yes
+	}
+}
+
+REPLACE_OR_CREATE:character_bg_use_artist = {
+	is_artist = yes
+}
+
+REPLACE_OR_CREATE:character_bg_use_clergy = {
+	OR = {
+		has_estate = estate_type:clergy_estate
+		is_religious_order_member = yes
+	}
+}
+
+REPLACE_OR_CREATE:character_bg_use_nobles = {
+	has_estate = estate_type:nobles_estate
+}
+
+REPLACE_OR_CREATE:character_bg_use_burghers = {
+	has_estate = estate_type:burghers_estate
+}
+
+REPLACE_OR_CREATE:character_bg_use_peasants = {
+	has_estate = estate_type:peasants_estate
+}
+
+#P:A Vanilla 1.4.7 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/character_triggers.txt
+REPLACE_OR_CREATE:character_age_filter_trigger = {
+	age_in_years >= scope:min_value
+	age_in_years <= scope:max_value
+}
+
+REPLACE_OR_CREATE:character_can_marry_trigger = {
+	is_eligible_for_marriage = yes
+}
+
+REPLACE_OR_CREATE:character_can_marry_recipient_trigger = {
+	# root = character proposing
+	# scope:recipient = character target of proposal
+
+	OR = {
+		AND = {
+			NOT = {
+				OR = {
+					owner ?= { modifier:country_celtic_marriage_banned = yes }
+					scope:recipient ?= { owner ?= { modifier:country_celtic_marriage_banned = yes } }
+				}
+			}
+			OR = {
+				AND = {
+					culture ?= { has_culture_group = culture_group:celtic_group }
+					NOT = { scope:recipient.culture ?= { has_culture_group = culture_group:celtic_group } }
+				}
+				AND = {
+					scope:recipient.culture ?= { has_culture_group = culture_group:celtic_group }
+					NOT = { culture ?= { has_culture_group = culture_group:celtic_group } }
+				}
+			}
+		}
+		AND = {
+			culture ?= { has_culture_group = culture_group:celtic_group }
+			scope:recipient.culture ?= { has_culture_group = culture_group:celtic_group }
+		}
+		AND = {
+			NOT = { culture ?= { has_culture_group = culture_group:celtic_group } }
+			NOT = { scope:recipient.culture ?= { has_culture_group = culture_group:celtic_group } }
+		}
+	}
+}
+
+REPLACE_OR_CREATE:is_legally_male = {
+	custom_tooltip = {
+		text = is_legally_male
+		OR = {
+			is_female = no
+			modifier:is_praefecta = yes
+		}
+	}
+}
+
+REPLACE_OR_CREATE:is_a_praefecta = {
+	is_female = yes
+	modifier:is_praefecta = yes
+}
+
+REPLACE_OR_CREATE:has_religion_of_country_heir_law = {
+	trigger_if = {
+		limit = {
+			$country$ = {
+				modifier:heir_of_any_religion = yes
+			}
+		}
+		hidden_trigger = { always = yes }
+	}
+	trigger_else_if = {
+		limit = {
+			$country$ = {
+				modifier:heir_of_same_religion_group = yes
+			}
+		}
+		religion.group = $country$.religion.group
+	}
+	trigger_else = {
+		religion = $country$.religion
+	}
+}
+
+REPLACE_OR_CREATE:can_adopt_religion_of_country = {
+    owner ?= $country$
+    religion != $country$.religion
+    OR = {
+        is_religious_figure = no
+    }
+}
+
+REPLACE_OR_CREATE:can_become_a_ruler = {
+	is_alive = yes
+	is_adult = yes
+	has_exploration = no
+	has_exploration_construction = no
+	modifier:blocked_from_cabinet = no
+	modifier:blocked_from_being_ruler = no
+	is_regent = no
+	is_religious_figure = no
+	is_artist = no
+	is_mercenary_leader = no
+}
+
+REPLACE_OR_CREATE:can_become_a_regent = {
+	can_become_a_ruler = yes
+	trigger_if = {
+		limit = {
+			is_female = yes
+			modifier:is_praefecta = no
+		}
+		owner ?= {
+			modifier:disallows_female_rulers = no
+			OR = {
+				modifier:gender_equality = yes
+				succession_law ?= { allow_female = yes }
+			}
+		}
+	}
+	trigger_else = {
+		owner ?= {
+			succession_law ?= { allow_male = yes }
+		}
+	}
+	trigger_if = {
+		limit = {
+			owner ?= { modifier:heir_of_same_religion = yes }
+		}
+		religion = owner.religion
+	}
+	trigger_if = {
+		limit = {
+			owner ?= { modifier:heir_of_same_religion_group = yes }
+		}
+		religion.group = owner.religion.group
+	}
+}
+
+REPLACE_OR_CREATE:can_become_a_leader = {
+	is_alive = yes
+	is_adult = yes
+	is_artist = no
+	in_cabinet = no
+	has_exploration = no
+	has_exploration_construction = no
+	NOT = { exists = rebel }
+	modifier:blocked_from_being_leader = no
+	OR = {
+		NOT = { has_estate = estate_type:peasants_estate }
+		owner = { modifier:no_lowborn_leaders = no }
+	}
+	OR = {
+		is_female = no
+		owner = { modifier:gender_equality = yes }
+	}
+}
+
+# This trigger is UI only
+REPLACE_OR_CREATE:is_valid_for_exploration_ui_only = {
+	is_alive = yes
+	is_adult = yes
+	is_ruler = no
+	is_regent = no
+	is_consort = no
+	is_heir = no
+	is_artist = no
+	is_religious_figure = no
+	has_unit = no
+	in_cabinet = no
+	has_exploration = no
+	has_exploration_construction = no
+	NOT = { exists = rebel }
+	trigger_if = {
+		limit = {
+			is_female = yes
+		}
+		owner = { modifier:gender_equality = yes }
+	}
+}
+
+#This trigger key is used in code so don't change it
+REPLACE_OR_CREATE:should_use_location_scene_trigger = {
+	# root = character
+	# if evaluates true, we use the location illustration of the character's current location 
+	# if no, we use the character background scene
+	
+	OR = {
+		# does the character have an outdoorsy job?
+		#is_general = yes
+		AND = {
+			is_admiral = yes
+			is_ruler = no
+		}
+		AND = {
+			has_exploration = yes
+			is_ruler = no
+		}
+		AND = {
+			has_exploration_construction = yes
+			is_ruler = no
+		}
+		has_estate = estate_type:peasants_estate
+		has_estate = estate_type:tribes_estate
+
+		# does the character belong to an outdoorsy country?
+		owner = {
+			country_type = pop
+		}
+	}
+}
+
+REPLACE_OR_CREATE:character_address_imperial_ruler_trigger = {
+    any_ruling_countries = {
+        AND = {
+            government_type = government_type:monarchy
+            country_rank = country_rank:rank_empire
+        }
+    }
+}
+
+REPLACE_OR_CREATE:character_address_royal_ruler_trigger = {
+    always = no
+}
+
+REPLACE_OR_CREATE:character_in_combat = {
+	custom_description = {
+		text = character_in_combat_text
+		OR = {
+			is_general = yes
+			is_admiral = yes
+		}
+		unit ?= {
+			in_combat = yes
+		}
+	}
+}
+
+REPLACE_OR_CREATE:character_is_co_ruler_trigger = {
+    OR = {
+        has_character_modifier = BYZ_kantakouzenos_co_emperor
+        AND = {
+            has_character_modifier = pa_spartan_diarch_coruler #P:A TODO Define and apply this modifier: no file defines or adds pa_spartan_diarch_coruler yet, so this branch is never true
+            owner = { has_law = pa_spartan_civic_law }
+        }
+    }
+}
+
+REPLACE_OR_CREATE:invite_prince_candidate_trigger = {
+	is_alive = yes
+	trigger_if = {
+		limit = {
+			$RECIPIENT$ = {
+				ruler ?= { has_dynasty = yes }
+			}
+		}
+		has_dynasty = yes
+		dynasty = $RECIPIENT$.ruler.dynasty
+	}
+	is_adult = yes
+	is_female = no
+	modifier:blocked_from_character_interactions = no
+}
+
+#P:A Vanilla 1.4.7 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/country_triggers.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:country_can_ennoble_trigger = {
+	OR = {
+		NOR = {
+			government_type = government_type:republic
+			government_type = government_type:theocracy
+		}
+		AND = {
+			government_type = government_type:republic
+			has_reform = government_reform:noble_elite
+		}
+		AND = {
+			government_type = government_type:theocracy
+			#has_reform = government_reform:military_order_reform #P:A Removed vanilla reference
+			always = no #P:A Removed vanilla reference
+		}
+	}
+}
+
+REPLACE_OR_CREATE:country_rank_is_what = {
+	trigger_if = {
+		limit = {
+			exists = scope:character
+			or = {
+				has_ruler = no
+				not = { ruler = scope:character }
+			}
+			scope:character ?= {
+				exists = "rule_end_date(root)"
+			}
+		}
+		"country_rank_on_date(scope:character.rule_end_date(root))" ?= $target_rank$
+	}
+	trigger_else = {
+		country_rank ?= $target_rank$
+	}
+}
+
+REPLACE_OR_CREATE:country_rank_is_empire = {
+	country_rank_is_what = { target_rank = country_rank:rank_empire }
+}
+
+REPLACE_OR_CREATE:country_rank_is_kingdom = {
+	country_rank_is_what = { target_rank = country_rank:rank_kingdom }
+}
+
+REPLACE_OR_CREATE:country_rank_is_duchy = {
+	country_rank_is_what = { target_rank = country_rank:rank_duchy }
+}
+
+REPLACE_OR_CREATE:country_rank_is_county = {
+	country_rank_is_what = { target_rank = country_rank:rank_county }
+}
+
+REPLACE_OR_CREATE:can_upgrade_country_rank_empire = {
+	is_great_power = yes
+	trigger_if = {
+		limit = { 
+			#country_exists = c:PAP #P:A Removed vanilla reference
+			NOT = { tag = PAP }
+			#religion = religion:catholic  #P:A Removed vanilla reference
+			always = no #P:A Removed vanilla reference
+		}
+		#c:PAP = { #P:A Removed vanilla reference
+			#opinion = { target = root value > 100 }
+		#}
+		always = no #P:A Removed vanilla reference
+	}
+	OR = {
+		total_population > 10000
+		total_true_faith_population > 7500
+		total_accepted_culture_population > 5000
+	}
+	prestige > 70
+	is_subject = no
+}
+
+REPLACE_OR_CREATE:can_upgrade_country_rank_kingdom = {
+	OR = {
+		total_population > 2000
+		total_true_faith_population > 1500
+		total_accepted_culture_population > 1000
+		AND = {
+			has_game_rule = rank_restriction_by_numbers
+			#is_member_of_international_organization = international_organization:hre #P:A Removed vanilla reference
+			OR = {
+				total_population > 2000
+				total_true_faith_population > 1500
+				total_accepted_culture_population > 1000
+			}
+			#international_organization:hre = { #P:A Removed vanilla reference
+				#any_international_organization_member = {
+					#country_rank_level = 3
+					#count < 6
+				#}
+			#}
+			always = no #P:A Removed vanilla reference
+		}
+	}
+	prestige > 50		
+	is_subject = no
+}
+
+REPLACE_OR_CREATE:can_upgrade_country_rank_duchy = {
+	OR = {
+		total_population > 200
+		total_true_faith_population > 150
+		total_accepted_culture_population > 100
+	}
+	prestige > 25
+}
+
+REPLACE_OR_CREATE:can_upgrade_country_rank = {
+	#Purposefully ignores the block modifiers
+	can_upgrade_country_$rank$ = yes
+}
+
+REPLACE_OR_CREATE:is_subject_which_can_ally_target = {
+	custom_description = {
+		text = is_subject_which_can_ally_target_text
+		object = $target$
+		is_subject = yes
+		exists = root.top_overlord
+		trigger_if = {
+			limit = { is_subject_type = appanage }
+			$target$ = {
+				is_subject = yes
+				exists = top_overlord
+				exists = root.top_overlord
+				top_overlord = root.top_overlord
+			}
+		}
+		trigger_else = {
+			always = no
+		}
+	}
+}
+
+REPLACE_OR_CREATE:can_create_subject_alliance = {
+	custom_description = {
+		text = can_create_subject_alliance_text
+		subject = $actor$
+		object = $recipient$
+		$actor$ = {
+			OR = {
+                has_limited_diplomacy = no
+				is_subject_which_can_ally_target = { target = $recipient$ }
+			}
+		}
+		$recipient$ = {
+			OR = {
+                has_limited_diplomacy = no
+				is_subject_which_can_ally_target = { target = $actor$ }
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:alliance_can_exist = {
+	$first$ = {
+		opinion = { target = $second$ value >= 0 }
+		not = { has_blocked_treaties = $second$ }
+		not = { is_subject_of = $second$ }
+		not = { is_rival_of = $second$ }
+		modifier:allowed_alliance = yes
+		NOT = {
+			is_member_of_international_organization_of_type = {
+				type = coalition
+				target = $second$
+			}
+		}
+		NOT = {
+			in_union_with = $second$
+		}
+		is_rebel_country = no
+	}
+	$second$ = {
+		opinion = { target = $first$ value >= 0 }
+		not = { has_blocked_treaties = $first$ }
+		not = { is_subject_of = $first$ }
+		not = { is_rival_of = $first$ }
+		modifier:allowed_alliance = yes
+		NOT = {
+			is_member_of_international_organization_of_type = {
+				type = coalition
+				target = $first$
+			}
+		}
+		is_rebel_country = no
+	}
+	can_create_subject_alliance = {
+		actor = $first$
+		recipient = $second$
+	}
+	NOT = {
+		 AND = {
+			$first$ = {
+				is_hegemon = yes
+			}
+			$second$ = {
+				is_hegemon = yes
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:can_change_primary_culture = {
+	$country$ = {
+		trigger_if = {
+			limit = {
+				is_subject = yes
+			}
+			trigger_if = {
+				limit = {
+					subject_type ?= { only_allowed_overlord_primary_culture = yes }
+				}
+				custom_description = {
+					text = can_change_primary_culture_must_match_overlord_culture
+					overlord ?= {
+						culture = $culture$
+					}
+				}
+			}
+			trigger_else_if = {
+				limit = {
+					subject_type ?= { only_allowed_overlord_primary_or_kindred_culture = yes }
+				}
+				custom_description = {
+					text = can_change_primary_culture_must_match_overlord_or_kindred_culture
+					overlord ?= {
+						culture ?= {
+							OR = {
+								this = $culture$
+								cultural_view = {
+									target = $culture$
+									value = kindred
+								}
+							}
+						}
+					}
+				}
+			}
+			trigger_else = {
+				hidden_trigger = { always = yes }
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:country_can_promote_head_of_cabinet = {
+	NOT = { government_type = government_type:tribe }
+}
+
+REPLACE_OR_CREATE:has_unlocked_advance_trigger = {
+	custom_description = {
+		text = has_unlocked_advance_trigger_text
+		value = advance_type:$type$
+		has_variable = unlocked_advance_$type$
+	}
+}
+
+REPLACE_OR_CREATE:has_unlocked_government_reform_trigger = {
+	custom_description = {
+		text = has_unlocked_government_reform_trigger_text
+		value = government_reform:$type$
+		has_variable = unlocked_government_reform_$type$
+	}
+}
+
+REPLACE_OR_CREATE:is_allied_with = {
+	custom_description = {
+		text = is_allied_with_text
+		object = $target$
+		has_mutual_scripted_relation = {
+			type = relation_type:alliance
+			target = $target$
+		}
+	}
+}
+
+REPLACE_OR_CREATE:same_dynasty_as = {
+	custom_description = {
+		text = same_dynasty_as_text
+		object = $target$
+		OR = {
+			has_ruler = yes
+			has_heir = yes
+		}
+		ruler_or_heir_if_regent ?= {
+			has_dynasty = yes
+			dynasty ?= {
+				save_temporary_scope_as = target_dynasty
+			}
+		}
+		exists = scope:target_dynasty
+		$target$ = {
+			OR = {
+				has_ruler = yes
+				has_heir = yes
+			}
+			ruler_or_heir_if_regent ?= {
+				has_dynasty = yes
+				dynasty ?= scope:target_dynasty
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:has_unlocked_estate_privilege_trigger = {
+	custom_description = {
+		text = has_unlocked_estate_privilege_trigger_text
+		value = estate_privilege:$type$
+		has_variable = unlocked_estate_privilege_$type$
+	}
+}
+
+REPLACE_OR_CREATE:has_unlocked_heir_selection_trigger = {
+	custom_description = {
+		text = has_unlocked_heir_selection_trigger_text
+		value = heir_selection:$type$
+		has_variable = unlocked_heir_selection_$type$
+	}
+}
+
+REPLACE_OR_CREATE:has_unlocked_law_trigger = {
+	custom_description = {
+		text = has_unlocked_law_trigger_text
+		value = law:$type$
+		has_variable = unlocked_law_$type$
+	}
+}
+
+REPLACE_OR_CREATE:has_unlocked_global_law_trigger = {
+	custom_description = {
+		text = has_unlocked_global_law_trigger_text
+		value = law:$type$
+		has_global_variable = unlocked_global_law_$type$
+	}
+}
+
+REPLACE_OR_CREATE:has_unlocked_policy_trigger = {
+	custom_description = {
+		text = has_unlocked_policy_trigger_text
+		value = policy:$type$
+		has_variable = unlocked_policy_$type$
+	}
+}
+
+REPLACE_OR_CREATE:has_unlocked_global_policy_trigger = {
+	custom_description = {
+		text = has_unlocked_global_policy_trigger_text
+		value = policy:$type$
+		has_global_variable = unlocked_global_policy_$type$
+	}
+}
+
+REPLACE_OR_CREATE:has_unlocked_character_interaction_trigger = {
+	custom_description = {
+		text = has_unlocked_character_interaction_trigger_text
+		value = character_interaction:$type$
+		has_variable = unlocked_character_interaction_$type$
+	}
+}
+
+REPLACE_OR_CREATE:has_unlocked_country_interaction_trigger = {
+	custom_description = {
+		text = has_unlocked_country_interaction_trigger_text
+		value = country_interaction:$type$
+		has_variable = unlocked_country_interaction_$type$
+	}
+}
+
+REPLACE_OR_CREATE:has_unlocked_generic_action_trigger = {
+	custom_description = {
+		text = has_unlocked_generic_action_trigger_text
+		value = generic_action:$type$
+		has_variable = unlocked_generic_action_$type$
+	}
+}
+
+REPLACE_OR_CREATE:has_unlocked_cabinet_action_trigger = {
+	custom_description = {
+		text = has_unlocked_cabinet_action_trigger_text
+		value = cabinet_action:$type$
+		has_variable = unlocked_cabinet_action_$type$
+	}
+}
+
+REPLACE_OR_CREATE:has_unlocked_building_trigger = {
+	custom_description = {
+		text = has_unlocked_building_trigger_text
+		value = building_type:$type$
+		has_variable = unlocked_building_$type$
+	}
+}
+
+REPLACE_OR_CREATE:has_unlocked_unit_trigger = {
+	custom_description = {
+		text = has_unlocked_unit_trigger_text
+		value = unit_type:$type$
+		has_variable = unlocked_unit_$type$
+	}
+}
+
+REPLACE_OR_CREATE:has_unlocked_levy_trigger = {
+	custom_description = {
+		text = has_unlocked_levy_trigger_text
+		value = levy_setup:$type$
+		has_variable = unlocked_levy_$type$
+	}
+}
+
+REPLACE_OR_CREATE:has_unlocked_parliament_issue_trigger = {
+	custom_description = {
+		text = has_unlocked_parliament_issue_trigger_text
+		value = parliament_issue:$type$
+		has_variable = unlocked_parliament_issue_$type$
+	}
+}
+
+REPLACE_OR_CREATE:has_unlocked_parliament_agenda_trigger = {
+	custom_description = {
+		text = has_unlocked_parliament_agenda_trigger_text
+		value = parliament_agenda:$type$
+		has_variable = unlocked_parliament_agenda_$type$
+	}
+}
+
+REPLACE_OR_CREATE:has_unlocked_parliament_type_trigger = {
+	custom_description = {
+		text = has_unlocked_parliament_type_trigger_text
+		value = parliament_type:$type$
+		has_variable = unlocked_parliament_type_$type$
+	}
+}
+
+REPLACE_OR_CREATE:has_unlocked_peace_treaty_trigger = {
+	custom_description = {
+		text = has_unlocked_peace_treaty_trigger_text
+		value = peace_treaty:$type$
+		has_variable = unlocked_peace_treaty_$type$
+	}
+}
+
+REPLACE_OR_CREATE:has_unlocked_casus_belli_trigger = {
+	custom_description = {
+		text = has_unlocked_casus_belli_trigger_text
+		value = casus_belli:$type$
+		has_variable = unlocked_casus_belli_$type$
+	}
+}
+
+REPLACE_OR_CREATE:has_unlocked_relation_type_trigger = {
+	custom_description = {
+		text = has_unlocked_relation_type_trigger_text
+		value = relation_type:$type$
+		has_variable = unlocked_relation_type_$type$
+	}
+}
+
+REPLACE_OR_CREATE:has_enabled_disaster_trigger = {
+	custom_description = {
+		text = has_enabled_disaster_trigger_text
+		value = disaster_type:$type$
+		has_variable = enabled_disaster_$type$
+	}
+}
+
+REPLACE_OR_CREATE:has_blocked_disaster_trigger = {
+	custom_description = {
+		text = has_blocked_disaster_trigger_text
+		value = disaster_type:$type$
+		has_variable = blocked_disaster_$type$
+	}
+}
+
+REPLACE_OR_CREATE:has_unlocked_artist_type_trigger = {
+	custom_description = {
+		text = has_unlocked_artist_type_trigger_text
+		value = artist_type:$type$
+		has_variable = unlocked_artist_type_$type$
+	}
+}
+
+REPLACE_OR_CREATE:has_unlocked_work_of_art_definition_trigger = {
+	custom_description = {
+		text = has_unlocked_work_of_art_definition_trigger_text
+		value = work_of_art_type:$type$
+		has_variable = unlocked_work_of_art_definition_$type$
+	}
+}
+
+REPLACE_OR_CREATE:has_unlocked_child_education_trigger = {
+    custom_description = {
+        text = has_unlocked_child_education_trigger_text
+        value = child_education:$type$
+        has_variable = unlocked_child_education_$type$
+    }
+}
+
+REPLACE_OR_CREATE:has_unlocked_mission_trigger = {
+    custom_description = {
+        text = has_unlocked_mission_trigger_text
+        value = mission:$type$
+        has_variable = unlocked_mission_$type$
+    }
+}
+
+REPLACE_OR_CREATE:has_enabled_mission_trigger = {
+    custom_description = {
+        text = has_enabled_mission_trigger_text
+        value = mission:$type$
+        NOT = { has_variable = disabled_mission_$type$ }
+    }
+}
+
+REPLACE_OR_CREATE:has_unlocked_mission_task_trigger = {
+    custom_description = {
+        text = has_unlocked_mission_task_trigger_text
+        value = mission_task:$type$
+        has_variable = unlocked_mission_task_$type$
+    }
+}
+
+REPLACE_OR_CREATE:has_unlocked_recruitment_method_trigger = {
+    custom_description = {
+        text = has_unlocked_recruitment_method_trigger_text
+        value = recruitment_method:$type$
+        has_variable = unlocked_recruitment_method_$type$
+    }
+}
+
+REPLACE_OR_CREATE:has_unlocked_regency_type_trigger = {
+    custom_description = {
+        text = has_unlocked_regency_type_trigger_text
+        value = regency_type:$type$
+        has_variable = unlocked_regency_type_$type$
+    }
+}
+
+REPLACE_OR_CREATE:has_unlocked_unit_ability_trigger = {
+    custom_description = {
+        text = has_unlocked_unit_ability_trigger_text
+        value = unit_ability:$type$
+        has_variable = unlocked_unit_ability_$type$
+    }
+}
+
+REPLACE_OR_CREATE:has_unlocked_societal_value_trigger = {
+    custom_description = {
+        text = has_unlocked_societal_value_trigger_text
+        value = societal_value_type:$type$
+        has_variable = unlocked_societal_value_$type$
+    }
+}
+
+REPLACE_OR_CREATE:has_unlocked_production_method_trigger = {
+    custom_description = {
+        text = has_unlocked_production_method_trigger_text
+        value = production_method:$type$
+        has_variable = unlocked_production_method_$type$
+    }
+}
+
+REPLACE_OR_CREATE:is_locked_government_reform = {
+	custom_tooltip = {
+		text = is_locked_government_reform_tt
+		has_reform = government_reform:$type$
+	}
+}
+
+REPLACE_OR_CREATE:is_locked_policy = {
+	custom_tooltip = {
+		text = is_locked_policy_tt
+		has_policy = $type$
+	}
+}
+
+REPLACE_OR_CREATE:is_locked_heir_selection = {
+	custom_tooltip = {
+		text = is_locked_heir_selection_tt
+		heir_selection = $type$
+	}
+}
+
+REPLACE_OR_CREATE:is_locked_law = {
+	custom_tooltip = {
+		text = is_locked_law_tt
+		has_law = $type$
+	}
+}
+
+REPLACE_OR_CREATE:is_locked_parliament_type = {
+	custom_tooltip = {
+		text = is_locked_parliament_type_tt
+		parliament_type ?= $type$
+	}
+}
+
+REPLACE_OR_CREATE:is_locked_mechanic = {
+	is_locked_$mechanic$ = { type = $type$ }
+}
+
+REPLACE_OR_CREATE:government_reforms_is_not_locked = {
+	custom_tooltip = {
+		text = government_reforms_is_not_locked_tt
+		NOT = { has_variable = has_locked_government_reforms_of_$type$ }
+	}
+}
+
+REPLACE_OR_CREATE:policy_is_not_locked = {
+	custom_tooltip = {
+		text = policy_is_not_locked_tt
+		NOT = { has_variable = has_locked_policy_of_$type$ }
+	}
+}
+
+REPLACE_OR_CREATE:heir_selection_is_not_locked = {
+	custom_tooltip = {
+		text = heir_selection_is_not_locked_tt
+		NOT = { has_variable = has_locked_heir_selection }
+	}
+}
+
+REPLACE_OR_CREATE:law_is_not_locked = {
+	custom_tooltip = {
+		text = law_is_not_locked_tt
+		NOT = { has_variable = has_locked_law_of_$type$ }
+	}
+}
+
+REPLACE_OR_CREATE:subject_type_is_not_locked = {
+	custom_tooltip = {
+		text = subject_type_is_not_locked_tt
+		NOT = { has_variable = has_locked_subject_type }
+	}
+}
+
+REPLACE_OR_CREATE:has_tribal_government = {
+	OR = {
+		government_type ?= government_type:tribe
+		government_type ?= government_type:steppe_horde
+	}
+}
+
+REPLACE_OR_CREATE:is_independent_or_autonomous_subject = {
+	custom_tooltip = {
+		text = is_independent_or_autonomous_subject_tt
+		OR = {
+			is_subject = no
+			is_subject_type = tributary
+		}
+	}
+}
+
+REPLACE_OR_CREATE:is_not_an_autonomous_subject = {
+	custom_tooltip = {
+		text = is_not_an_autonomous_subject_tt
+		is_subject = yes
+		is_subject_type = tributary
+	}
+}
+
+REPLACE_OR_CREATE:is_emperor = {
+	custom_description = {
+		text = is_emperor_text
+		always = no
+	}
+}
+
+REPLACE_OR_CREATE:is_elector = {
+	custom_tooltip = {
+		text = is_elector_tt
+		always = no
+	}
+}
+
+REPLACE_OR_CREATE:is_russian_principality = {
+	culture = { has_culture_group = culture_group:russian_group }
+	government_type = government_type:monarchy
+	OR = {
+		country_rank = country_rank:rank_duchy
+		country_rank = country_rank:rank_county
+	}
+}
+
+REPLACE_OR_CREATE:has_slavery = {
+	modifier:slavery_blocked = no
+	OR = {
+		modifier:ban_exports_of_slaves_goods = no
+		modifier:ban_imports_of_slaves_goods = no
+	}
+}
+
+REPLACE_OR_CREATE:is_merchant_republic = {
+	OR = {
+		has_reform = government_reform:merchant_republic
+	}
+}
+
+REPLACE_OR_CREATE:has_desirable_order_of_chivalry_for_target_country = {
+	has_chivalric_order = yes
+	$country$ = { conquer_desire = { target = PREV value <= 0 } }
+}
+
+REPLACE_OR_CREATE:does_not_own_any_copy_of_building_type = {
+	NOT = {
+		any_owned_location = {
+			has_building = building_type:$type$
+		}
+	}
+}
+
+REPLACE_OR_CREATE:country_has_dynasty = {
+	OR = {
+		AND = {
+			has_ruler = yes
+			ruler ?= {
+				has_dynasty = yes
+				dynasty ?= { this = $dynasty$ }
+			}
+		}
+		AND = {
+			has_heir = yes
+			heir ?= {
+				has_dynasty = yes
+				dynasty ?= { this = $dynasty$ }
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:country_has_currently_ruling_dynasty = {
+	OR = {
+		AND = {
+			has_ruler = yes
+			ruler ?= {
+				has_dynasty = yes
+				dynasty ?= { this = $dynasty$ }
+			}
+		}
+		AND = {
+			has_regent = yes
+			regent ?= {
+				has_dynasty = yes
+				dynasty ?= { this = $dynasty$ }
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:has_ruler_in_country = {
+	has_ruler = yes
+	this = ruler.owner
+}
+
+REPLACE_OR_CREATE:is_aragonese_catalan_spain = {
+	AND = {
+		tag = SPA
+		OR = {
+			culture = culture:aragonese
+			culture = culture:catalan
+		}
+	}
+}
+
+REPLACE_OR_CREATE:is_basque_spain = {
+	AND = {
+		tag = SPA
+		culture = culture:basque
+	}
+}
+
+REPLACE_OR_CREATE:is_castilian_spain = {
+	AND = {
+		tag = SPA
+		culture = culture:castilian
+	}
+}
+
+REPLACE_OR_CREATE:is_portuguese_spain = {
+	AND = {
+		tag = SPA
+		culture = culture:portuguese
+	}
+}
+
+REPLACE_OR_CREATE:is_eligible_for_the_great_ruler_event = {
+	has_ruler = yes
+	ruler ?= {
+		total_abilities >= 250
+	}
+	is_subject = no
+	ruler_reign >= 5
+	has_or_had_great_ruler = no	#There has never been any "the Great" before (historical "the Great"s excluded)
+	average_control_in_home_region >= 0.33
+	OR = {
+		country_rank_level >= 3
+		is_great_power = yes
+	}
+	stability >= 75
+	has_any_active_disaster = no
+	prestige >= 75
+	is_during_bankruptcy = no
+	government_power >= 90
+	war_exhaustion < 2
+	num_works_of_art >= 4
+	monthly_balance > 0
+	OR = {
+		at_war = no
+		#Is Winning against a significant power
+		any_great_power = {
+			is_at_war_with = ROOT
+			ROOT = {
+				war_score_versus = {
+					target = PREV
+					value >= 0.4
+				}
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:is_free_or_tributary_trigger = {
+	custom_description = {
+		text = is_free_or_tributary_trigger_text
+		OR = {
+			is_subject = no
+			is_subject_type = tributary
+		}
+	}
+}
+
+REPLACE_OR_CREATE:has_or_had_great_ruler = {
+	custom_description = {
+		text = has_or_had_great_ruler_text
+		has_variable = dynamic_the_great_character
+	}
+}
+
+REPLACE_OR_CREATE:character_is_the_great_ruler = {
+	trigger_if = {
+		limit = { has_or_had_great_ruler = yes }
+		custom_description = {
+			text = character_is_the_great_ruler_text
+			value = $target$
+			exists = $target$
+			has_variable = dynamic_the_great_character
+			$target$ = var:dynamic_the_great_character
+		}
+	}
+	trigger_else = {
+		has_or_had_great_ruler = yes
+	}
+}
+
+REPLACE_OR_CREATE:country_can_build_in_location = {
+    custom_description = {
+        text = country_can_build_in_location_text
+        value = building_type:$building_type$
+		object = $location$
+        can_build_building = building_type:$building_type$
+        $location$ = { can_build_building = building_type:$building_type$ }
+    }
+}
+
+REPLACE_OR_CREATE:has_imperial_examinations = {
+	always = no
+}
+
+REPLACE_OR_CREATE:is_wokou_nation = {
+	has_global_variable_list = wokou_nation_list
+	is_target_in_global_variable_list = {
+		name = wokou_nation_list
+		target = this
+	}
+}
+
+REPLACE_OR_CREATE:is_in_defensive_war = {
+	custom_description = {
+		text = is_in_defensive_war_text
+		at_war = yes
+		save_temporary_scope_as = root_war_country
+		any_current_war = {
+			any_attacker = {
+				this = scope:root_war_country
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:is_in_offensive_war = {
+	custom_description = {
+		text = is_in_offensive_war_text
+		at_war = yes
+		save_temporary_scope_as = root_war_country
+		any_current_war = {
+			any_defender = {
+				this = scope:root_war_country
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:has_government_name = { has_variable = $key$_government_name }
+
+REPLACE_OR_CREATE:senior_union_with = {
+	custom_description = {
+		text = senior_union_with_text
+		object = $target$
+		in_union_with = $target$
+		union ?= {
+			#international_organization_has_policy = policy:union_establish_seniority_policy #P:A Removed vanilla reference
+			country_has_special_status = {
+				type = special_status:senior_partner
+				country = PREV
+			}
+			always = no #P:A Removed vanilla reference
+		}
+	}
+}
+
+REPLACE_OR_CREATE:junior_union_with = {
+	custom_description = {
+		text = junior_union_with_text
+		object = $target$
+		in_union_with = $target$
+		union ?= {
+			#international_organization_has_policy = policy:union_establish_seniority_policy #P:A Removed vanilla reference
+			country_has_special_status = {
+				type = special_status:senior_partner
+				country = $target$
+			}
+			always = no #P:A Removed vanilla reference
+		}
+	}
+}
+
+REPLACE_OR_CREATE:is_in_union = {
+	custom_description = {
+		text = is_in_union_text
+		exists = union
+	}
+}
+
+REPLACE_OR_CREATE:is_revolutionary_trigger = {
+	custom_description = {
+		text = is_revolutionary
+		OR = {
+			is_revolutionary = yes
+			is_revolution_target = yes
+		}
+	}
+}
+
+REPLACE_OR_CREATE:is_in_revolutionary_list = {
+	custom_description = {
+		text = is_revolutionary
+		is_target_in_global_variable_list = {
+			name = revolutionary_countries
+			target = this
+		}
+	}
+}
+
+REPLACE_OR_CREATE:can_bribe_default_trigger = {
+	exists = union
+	exists = scope:recipient
+	union ?= {
+		modifier:union_integration_level > 0
+	}
+	trigger_if = {
+		limit = { scope:recipient = { has_variable = integrated_in_union } }
+		save_temporary_scope_value_as = {
+			name = union_cost_factor_multiplier
+			value = {
+				value = union.modifier:union_integration_level
+				subtract = scope:recipient.var:integrated_in_union
+			}
+		}
+	}
+	trigger_if = {
+		limit = {
+			country_economical_base > 0
+			scope:recipient.country_economical_base > 0
+		}
+		save_temporary_scope_value_as = {
+			name = union_special_status_multiplier
+			value = {
+				value = country_economical_base
+				divide = scope:recipient.country_economical_base
+				add = 1
+			}
+		}
+	}
+	trigger_else = {
+		save_temporary_scope_value_as = {
+			name = union_cost_factor_multiplier
+			value = union.modifier:union_integration_level
+		}
+	}
+	trigger_if = {
+		limit = { exists = scope:union_cost_factor_multiplier }
+		custom_tooltip = {
+			text = bribe_estate_enough_government_power_tt
+			government_power >= {
+				value = government_power_weak_penalty
+				multiply = scope:union_cost_factor_multiplier
+				if = {
+					limit = { exists = scope:union_special_status_multiplier }
+					multiply = scope:union_special_status_multiplier
+				}
+				max = 50
+			}
+		}
+
+		gold >= union_parliament_gold_bribe_recipient
+	}
+}
+
+REPLACE_OR_CREATE:can_change_government_type = {
+	custom_description = {
+		text = can_change_government_type_text
+		NOT = { tag = PAP }
+		any_current_reforms = {
+			is_unique_reform = no
+			is_major_reform = no
+			count = all
+		}
+	}
+}
+
+REPLACE_OR_CREATE:has_societal_value_push = {
+	OR = {
+		has_country_modifier = societal_value_push_centralization
+		has_country_modifier = societal_value_push_decentralization
+		has_country_modifier = societal_value_push_traditionalist
+		has_country_modifier = societal_value_push_innovative
+		has_country_modifier = societal_value_push_spiritualist
+		has_country_modifier = societal_value_push_humanist
+		has_country_modifier = societal_value_push_aristocracy
+		has_country_modifier = societal_value_push_plutocracy
+		has_country_modifier = societal_value_push_serfdom
+		has_country_modifier = societal_value_push_free_subjects
+		has_country_modifier = societal_value_push_mercantilism
+		has_country_modifier = societal_value_push_free_trade
+		has_country_modifier = societal_value_push_belligerent
+		has_country_modifier = societal_value_push_conciliatory
+		has_country_modifier = societal_value_push_quality
+		has_country_modifier = societal_value_push_quantity
+		has_country_modifier = societal_value_push_offensive
+		has_country_modifier = societal_value_push_defensive
+		has_country_modifier = societal_value_push_land
+		has_country_modifier = societal_value_push_naval
+		has_country_modifier = societal_value_push_capital_economy
+		has_country_modifier = societal_value_push_traditional_economy
+		has_country_modifier = societal_value_push_individualism
+		has_country_modifier = societal_value_push_communalism
+		has_country_modifier = societal_value_push_outward
+		has_country_modifier = societal_value_push_inward
+		has_country_modifier = societal_value_push_sinicized
+		has_country_modifier = societal_value_push_unsinicized
+		has_country_modifier = societal_value_push_absolutism
+		has_country_modifier = societal_value_push_liberalism
+	}
+}
+
+REPLACE_OR_CREATE:has_for_elective_heir_selection = {
+	custom_description = {
+		text = has_for_elective_heir_selection_text
+		OR = {
+			succession_law ?= heir_selection:bishopric_elective
+			succession_law ?= heir_selection:grandmaster_elective
+		}
+	}
+}
+
+REPLACE_OR_CREATE:had_for_elective_heir_selection = {
+	scope:old_heir_selection = heir_selection:bishopric_elective
+}
+
+REPLACE_OR_CREATE:has_gold_org_country_trigger = {
+	trigger_if = {
+		limit = {
+			$international_organization$ = {
+				has_enabled_currency = gold
+			}
+		}
+		$international_organization$ = {
+			gold >= $value$
+		}
+	}
+	trigger_else = {
+		$country$ = {
+			gold >= {
+				value = $value$
+				multiply = 1
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:lordship_of_ireland_can_declare_wars_trigger = {
+	always = no
+}
+
+REPLACE_OR_CREATE:military_order_can_declare_wars_trigger = {
+	OR = {
+		NOT = { exists = scope:attacker }
+		scope:attacker = {
+			#has_reform = government_reform:military_order_reform #P:A Removed vanilla reference
+
+			OR = {
+				NOT = { exists = scope:defender }
+				scope:defender = {
+					is_neighbor_of = scope:attacker
+					religion ?= {
+						OR = {
+							NOT = { group = scope:attacker.religion.group }
+							reverse_religious_view = {
+								target = scope:attacker.religion
+								value <= negative
+							}
+						}					
+					}
+				}
+			}
+			always = no #P:A Removed vanilla reference
+		}
+	}
+}
+
+REPLACE_OR_CREATE:frankokratia_vassal_state_can_declare_wars_trigger = {
+	always = no
+}
+
+#root = subject type, 
+#scope:attacker = subject trying to declare war, 
+#scope:defender = country they are trying to declare war on
+REPLACE_OR_CREATE:colonial_nation_can_declare_wars_trigger = {
+	OR = {
+		NOT = { exists = scope:attacker }
+		scope:attacker = {			
+			OR = {
+				NOT = { exists = scope:defender }
+				AND = {
+					capital.continent = scope:defender.capital.continent
+					NOT = {top_overlord_or_this = scope:defender.top_overlord_or_this}
+				}
+
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:can_declare_legal_war_on = {
+	NOT = { is_fighting_war_together_with = $target$ }
+	NOT = { has_truce_with = $target$ }
+	NOT = { is_at_war_with = $target$ }
+	can_declare_war_on = $target$
+}
+
+REPLACE_OR_CREATE:has_compatible_heir_religion_law_with = {
+	#custom_description = { #P:A Removed vanilla reference
+		#text = has_compatible_heir_religion_law_with_text
+		#object = $country$
+		#has_law = heir_religion_law
+		#NOT = { has_policy = heir_special_succession }
+		#"law_policy(law:heir_religion_law)" ?= { NOT = { is_locked_for = prev } }
+		#trigger_if = {
+			#limit = { religion = $country$.religion }
+			#has_policy = heir_same_religion
+		#}
+		#trigger_else_if = {
+			#limit = { religion.group = $country$.religion.group }
+			#has_policy = heir_same_religion_group
+		#}
+		#trigger_else = {
+			#has_policy = heir_any_religion
+		#}
+	#}
+	always = no #P:A Removed vanilla reference
+}
+
+REPLACE_OR_CREATE:can_adopt_compatible_religion_law = {
+	custom_description = {
+		text = can_adopt_compatible_religion_law_text
+		object = $country$
+		#OR = { #P:A Removed vanilla reference
+			#NOT = { has_law = heir_religion_law } #P:A Removed vanilla reference
+			#"law_policy(law:heir_religion_law)" = { NOT = { is_locked_for = prev } } #P:A Removed vanilla reference
+		#}
+		trigger_if = {
+			limit = { religion = $country$.religion }
+			#OR = { #P:A Removed vanilla reference
+				#has_policy = heir_same_religion #P:A Removed vanilla reference
+				#policy:heir_same_religion = { is_available_for = prev } #P:A Removed vanilla reference
+			#}
+			always = no #P:A Removed vanilla reference
+		}
+		trigger_else_if = {
+			limit = { religion.group = $country$.religion.group }
+			#OR = { #P:A Removed vanilla reference
+				#has_policy = heir_same_religion_group #P:A Removed vanilla reference
+				#policy:heir_same_religion_group = { is_available_for = prev } #P:A Removed vanilla reference
+			#}
+			always = no #P:A Removed vanilla reference
+		}
+		trigger_else = {
+			#OR = { #P:A Removed vanilla reference
+				#has_policy = heir_any_religion #P:A Removed vanilla reference
+				#policy:heir_any_religion = { is_available_for = prev } #P:A Removed vanilla reference
+			#}
+			always = no #P:A Removed vanilla reference
+		}
+		always = no #P:A Removed vanilla reference
+	}
+}
+
+#root = country
+REPLACE_OR_CREATE:peaceful_and_rich = {
+	at_war = no
+	gold >= {
+		value = monthly_income_trade_and_tax
+		multiply = 2
+	}
+}
+
+REPLACE_OR_CREATE:is_country_valid_for_tusi_subject = {
+	OR = {
+		country_rank_level = 1
+		government_type = government_type:tribe
+	}
+	culture = {
+		NOT = { has_culture_group = culture_group:chinese_group }
+	}
+	capital ?= {
+		OR = {
+			region = region:west_china_region
+			region = region:south_china_region
+			region = region:east_china_region
+			region = region:tibet_region
+			region = region:indochina_region
+		}
+	}
+	num_locations <= 15
+}
+
+REPLACE_OR_CREATE:can_country_have_tusi = {
+	#exists = international_organization:middle_kingdom #P:A Removed vanilla reference
+	OR = {
+		#is_leader_of_international_organization = international_organization:middle_kingdom #P:A Removed vanilla reference
+		AND = {
+			is_subject = yes
+			#subject_type ?= subject_type:tusi #P:A Removed vanilla reference
+			always = no #P:A Removed vanilla reference
+		}
+		AND = {
+			#exists = international_organization:middle_kingdom.leader_country #P:A Removed vanilla reference
+			#is_subject_of = international_organization:middle_kingdom.leader_country #P:A Removed vanilla reference
+			overlord ?= {
+				culture ?= prev.culture
+			}
+			always = no #P:A Removed vanilla reference
+		}
+	}
+	always = no #P:A Removed vanilla reference
+}
+
+REPLACE_OR_CREATE:has_pentarchy_modifier = {
+	switch = {
+		trigger = $location$
+		location:constantinople = {
+			OR = {
+				has_country_modifier = pentarch_constantinople
+				has_country_modifier = pentarch_constantinople_upgraded
+			}
+		}
+		location:rome = {
+			OR = {
+				has_country_modifier = pentarch_rome
+				has_country_modifier = pentarch_rome_upgraded
+			}
+		}
+		location:jerusalem = {
+			OR = {
+				has_country_modifier = pentarch_jerusalem
+				has_country_modifier = pentarch_jerusalem_upgraded
+			}
+		}
+		location:antioch = {
+			OR = {
+				has_country_modifier = pentarch_antioch
+				has_country_modifier = pentarch_antioch_upgraded
+			}
+		}
+		location:alexandria = {
+			OR = {
+				has_country_modifier = pentarch_alexandria
+				has_country_modifier = pentarch_alexandria_upgraded
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:has_any_pentarchy_modifier = {
+	OR = {
+		has_country_modifier = pentarch_constantinople
+		has_country_modifier = pentarch_constantinople_upgraded
+		has_country_modifier = pentarch_rome
+		has_country_modifier = pentarch_rome_upgraded
+		has_country_modifier = pentarch_jerusalem
+		has_country_modifier = pentarch_jerusalem_upgraded
+		has_country_modifier = pentarch_antioch
+		has_country_modifier = pentarch_antioch_upgraded
+		has_country_modifier = pentarch_alexandria
+		has_country_modifier = pentarch_alexandria_upgraded
+	}
+}
+
+REPLACE_OR_CREATE:has_all_pentarchy = { #Do NOT change the key, it has a code dependency
+	owns = location:constantinople
+	owns = location:rome
+	owns = location:jerusalem
+	owns = location:antioch
+	owns = location:alexandria
+}
+
+REPLACE_OR_CREATE:has_all_pentarchy_except = {
+	OR = {
+		owns = location:constantinople
+		location:constantinople = $location$
+	}
+	OR = {
+		owns = location:rome
+		location:rome = $location$
+	}
+	OR = {
+		owns = location:jerusalem
+		location:jerusalem = $location$
+	}
+	OR = {
+		owns = location:antioch
+		location:antioch = $location$
+	}
+	OR = {
+		owns = location:alexandria
+		location:alexandria = $location$
+	}
+}
+
+REPLACE_OR_CREATE:is_member_of_any_italian_wars_league = {
+	#OR = { #P:A Removed vanilla reference
+		#is_member_of_international_organization = international_organization:italian_league_1 #P:A Removed vanilla reference
+		#is_member_of_international_organization = international_organization:italian_league_2 #P:A Removed vanilla reference
+		#is_member_of_international_organization = international_organization:italian_league_3 #P:A Removed vanilla reference
+		#is_member_of_international_organization = international_organization:foreign_league_france #P:A Removed vanilla reference
+		#is_member_of_international_organization = international_organization:foreign_league_iberia #P:A Removed vanilla reference
+		#is_member_of_international_organization = international_organization:foreign_league_hre #P:A Removed vanilla reference
+	#}
+	any_international_organizations_member_of = {
+		#OR = { #P:A Removed vanilla reference
+			#international_organization_type = international_organization_type:italian_league_1 #P:A Removed vanilla reference
+			#international_organization_type = international_organization_type:italian_league_2 #P:A Removed vanilla reference
+			#international_organization_type = international_organization_type:italian_league_3 #P:A Removed vanilla reference
+			#international_organization_type = international_organization_type:foreign_league_france #P:A Removed vanilla reference
+			#international_organization_type = international_organization_type:foreign_league_iberia #P:A Removed vanilla reference
+			#international_organization_type = international_organization_type:foreign_league_hre #P:A Removed vanilla reference
+		#}
+		save_temporary_scope_as = target_io
+		leader_country = { save_temporary_scope_as = league_leader_current }
+		always = no #P:A Removed vanilla reference
+	}
+	always = no #P:A Removed vanilla reference
+}
+
+ 
+REPLACE_OR_CREATE:is_frankokratia_state = {
+	OR = {
+		culture = { has_culture_group = culture_group:french_group }
+		culture = { has_culture_group = culture_group:iberian_group }
+		culture = { has_culture_group = culture_group:italian_group }
+	}
+	OR = {
+		#religion = religion:catholic #P:A Removed vanilla reference
+		AND = {
+			#NOT = { #P:A Removed vanilla reference
+				#religion = religion:orthodox #P:A Removed vanilla reference
+			#}
+			#religion.group = religion_group:christian #P:A Removed vanilla reference
+			#current_age_or_later = { age = age_4_reformation } #P:A Removed vanilla reference
+			always = no #P:A Removed vanilla reference
+		}
+	}
+	OR = {
+		has_or_had_tag = ACH 
+		has_or_had_tag = ALB 
+		has_or_had_tag = ARG 
+		has_or_had_tag = ATH 
+		has_or_had_tag = BOD
+		has_or_had_tag = CEP
+		has_or_had_tag = CRT
+		has_or_had_tag = KNI  
+		has_or_had_tag = LAT
+		has_or_had_tag = NAX
+		has_or_had_tag = NEG
+		has_or_had_tag = NEO
+		has_or_had_tag = PAT
+		has_or_had_tag = SAO
+		has_or_had_tag = THE
+	}
+}
+
+REPLACE_OR_CREATE:basic_checks_for_calculating_foreign_league_leaders = {
+	num_locations > 1
+	is_subject = no
+	#Are we in a union?
+	trigger_if = {
+		limit = { exists = union }
+		OR = {
+			union = {
+				country_has_special_status = {
+					type = special_status:senior_partner
+					country = prev
+				}
+			}
+			NOT = {
+				any_union_partner = {
+					is_leader_of_any_league = yes
+				}
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:is_member_of_no_foreign_or_italian_league = {
+	#NOR = { #P:A Removed vanilla reference
+		#is_member_of_international_organization = international_organization:foreign_league_balkan #P:A Removed vanilla reference
+		#is_member_of_international_organization = international_organization:foreign_league_france #P:A Removed vanilla reference
+		#is_member_of_international_organization = international_organization:foreign_league_hre #P:A Removed vanilla reference
+		#is_member_of_international_organization = international_organization:foreign_league_iberia #P:A Removed vanilla reference
+		#is_member_of_international_organization = international_organization:italian_league_1 #P:A Removed vanilla reference
+		#is_member_of_international_organization = international_organization:italian_league_2 #P:A Removed vanilla reference
+		#is_member_of_international_organization = international_organization:italian_league_3 #P:A Removed vanilla reference
+	#}
+}
+
+REPLACE_OR_CREATE:is_leader_of_any_league = {
+	#OR = { #P:A Removed vanilla reference
+		#is_leader_of_international_organization = international_organization:foreign_league_balkan #P:A Removed vanilla reference
+		#is_leader_of_international_organization = international_organization:foreign_league_france #P:A Removed vanilla reference
+		#is_leader_of_international_organization = international_organization:foreign_league_hre #P:A Removed vanilla reference
+		#is_leader_of_international_organization = international_organization:foreign_league_iberia #P:A Removed vanilla reference
+		#is_leader_of_international_organization = international_organization:italian_league_1 #P:A Removed vanilla reference
+		#is_leader_of_international_organization = international_organization:italian_league_2 #P:A Removed vanilla reference
+		#is_leader_of_international_organization = international_organization:italian_league_3 #P:A Removed vanilla reference
+	#}
+	always = no #P:A Removed vanilla reference
+}
+
+REPLACE_OR_CREATE:presence_in_eligible_regions_or_member_of_any_league = {
+	OR = {
+		has_presence_in = region:hellas_region #P:A Split from balkan_region #P:A TODO Review automated change
+		has_presence_in = region:italy_region
+		has_presence_in = region:iberia_region
+		has_presence_in = region:celtica_region #P:A Was france_region #P:A TODO Review automated change
+		#is_member_of_international_organization = international_organization:foreign_league_balkan #P:A Removed vanilla reference
+		#is_member_of_international_organization = international_organization:foreign_league_france #P:A Removed vanilla reference
+		#is_member_of_international_organization = international_organization:foreign_league_hre #P:A Removed vanilla reference
+		#is_member_of_international_organization = international_organization:foreign_league_iberia #P:A Removed vanilla reference
+		#is_member_of_international_organization = international_organization:italian_league_1 #P:A Removed vanilla reference
+		#is_member_of_international_organization = international_organization:italian_league_2 #P:A Removed vanilla reference
+		#is_member_of_international_organization = international_organization:italian_league_3 #P:A Removed vanilla reference
+	}
+}
+
+REPLACE_OR_CREATE:is_junior_partner = {
+	exists = union
+	union ?= {
+		NOT = {
+			country_has_special_status = {
+				type = special_status:senior_partner
+				country = prev
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:can_claim_ilkhanate = {
+	custom_tooltip = {
+		text = we_were_not_forced_to_renounce_ilkhan_claim_tt
+		NOT = { has_variable = forced_to_renounce_ilkhan_claim }
+	}
+	#NOT = { #P:A Removed vanilla reference
+		#has_special_status_in_international_organization = { #P:A Removed vanilla reference
+			#type = special_status:ilkhan_claimant
+			#international_organization = international_organization:ilkhanate
+		#}
+	#}
+	#NOT = { is_leader_of_international_organization = international_organization:ilkhanate } #P:A Removed vanilla reference
+	always = no #P:A Removed vanilla reference
+	#OR = { #P:A Removed vanilla reference
+		#ruler_or_heir_if_regent ?= { is_patrilineal_descendant_of = dynasty:borjigin_dynasty }
+		#any_character = { is_patrilineal_descendant_of = dynasty:borjigin_dynasty }
+	#}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/culture_triggers.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:is_former_or_current_nomadic_steppe_culture = {
+	OR = {
+		culture = culture:khorezmian_culture
+		#culture = culture:khorasani_culture #P:A Removed vanilla reference
+		culture = culture:uzbek_culture
+		culture = culture:azeri_culture
+		#culture = culture:turkmen_culture #P:A Removed vanilla reference
+		culture = culture:turkoman_culture
+		#culture = culture:turkish_culture #P:A Removed vanilla reference
+	}
+}
+
+REPLACE_OR_CREATE:is_culture_native_american = { #For Cultures
+	custom_tooltip = {
+		text = is_religion_pagan_tt
+		has_culture_with_tag = native_american_tag
+	}
+}
+
+REPLACE_OR_CREATE:is_swiss_for_advances = {
+	culture = { has_culture_group = culture_group:swiss_group }
+	capital ?= {
+		OR = {
+			area = area:western_switzerland_area
+			area = area:central_switzerland_area
+			#area = area:eastern_switzerland_area #P:A Removed vanilla reference #P:A TODO Review automated change
+		}
+	}
+}
+
+REPLACE_OR_CREATE:roman_culture_movement_location_trigger = {
+	has_owner = yes
+	is_port = yes
+	is_city = yes
+	dominant_language = { language_family ?= language_family:romance_language_family }
+	owner = {
+		modifier:allow_roman_movement = yes
+		OR = {
+			has_or_had_tag = BYZ
+			has_or_had_tag = ROM
+		}
+	}
+	average_satisfaction > 0.5
+}
+
+REPLACE_OR_CREATE:hellenism_religion_movement_location_trigger = {
+	has_owner = yes
+	is_holy_site_for = religion:hellenism_religion
+	#owner = { religion.group = religion_group:christian } #P:A Removed vanilla reference
+	always = no #P:A Removed vanilla reference
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/d009_gold_fleet_triggers.txt
+#P:A TODO Review imported vanilla file (1.4.7)
+REPLACE_OR_CREATE:is_on_pacific_coast_americas = {
+	any_neighbor_location = {
+		OR = {
+			province_definition = province_definition:xalisco_coast_sea_zones_province
+			province_definition = province_definition:huaxyacac_coast_sea_zones_province
+			province_definition = province_definition:pacific_mesoamerica_sea_zones_province
+			province_definition = province_definition:kuskatan_coast_sea_zones_province
+			province_definition = province_definition:nekokiaw_coast_sea_zones_province
+			province_definition = province_definition:pacific_central_america_sea_zones_province
+			province_definition = province_definition:cauca_sea_zones_province
+			province_definition = province_definition:quitu_coastal_sea_zones_province
+			province_definition = province_definition:xllang_coastal_sea_zones_province
+			province_definition = province_definition:chala_coastal_sea_zones_province
+			province_definition = province_definition:ishma_coastal_sea_zones_province
+		}
+	}
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/d009_holy_war_triggers.txt
+#P:A TODO Review imported vanilla file (1.4.7)
+# Shared Crusade / Jihad holy-war scripted triggers.
+REPLACE_OR_CREATE:can_summon_iberian_military_orders = {
+	has_dlc = "d009_across_the_pillars"
+	religion = religion:catholic
+	capital = { region = region:iberia_region }
+	trigger_if = {
+		limit = { exists = international_organization:crusade }
+		has_special_status_in_international_organization = {
+			type = special_status:crusade_temporal_leader
+			international_organization = international_organization:crusade
+		}
+		international_organization:crusade.international_organization_target ?= {
+			religion.group ?= religion_group:muslim
+			capital = {
+				OR = {
+					region = region:iberia_region
+					region = region:maghreb_region
+				}
+			}
+		}
+	}
+	trigger_else = {
+		always = no
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/disaster_triggers.txt
+REPLACE_OR_CREATE:had_disaster_trigger = {
+	custom_description = {
+		text = had_disaster_trigger_text
+		has_variable = had_$type$_disaster
+		value = disaster_type:$type$
+	}
+}
+
+REPLACE_OR_CREATE:ambrosian_republic_disaster_end_trigger = {
+	OR = {
+		AND = {
+			stability > 20
+			estate_satisfaction:nobles_estate > 0.5
+			estate_satisfaction:clergy_estate > 0.5
+			estate_satisfaction:burghers_estate > 0.5
+			estate_satisfaction:peasants_estate > 0.5
+		}
+		government_type = government_type:monarchy
+	}
+}
+
+REPLACE_OR_CREATE:ciompi_revolt_end_trigger = {
+	OR = { 
+		has_reform = government_reform:peasant_republic_reform
+		AND = {
+			stability > 40
+			"estate(estate_type:burghers_estate)" = { estate_tax_rate >= 0.3 }
+			"estate(estate_type:peasants_estate)" = { estate_tax_rate >= 0.3 }
+			in_civil_war = no
+		}
+	}
+}
+
+REPLACE_OR_CREATE:crisis_of_the_sayfawa_dynasty_end_trigger = {
+	at_war = no 
+	has_ruler = yes
+	stability >= 40
+	government_power >= 90
+	NOT = {
+		any_rebel = { rebel_progress >= 0.25 }
+	}
+}
+
+REPLACE_OR_CREATE:curse_of_stefan_uros_iii_end_trigger = {
+	OR = {
+		NOT = { country_rank = country_rank:rank_empire }
+		ruler ?= { total_abilities >= 250 }
+		stability >= 30
+		government_power >= 75
+	}
+}
+
+REPLACE_OR_CREATE:dissolution_of_delhi_end_trigger = {
+	stability >= 75
+	government_power >= 75
+}
+
+REPLACE_OR_CREATE:hook_and_cod_wars_end_trigger = {
+	OR = {
+		NOT = { has_enabled_disaster_trigger = { type = hook_and_cod_wars } }
+		custom_tooltip = {
+			text = hook_and_cod_wars_hooks_have_won_tt
+			has_variable = hacw_hook_faction_power
+			var:hacw_hook_faction_power >= 10
+		}
+		custom_tooltip = {
+			text = hook_and_cod_wars_cods_have_won_tt
+			has_variable = hacw_cod_faction_power
+			var:hacw_cod_faction_power >= 10
+		}
+		hidden_trigger = {
+			#Special case, both claimants are one and the same
+			has_variable = hacw_hook_contender
+			has_variable = hacw_cod_contender
+			var:hacw_hook_contender = var:hacw_cod_contender
+		}
+	}
+}
+
+REPLACE_OR_CREATE:muscovite_succession_war_end_trigger = {
+	NOT = {
+		any_rebel = {
+			rebel_name_key = war_of_succession_pretender
+			any_character_supporting_rebel = {
+				is_alive = yes
+				is_adult = yes
+				is_female = no
+			}
+		}
+	}
+	num_rebels = 0
+	has_regent = no
+}
+
+REPLACE_OR_CREATE:peasants_war_end_trigger = {
+	stability > 10
+	in_civil_war = no
+	OR = {
+		societal_value:serfdom_vs_free_subjects < {
+			value = {
+				add = var:peasants_war_target_ending_variable
+				subtract = 25
+				min = -95
+				max = 0
+			}
+		}
+		AND = {
+			societal_value:serfdom_vs_free_subjects > {
+				value = {
+					add = var:peasants_war_target_ending_variable
+					add = 25
+					min = 0
+					max = 95
+				}
+			}
+		}
+		AND = {
+			estate_satisfaction:peasants_estate > 0.6
+			war_exhaustion_percentage < 0.1 
+		}
+		in_civil_war = yes
+		NOT = { country_has_estate = estate_type:peasants_estate }
+	}
+}
+
+REPLACE_OR_CREATE:reform_society_end_trigger = {
+	societal_value:centralization_vs_decentralization < -80
+	had_disaster_for_years = {
+		disaster_type = scope:disaster
+		years >= 10
+	}
+	num_locations > var:total_locations_required_variable
+}
+
+REPLACE_OR_CREATE:religious_turmoil_end_trigger = {
+	OR = {
+		religious_unity > 0.90
+		societal_value:spiritualist_vs_humanist > 90
+		AND = {
+			societal_value:spiritualist_vs_humanist < -60
+			OR = {
+				estate_satisfaction:clergy_estate > 0.6
+				"estate_power(estate_type:clergy_estate)" > 0.20
+			}
+		}
+	}
+	stability > 30
+}
+
+REPLACE_OR_CREATE:revolution_disaster_end_trigger = {
+	OR = {
+		is_revolutionary = yes
+		AND = {
+			custom_tooltip = {
+				text = revolution_disaster_end_trigger_tt
+				NOT = { has_variable = revolution_rebel_var }
+			}
+			in_civil_war = no
+		}
+		trigger_if = {
+			limit = { has_blocked_disaster_trigger = { type = revolution_disaster } }
+			has_blocked_disaster_trigger = { type = revolution_disaster }
+		}
+	}
+}
+
+REPLACE_OR_CREATE:revolutionary_chaos_end_trigger = {
+	in_civil_war = no
+	OR = {
+		is_revolutionary = no
+		#has_reform = government_reform:revolutionary_autocracy #P:A Removed vanilla reference
+		#has_reform = government_reform:revolutionary_empire #P:A Removed vanilla reference
+		had_disaster_for_years = {
+			disaster_type = scope:disaster
+			years >= 10
+		}
+	}
+}
+
+REPLACE_OR_CREATE:savonarola_disaster_end_trigger = {
+	OR = {
+		character:flo_savonarola ?= { is_alive = no }
+		government_type = government_type:theocracy
+	}
+}
+
+REPLACE_OR_CREATE:sinicization_disaster_end_trigger = {
+	OR = {
+		NOT = { country_exists = c:CHI }
+		is_subject_or_below_of = c:CHI
+		country_economical_base > {
+			value = c:CHI.country_economical_base
+			multiply = 0.75
+		}
+		societal_value:sinicized_vs_unsinicized > 0
+		custom_tooltip = {
+			text = has_opted_to_side_with_china_in_events_tt
+			var:china_side >= 30
+		}
+		custom_tooltip = {
+			text = has_opted_to_stay_sovereign_from_china_in_events_tt
+			var:sovereign_side >= 30
+		}
+	}
+	at_war = no
+}
+
+REPLACE_OR_CREATE:struggle_for_royal_power_end_trigger = {
+	OR = {
+		in_civil_war = yes
+		AND = {
+			government_power > 70
+			stability > 20
+			"estate_power(estate_type:crown_estate)" > var:target_sfrp_crown_power_variable
+		}
+		#has_estate_privilege = estate_privilege:liberum_veto #P:A Removed vanilla reference
+	}
+}
+
+REPLACE_OR_CREATE:byzantine_succession_crisis_end_trigger = {
+	OR = {
+		custom_tooltip = {
+			text = no_pretender_rebel_active_tt
+			NOT = {
+				any_rebel = {
+					rebel_category = pretender
+				}
+			}
+		}
+		AND = {
+			stability > 50
+			legitimacy > 80
+		}
+		custom_tooltip = {
+			text = pretender_enforced_claim_tt
+			has_variable = pretender_given_throne_variable
+		}
+		AND = {
+			custom_tooltip = {
+				text = pretender_is_cold_tt
+				NOT = {
+					any_character = {
+						has_variable = scope_pretender_var
+					}
+				}
+			}
+			NOT = {
+				any_current_war = {
+					is_civil_war_for = root
+					attacker_leader ?= { rebel_category = pretender }
+				}
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:succession_crisis_end_trigger = {
+	OR = {
+		NOT = { government_type = government_type:monarchy }
+		in_civil_war = yes
+		AND = {
+			NOT = { any_rebel = { rebel_category = pretender } }
+			legitimacy > 60
+			stability > 25
+		}
+		custom_tooltip = {
+			text = pretender_enforced_claim_tt
+			has_variable = pretender_given_throne_variable
+		}
+		AND = {
+			custom_tooltip = {
+				text = pretender_is_cold_tt
+				NOT = { 
+					any_character = { 
+						has_variable = scope_pretender_var 
+						is_loyal = no 
+					} 
+				}
+				NOT = { has_variable = choosing_new_pretender }
+			}
+			in_civil_war = no
+		}
+	}
+}
+
+REPLACE_OR_CREATE:horde_civil_war_end_trigger = {
+	OR = {
+		NOT = { government_type = government_type:steppe_horde }
+		AND = {
+			has_ruler = yes
+			custom_tooltip = {
+				text = horde_civil_war_end_trigger_no_rebels
+				NOT = { any_rebel = { rebel_category = pretender } }
+			}
+			horde_unity > HORDE_CIVIL_WAR_END_HORDE_UNITY
+			stability > HORDE_CIVIL_WAR_END_STABILITY
+			in_civil_war = no
+		}
+	}
+}
+
+REPLACE_OR_CREATE:war_of_the_aragonese_union_disaster_end_trigger = {
+	OR = {#The disaster can end if,
+		#Or the privilege is granted
+		#has_estate_privilege = estate_privilege:union_privilege #P:A Removed vanilla reference
+		#Or we have started a civil war 
+		#(if the civil war is because another issue this disaster breaks)
+		in_civil_war = yes
+		
+		#Or all the rebels are destroyed
+		NOT = {
+			any_rebel = {
+				rebel_category = estate
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:war_of_the_roses_end_trigger = {
+	OR = {
+		AND = {
+			NOT = {
+				any_rebel = {
+					OR = {
+						rebel_name_key = york_rebel_name
+						rebel_name_key = lancaster_rebel_name
+					}
+				}
+			}
+			at_war = no
+			has_ruler = yes
+			legitimacy > 90
+		}
+		AND = {
+			always = no #P:A Removed vanilla reference
+			#OR = { #P:A Removed vanilla reference
+				#dynasty:york_dynasty ?= {
+					#dynasty_head ?= {
+						#is_adult = no
+					#}
+				#}
+				#dynasty:lancaster_dynasty ?= {
+					#dynasty_head ?= {
+						#is_adult = no
+					#}
+				#}
+			#}
+			NOT = {
+				any_rebel = {
+					OR = {
+						rebel_name_key = york_rebel_name
+						rebel_name_key = lancaster_rebel_name
+					}
+				}
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:death_of_hayan_wuruk_end_trigger = {
+	stability > 50
+	government_power > 90
+	trigger_if = {
+		limit = { num_subjects > 0 }
+		NOT = {
+			any_subject = { liberty_desire > 50 }
+		}
+	}
+}
+
+REPLACE_OR_CREATE:decline_of_majapahit_trigger = {
+	OR = {
+		tag = MTM
+		AND = {
+			custom_tooltip = {
+				text = decline_of_majapahit_timer_tt
+				NOT = { has_variable = decline_of_majapahit_timer }
+			}
+			trigger_if = {
+				limit = {
+					has_variable = demak_progress
+				}
+				custom_tooltip = {
+					text = demak_progress_less_than_50
+					var:demak_progress <= 0.5
+				}
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:crisis_of_the_chinese_dynasty_end_trigger = {
+	trigger_if = {
+		limit = {
+			#exists = international_organization:middle_kingdom #P:A Removed vanilla reference
+			#is_leader_of_international_organization = international_organization:middle_kingdom #P:A Removed vanilla reference
+			always = no #P:A Removed vanilla reference
+		}
+		OR = {
+			#NOT = { is_leader_of_international_organization = international_organization:middle_kingdom } #P:A Removed vanilla reference
+			custom_tooltip = {
+				text = ccd_celestial_authority_trigger
+				#international_organization:middle_kingdom = { #P:A Removed vanilla reference
+					#var:celestial_authority > 90
+				#}
+				always = no #P:A Removed vanilla reference
+			}
+			AND = {
+				custom_tooltip = {
+					text = cmd_has_reformed_cabinet_tt
+					has_variable = reformed_the_cabinet_variable
+				}
+				custom_tooltip = {
+					text = has_revised_tax_code_action_tt
+					has_variable = completed_tax_revision_variable
+				}
+				custom_tooltip = {
+					text = cmd_has_restored_stability_tt
+					has_variable = cmd_restored_stability_variable
+				}
+				custom_tooltip = {
+					text = cmd_has_strenthened_crown_tt
+					has_variable = cmd_strengthened_crown_variable
+				}
+			}
+		}
+	}
+	trigger_else = { always = yes }
+}
+
+REPLACE_OR_CREATE:court_and_country_end_trigger = {
+	#had_disaster_for_years = { #P:A Removed vanilla reference
+		#disaster_type = disaster_type:court_and_country
+		#years >= 10
+	#}
+	OR = {
+		#had_disaster_for_years = { #P:A Removed vanilla reference
+			#disaster_type = disaster_type:court_and_country
+			#years > 20
+		#}
+		AND = {
+			"estate_power(estate_type:crown_estate)" >= var:final_crown_power_value_variable
+			num_privileges <= var:final_privilege_number_variable
+			#societal_value:absolutism_vs_liberalism < -80 #P:A Removed vanilla reference
+			always = no #P:A Removed vanilla reference
+		}
+		AND = {
+			estate_satisfaction:nobles_estate >= {
+				value = 0.65
+				#if = { #P:A Removed vanilla reference
+					#limit = { root.societal_value:absolutism_vs_liberalism > 0 } #P:A Removed vanilla reference
+					#limit = { always = no } #P:A Removed vanilla reference
+					#subtract = { #P:A Removed vanilla reference
+						#value = root.societal_value:absolutism_vs_liberalism
+						#multiply = 0.0015	#so if we have 100 Liberalism, we need only 50% estate satisfaction, whereas at 0 Liberalism it's 65%
+					#}
+				#}
+			}
+			estate_satisfaction:clergy_estate >= {
+				value = 0.65
+				#if = { #P:A Removed vanilla reference
+					#limit = { root.societal_value:absolutism_vs_liberalism > 0 } #P:A Removed vanilla reference
+					#limit = { always = no } #P:A Removed vanilla reference
+					#subtract = { #P:A Removed vanilla reference
+						#value = root.societal_value:absolutism_vs_liberalism
+						#multiply = 0.0015	#so if we have 100 Liberalism, we need only 50% estate satisfaction, whereas at 0 Liberalism it's 65%
+					#}
+				#}
+			}
+			estate_satisfaction:burghers_estate >= {
+				value = 0.65
+				#if = { #P:A Removed vanilla reference
+					#limit = { root.societal_value:absolutism_vs_liberalism > 0 } #P:A Removed vanilla reference
+					#limit = { always = no } #P:A Removed vanilla reference
+					#subtract = { #P:A Removed vanilla reference
+						#value = root.societal_value:absolutism_vs_liberalism
+						#multiply = 0.0015	#so if we have 100 Liberalism, we need only 50% estate satisfaction, whereas at 0 Liberalism it's 65%
+					#}
+				#}
+			}
+			estate_satisfaction:peasants_estate >= {
+				value = 0.65
+				#if = { #P:A Removed vanilla reference
+					#limit = { root.societal_value:absolutism_vs_liberalism > 0 } #P:A Removed vanilla reference
+					#limit = { always = no } #P:A Removed vanilla reference
+					#subtract = { #P:A Removed vanilla reference
+						#value = root.societal_value:absolutism_vs_liberalism
+						#multiply = 0.0015	#so if we have 100 Liberalism, we need only 50% estate satisfaction, whereas at 0 Liberalism it's 65%
+					#}
+				#}
+			}
+			#societal_value:absolutism_vs_liberalism > 50 #P:A Removed vanilla reference
+			always = no #P:A Removed vanilla reference
+		}
+	}
+	always = no #P:A Removed vanilla reference
+}
+
+REPLACE_OR_CREATE:aspiration_for_liberty_end_trigger = {
+	OR = {
+		has_country_modifier = reinstated_the_parliament_modifier
+		trigger_if = {
+			limit = { has_variable = aspiration_for_liberty_target_stability_variable }
+			stability > var:aspiration_for_liberty_target_stability_variable
+		}
+		trigger_else = { stability > 75 }
+	}
+}
+
+REPLACE_OR_CREATE:english_civil_war_end_trigger = {
+	in_civil_war = no
+	OR = {
+		custom_tooltip = {
+			text = lost_civil_war_tt
+			has_variable = english_civil_war_lost_variable
+		}
+		custom_tooltip = {
+			text = won_civil_war_tt
+			has_variable = english_civil_war_won_variable
+		}
+		#had_disaster_for_years = { #P:A Removed vanilla reference
+			#disaster_type = disaster_type:english_civil_war
+			#years >= 10
+		#}
+		NOT = { 
+			any_rebel = { rebel_name_key = parliamentarist_rebels } 
+		}
+	}
+	
+}
+
+REPLACE_OR_CREATE:french_wars_religion_end_trigger = {
+	OR = {
+		AND = {
+			stability > 50
+			religious_unity >= var:target_religious_unity_variable
+		}
+		had_disaster_for_years = {
+			disaster_type = scope:disaster
+			years >= 25
+		}
+		has_policy = edict_of_nantes
+	}
+}
+
+REPLACE_OR_CREATE:time_of_troubles_end_trigger = {
+	OR = {
+		#had_disaster_for_years = { #P:A Removed vanilla reference
+			#disaster_type = disaster_type:time_of_troubles
+			#years >= 15
+		#}
+		trigger_if = {
+			limit = { 
+				has_variable = time_of_troubles_stability_var
+				has_variable = time_of_troubles_gov_power_var
+			}
+			AND = {
+				stability > var:time_of_troubles_stability_var
+				government_power > var:time_of_troubles_gov_power_var
+			}
+		}
+		trigger_else = {
+			stability >= 30
+			government_power >= 75
+		}
+	}
+}
+
+REPLACE_OR_CREATE:decline_of_mali_end_trigger = {
+	OR = {
+		AND = {
+			NOT = { any_rebel = { rebel_category = pretender } }
+			at_war = no
+			has_ruler = yes
+			legitimacy > 90
+			stability > 20
+			num_locations > 35
+		}
+		AND = {
+			# Block the shrink-based end during a civil war: civil war start
+			# transfers ownership of rebel-held locations and would otherwise trip
+			# num_locations < projected_num_locations_bad_variable immediately,
+			# firing decline_of_mali.2 before the war is resolved (CAESAR-67492).
+			in_civil_war = no
+			trigger_if = {
+				limit = {
+					has_variable = projected_num_locations_bad_variable
+				}
+				num_locations < var:projected_num_locations_bad_variable
+			}
+			trigger_else = {
+				always = no
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:decline_of_empire_end_trigger = {
+	stability > 0
+	had_disaster_for_years = {
+		disaster_type = disaster_type:decline_of_empire
+		years >= 10
+	}
+	OR = {
+		average_control_in_home_region >= var:average_control_in_home_region_target_variable
+		total_not_tolerated_culture_population < {
+			value = total_population
+			divide = 4
+		}		
+	}
+}
+
+REPLACE_OR_CREATE:coup_attempt_end_trigger = {
+	OR = {
+		NOT = { government_type = government_type:monarchy }
+		legitimacy >= {
+			value = 65
+			add = {
+				value = stability
+				multiply = -0.15
+				ceiling = yes
+			}
+			max = 99	#High stability makes the disaster slightly easier and Low stability makes the disaster slightly harder
+		}
+
+		custom_tooltip = {
+			text = is_a_conspirator
+			any_character = {
+				count <= 0
+				has_variable = potential_conspirator_variable
+			}
+		}
+		custom_tooltip = {
+			text = conspirators_murdered_ruler_tt
+			has_variable = murdered_ruler_variable
+		}
+		had_disaster_for_years = {
+			disaster_type = scope:disaster
+			years >= 5
+		}
+		custom_tooltip = {
+			text = any_conspirator_became_ruler_tt
+			any_character = {
+				has_variable = potential_conspirator_variable
+				is_ruler_of = root
+			}
+		}			
+	}
+}
+
+REPLACE_OR_CREATE:fate_of_the_phoenix_end_trigger = {
+	OR = {
+		AND = {
+			#NOT = { is_situation_active = situation:rise_of_the_ottomans } #P:A Removed vanilla reference
+			num_locations_owned_or_owned_by_subjects_or_below >= 150
+		}
+		AND = {
+			current_year > 1401
+			num_locations_owned_or_owned_by_subjects_or_below < 150
+		}
+	}
+	custom_tooltip = {
+		text = remember_no_turk_tt
+		region:anatolia_region = {
+			NOT = {
+				any_country_with_capital_in_geography = {
+					this != root
+					OR = {
+						#has_reform = government_reform:anatolian_beylik #P:A Removed vanilla reference
+						#culture = culture:turkish_culture #P:A Removed vanilla reference
+						culture = culture:turkoman_culture
+					}
+					num_locations_owned_or_owned_by_subjects_or_below > 100
+				}
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:turmoil_in_brandenburg_end_trigger = {
+	OR = {
+		AND = {
+			has_variable = bra_wittelsbacher_investment_var
+			var:bra_wittelsbacher_investment_var >= 100
+		}
+		AND = {
+			has_variable = bra_wittelsbacher_neglect_var
+			var:bra_wittelsbacher_neglect_var <= -100
+		}
+		custom_tooltip = {
+			text = turmoil_in_brandenburg_dynastic_struggle_resolved_tt
+			NOT = {
+				has_variable = bra_wittelsbacher_investment_var
+				has_variable = bra_wittelsbacher_neglect_var
+			}
+		}
+	}
+	custom_tooltip = {
+		text = robber_barons_resolved_tt
+		has_variable = PRU_robber_barons_not_active
+	}
+}
+
+REPLACE_OR_CREATE:twilight_of_the_tsardom_end_trigger = {
+	OR = {
+		AND = {
+			NOT = { any_rebel = { rebel_category = pretender } }
+			at_war = no
+			has_ruler = yes
+			legitimacy > 90
+			stability > 50
+			num_locations > 50
+		}
+	}
+	#NOT = { country_exists = c:KVN } #P:A Removed vanilla reference
+	#NOT = { country_exists = c:VID } #P:A Removed vanilla reference
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/exploration_triggers.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:country_can_start_exploration_trigger = {
+	modifier:may_explore = yes
+	OR = {
+		is_ai = no
+		AND = {
+			country_tax_base > 30
+			OR = {
+				has_game_rule = all_countries_explore
+				trigger_if = {
+					limit = {
+						has_game_rule = western_exploration_only
+					}
+					#this != c:PAP #P:A Removed vanilla reference
+					not = { has_preference_tag = "warfare" }
+					OR = {
+						capital.continent = continent:europe
+						and = {
+							is_subject = yes
+							overlord ?= {
+								capital.continent = continent:europe
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:discovered_any_in_americas_trigger = {
+	OR = {
+		has_discovered_area = area:canadian_atlantic_coast_area
+		has_discovered_area = area:east_coast_sea_zones_area
+		has_discovered_area = area:bahamas_sea_area
+		has_discovered_area = area:antilles_sea_area
+		has_discovered_area = area:guayana_sea_zones_area
+		has_discovered_area = area:brazil_sea_zones_area
+		has_discovered_area = area:la_plata_sea_zones_area
+		has_discovered_area = area:andes_sea_zones_area
+		has_discovered_area = area:central_america_sea_zones_area
+		has_discovered_area = area:aridoamerica_sea_zones_area
+		has_discovered_area = area:cascadia_sea_zones_area
+		has_discovered_area = area:alaska_sea_zones_area
+	}
+}
+
+REPLACE_OR_CREATE:capital_in_old_world_trigger = {
+	capital = {
+		OR = {
+			continent = continent:europe
+			continent = continent:asia
+			continent = continent:africa
+		}
+	}
+}
+
+REPLACE_OR_CREATE:discovered_route_to_india = {
+	OR = {
+		has_discovered_area = area:deccan_sea_zones_area
+		has_discovered_area = area:western_india_sea_zones_area
+		has_discovered_area = area:bengal_sea_zones_area
+	}
+	has_discovered_area = area:southern_africa_coast_area
+	has_discovered_area = area:gulf_of_africa_sea
+}
+
+REPLACE_OR_CREATE:discovered_any_in_moluccas_trigger = {
+	has_discovered_area = area:moluccas_area
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/goods_triggers.txt
+REPLACE_OR_CREATE:has_industrial_raw_material = {
+	OR = {
+		raw_material = goods:iron
+		raw_material = goods:coal
+	}
+}
+
+REPLACE_OR_CREATE:has_good_mining_raw_material = {
+	OR = {
+		raw_material = goods:iron
+		raw_material = goods:copper
+	}
+}
+
+REPLACE_OR_CREATE:produces_construction_material = {
+	custom_description = {
+		text = produces_construction_material_text
+		OR = {
+			raw_material = goods:stone
+			raw_material = goods:lumber
+			raw_material = goods:sand
+			raw_material = goods:clay
+		}
+	}
+}
+
+REPLACE_OR_CREATE:is_construction_material = {
+	custom_description = {
+		text = is_construction_material_text
+		OR = {
+			this = goods:stone
+			this = goods:lumber
+			this = goods:sand
+			this = goods:clay
+		}
+	}
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/ibadi_content_triggers.txt
+#P:A TODO Review imported vanilla file (1.4.7)
+REPLACE_OR_CREATE:can_be_changed_to_via_generic_action = {
+	generic_action:$action$ = {
+		custom_tooltip = {
+			text = can_be_changed_to_with_THIS_action
+			always = no
+		}
+	}
+}
+
+REPLACE_OR_CREATE:is_forced_into_kitman_state = {
+	religion_population_in_country = {
+		religion = religion:ibadi
+		value < 100
+	}
+}
+
+REPLACE_OR_CREATE:country_allows_a_weak_imam = {
+	OR = {
+		at_war = yes
+		war_exhaustion > 1
+	}
+}
+
+REPLACE_OR_CREATE:can_become_weak_imam = {
+	$country$ = {
+		save_temporary_scope_as = country
+	}
+	"heir_score(scope:country)" < 275
+}
+
+REPLACE_OR_CREATE:can_become_strong_imam = {
+	$country$ = {
+		save_temporary_scope_as = country
+	}
+	"heir_score(scope:country)" >= 275
+}
+
+REPLACE_OR_CREATE:rustamid_legacy_trigger = {
+	owns = location:tahert
+	religion_population_in_country = {
+		religion = religion:ibadi
+		value >= 250 # 392k at game start in maghreb
+	}
+	region:maghreb_region = {
+		any_ownable_location_in_region = {
+			count >= 100
+			owner ?= scope:actor
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/institution_triggers.txt
+#P:A TODO Manual cleanup of file required
+# Scope: location
+# Used by can_spawn in game/in_game/common/institution/age_*.txt
+# Each trigger is the body of the institution's "plausible spawn site" rule,
+# i.e. the conditions that apply under has_game_rule = institution_spawn_plausible.
+REPLACE_OR_CREATE:renaissance_plausible_location = {
+	has_owner = yes
+	OR = {
+		area = area:emilia_area
+		area = area:lombardy_area
+		area = area:piemonte_area
+		area = area:tuscany_area
+		area = area:veneto_area
+		area = area:liguria_area
+	}
+	OR = {
+		location_rank = location_rank:city
+		location_rank = location_rank:megalopolis
+		#has_building_with_at_least_one_level = university #P:A Removed vanilla reference
+	}
+	custom_tooltip = {
+		text = dominant_culture_is_owners_culture
+		dominant_culture = owner.culture
+	}
+}
+
+REPLACE_OR_CREATE:banking_plausible_location = {
+	has_owner = yes
+	num_pop_type:burghers > 1.0
+	custom_tooltip = {
+		text = dominant_culture_is_owners_culture
+		dominant_culture = owner.culture
+	}
+	OR = {
+		continent = continent:europe
+		sub_continent = sub_continent:north_africa
+		sub_continent = sub_continent:arabian_peninsula #P:A Split from west_asia #P:A TODO Review automated change
+		region = region:mesopotamia_region #P:A Split from west_asia #P:A TODO Review automated change
+		region = region:media_region #P:A Split from west_asia #P:A TODO Review automated change
+		region = region:parthia_region #P:A Split from west_asia #P:A TODO Review automated change
+		region = region:ariana_region #P:A Split from west_asia #P:A TODO Review automated change
+		region = region:persis_region #P:A Split from west_asia #P:A TODO Review automated change
+	}
+
+	owner = {
+		societal_value:capital_economy_vs_traditional_economy < -50
+	}
+}
+
+REPLACE_OR_CREATE:professional_armies_plausible_location = {
+	continent = continent:europe
+	has_owner = yes
+
+	custom_tooltip = {
+		text = dominant_culture_is_owners_culture
+		dominant_culture = owner.culture
+	}
+	modifier:local_manpower > 0
+
+	owner = {
+		societal_value:quality_vs_quantity < -10
+	}
+}
+
+REPLACE_OR_CREATE:new_world_plausible_location = {
+	OR = {
+		sub_continent = sub_continent:northern_europe
+		sub_continent = sub_continent:north_africa
+	}
+	has_owner = yes
+	is_port = yes
+	num_pop_type:burghers >= 2.0
+	custom_tooltip = {
+		text = dominant_culture_is_owners_culture
+		dominant_culture = owner.culture
+	}
+	owner = {
+		OR = {
+			has_discovered_area = area:azores_area
+			has_discovered_area = area:canary_islands_area
+			has_discovered_area = area:south_macaronesia_area
+		}
+	}
+}
+
+REPLACE_OR_CREATE:printing_press_plausible_location = {
+	owner ?= {
+		produced_in_country:paper > 5
+	}
+	#has_institution = institution:renaissance #P:A Removed vanilla reference
+
+	num_pop_type:burghers > 1
+	#has_building_with_at_least_one_level = university #P:A Removed vanilla reference
+
+	owner = {
+		societal_value:traditionalist_vs_innovative > 20
+	}
+	always = no #P:A Removed vanilla reference
+}
+
+REPLACE_OR_CREATE:pike_and_shot_plausible_location = {
+	#has_institution = institution:professional_armies #P:A Removed vanilla reference
+
+	OR = {
+		continent = continent:europe
+		sub_continent = sub_continent:north_africa
+	}
+
+	owner ?= {
+		army_tradition > 20
+		#has_advance = gunpowder_advance #P:A Removed vanilla reference
+		#has_advance = professional_armies_advance #P:A Removed vanilla reference
+		always = no #P:A Removed vanilla reference
+	}
+
+	modifier:local_manpower > 0
+
+	owner = {
+		societal_value:land_vs_naval < -20
+	}
+	always = no #P:A Removed vanilla reference
+}
+
+REPLACE_OR_CREATE:confessionalism_plausible_location = {
+	OR = {
+		continent = continent:europe
+		sub_continent = sub_continent:north_africa
+	}
+
+	has_owner = yes
+	#has_building_with_at_least_one_level = printing_press_shop #P:A Removed vanilla reference
+
+	OR = {
+		location_rank = location_rank:town
+		location_rank = location_rank:city
+		location_rank = location_rank:megalopolis
+	}
+
+	dominant_religion = owner.religion
+	#dominant_religion = religion:catholic #P:A Removed vanilla reference
+
+	owner = {
+		societal_value:spiritualist_vs_humanist < -25
+	}
+	always = no #P:A Removed vanilla reference
+}
+
+REPLACE_OR_CREATE:global_trade_plausible_location = {
+	#has_institution = institution:banking #P:A Removed vanilla reference
+	#has_institution = institution:new_world #P:A Removed vanilla reference
+
+	OR = {
+		continent = continent:europe
+		sub_continent = sub_continent:north_africa
+	}
+
+	is_market_center = yes
+	OR = {
+		location_rank = location_rank:city
+		location_rank = location_rank:megalopolis
+	}
+	market = {
+		total_goods_value_traded > 500
+	}
+	always = no #P:A Removed vanilla reference
+}
+
+REPLACE_OR_CREATE:artillery_institution_plausible_location = {
+	#has_institution = institution:professional_armies #P:A Removed vanilla reference
+
+	OR = {
+		continent = continent:europe
+		sub_continent = sub_continent:north_africa
+	}
+
+	#has_building_with_at_least_one_level = gun_smith #P:A Removed vanilla reference
+	has_building_with_at_least_one_level = tools_guild
+
+	owner = {
+		societal_value:offensive_vs_defensive < -20
+	}
+	always = no #P:A Removed vanilla reference
+}
+
+REPLACE_OR_CREATE:manufactories_plausible_location = {
+	#has_institution = institution:banking #P:A Removed vanilla reference
+
+	OR = {
+		continent = continent:europe
+		sub_continent = sub_continent:north_africa
+	}
+
+	num_pop_type:burghers > 20
+	total_building_levels > 80
+
+	owner = {
+		societal_value:capital_economy_vs_traditional_economy < -30
+	}
+	always = no #P:A Removed vanilla reference
+}
+
+REPLACE_OR_CREATE:scientific_revolution_plausible_location = {
+	#has_institution = institution:printing_press #P:A Removed vanilla reference
+
+	OR = {
+		continent = continent:europe
+		sub_continent = sub_continent:north_africa
+	}
+
+	#has_building_with_at_least_one_level = university #P:A Removed vanilla reference
+	average_location_literacy > 30
+
+	owner = {
+		societal_value:traditionalist_vs_innovative >= 20
+	}
+	always = no #P:A Removed vanilla reference
+}
+
+REPLACE_OR_CREATE:military_revolution_plausible_location = {
+	#has_institution = institution:pike_and_shot #P:A Removed vanilla reference
+	#has_institution = institution:artillery_institution #P:A Removed vanilla reference
+
+	OR = {
+		continent = continent:europe
+		sub_continent = sub_continent:north_africa
+	}
+
+	is_capital = yes
+	population > 30
+	owner = {
+		yearly_manpower > 2
+		societal_value:offensive_vs_defensive < -20
+	}
+	always = no #P:A Removed vanilla reference
+}
+
+REPLACE_OR_CREATE:enlightenment_plausible_location = {
+	#has_institution = institution:scientific_revolution #P:A Removed vanilla reference
+
+	OR = {
+		continent = continent:europe
+		sub_continent = sub_continent:north_africa
+	}
+
+	#has_building_with_at_least_one_level = university #P:A Removed vanilla reference
+	average_location_literacy > 30
+
+	owner = {
+		societal_value:traditionalist_vs_innovative > 20
+	}
+	always = no #P:A Removed vanilla reference
+}
+
+REPLACE_OR_CREATE:industrialization_plausible_location = {
+	#has_institution = institution:manufactories #P:A Removed vanilla reference
+
+	OR = {
+		continent = continent:europe
+		sub_continent = sub_continent:north_africa
+	}
+
+	num_pop_type:burghers > 20
+	total_building_levels > 120
+
+	owner = {
+		societal_value:capital_economy_vs_traditional_economy < -30
+	}
+	always = no #P:A Removed vanilla reference
+}
+
+REPLACE_OR_CREATE:levee_en_masse_plausible_location = {
+	#has_institution = institution:military_revolution #P:A Removed vanilla reference
+	owner ?= { capital = root }
+	population > 200
+
+	owner = {
+		societal_value:quality_vs_quantity > 0
+	}
+	always = no #P:A Removed vanilla reference
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/location_triggers.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:is_owned_by_target_or_subject = {
+	OR = {
+		owner = $owner$
+		owner = { is_subject_of = $owner$ }
+	}
+}
+
+REPLACE_OR_CREATE:is_controlled_by_target_or_subject = {
+	OR = {
+		controller = $controller$
+		controller = { is_subject_of = $controller$ }
+	}
+}
+
+REPLACE_OR_CREATE:has_any_disease_present = {
+	#OR = {
+		disease_presence = {
+			disease = disease:bubonic_plague
+			value >= 0.1
+		}
+	#}
+}
+
+#Diseases
+REPLACE_OR_CREATE:is_endemic_typhus_location = {
+	#Climate preferences
+	OR = {
+		vegetation = grasslands
+		vegetation = woods
+		vegetation = forest
+		vegetation = jungle
+	}
+	#Endemic locations
+	OR = {
+		#Epidemic Typhus
+		region = region:somalia_region
+		region = region:ethiopia_region
+		region = region:guinea_region
+		region = region:west_china_region
+		region = region:manchuria_region
+		#Murine Typhus
+		region = region:southern_africa_region
+		region = region:madagascar_region
+		region = region:nubia_region
+		region = region:egypt_region
+		region = region:mauretania_region #P:A Split from maghreb_region #P:A TODO Review automated change
+		region = region:africa_region #P:A Split from maghreb_region #P:A TODO Review automated change
+		region = region:cyrenaica_region #P:A Split from maghreb_region #P:A TODO Review automated change
+		region = region:sahara_region #P:A Split from maghreb_region
+		region = region:arabia_region
+		region = region:levant_region #P:A Was crescent_region
+		region = region:mesopotamia_region #P:A Was crescent_region
+		region = region:anatolia_region
+		region = region:phrygia_region #P:A Split from cappadocia_region #P:A TODO Review automated change
+		region = region:cilicia_region #P:A Split from cappadocia_region #P:A TODO Review automated change
+		region = region:pontica_region #P:A Split from cappadocia_region #P:A TODO Review automated change
+		region = region:media_region #P:A Split from persia_region #P:A TODO Review automated change
+		region = region:parthia_region #P:A Split from persia_region #P:A TODO Review automated change
+		region = region:ariana_region #P:A Split from persia_region #P:A TODO Review automated change
+		region = region:persis_region #P:A Split from persia_region #P:A TODO Review automated change
+		region = region:iberia_region #P:A Split from tarraconensis_region #P:A TODO Review automated change
+		#region = region:baetica_region #P:A Was iberia_region (now empty) #P:A Removed: now part of iberia_region, mauretania_region #P:A TODO Review automated change
+		region = region:celt_iberia_region #P:A Was lusitania_region #P:A TODO Review automated change
+		region = region:italy_region
+		region = region:cisalpine_gaul_region #P:A Split from italy_region
+		region = region:magna_graecia_region #P:A Split from italy_region
+		area = area:provence_area
+		region = region:hellas_region #P:A Split from balkan_region #P:A TODO Review automated change
+		region = region:illyricum_region #P:A Split from balkan_region
+		region = region:thrace_region #P:A Split from balkan_region
+		region = region:western_india_region
+		region = region:deccan_region
+		region = region:bengal_region
+		region = region:indochina_region
+		region = region:indonesia_region
+		region = region:melanesia_region
+		region = region:australia_region
+		region = region:east_china_region
+		region = region:north_china_region
+		region = region:korea_region
+		region = region:japan_region
+		region = region:south_china_region
+		#Scrub typhus
+		region = region:mongolia_region
+		region = region:xinjiang_region
+		region = region:tibet_region
+		region = region:hindustan_region
+
+	}
+}
+
+REPLACE_OR_CREATE:is_endemic_bubonic_plague_location = {
+	#Climate preferences
+	OR = {
+		vegetation = grasslands
+		vegetation = woods
+		vegetation = forest
+		vegetation = jungle
+	}
+	#Endemic locations
+	OR = {
+		region = region:madagascar_region
+		region = region:southern_africa_region
+		region = region:zimbabwe_region
+		region = region:swahili_coast_region
+		region = region:great_lakes_region
+		region = region:kongo_region
+		region = region:western_india_region
+		region = region:deccan_region
+		region = region:bengal_region
+		region = region:indochina_region
+		region = region:south_china_region
+		region = region:mongolia_region
+		region = region:xinjiang_region
+		region = region:tibet_region
+		region = region:khorasan_region
+		region = region:caucasus_region
+		region = region:armenia_region #P:A Split from caucasus_region
+		region = region:steppes_region
+		region = region:pontic_steppe_region #P:A Split from steppes_region
+	}
+}
+
+REPLACE_OR_CREATE:location_in_any_relation_to_target_country = {
+	OR = {
+		owner = $target$	#Owned by target
+		owner = {
+			OR = {
+				is_subject_of = $target$
+				#Diplomacy check with the target
+				AND = {
+					has_ruler = yes
+					$target$ = { has_ruler = yes }
+					ruler ?= $target$.ruler
+				}
+			}
+		}
+		#Same IO and the target is also leader of that IO
+		AND = {
+			is_owned_by_any_international_organization = yes
+			any_international_organization_owner = {
+				international_organization_has_leader = yes
+				leader_country ?= $target$
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:location_and_owner_can_build = {
+    custom_description = {
+        text = location_and_owner_can_build_text
+        value = building_type:$building_type$
+        can_build_building = building_type:$building_type$
+        owner ?= { can_build_building = building_type:$building_type$ }
+    }
+}
+
+REPLACE_OR_CREATE:is_capital_of = {
+	custom_description = {
+		text = is_capital_of_text
+		object = $target$
+		owner = $target$
+		is_capital = yes
+	}
+}
+
+REPLACE_OR_CREATE:has_dock_infrastructure = {
+	OR = {
+		has_building_with_at_least_one_level = dock
+		#has_building_with_at_least_one_level = dry_dock #P:A Removed vanilla reference
+		#has_building_with_at_least_one_level = shipyard #P:A Removed vanilla reference
+		#has_building_with_at_least_one_level = grand_shipyard #P:A Removed vanilla reference
+		#has_building_with_at_least_one_level = naval_base #P:A Removed vanilla reference
+	}
+}
+
+REPLACE_OR_CREATE:is_garrison_strong_enough_to_come_out = {
+	custom_tooltip = {
+		text = is_garrison_strong_enough_to_come_out
+		strength_ratio_for_garrison_sortie > 0.1
+	}
+}
+
+REPLACE_OR_CREATE:teu_event_6_trigger = {
+	any_pop = {
+		religion = religion:romuva
+		owner = ROOT
+	}
+	province = {
+		religion_percentage = {
+			religion = religion:romuva
+			value >= 0.33
+		}
+		NOT = {
+			any_location_in_province = {
+				#has_building = building_type:order_stronghold #P:A Removed vanilla reference
+				has_building = building_type:castle
+				always = no #P:A Removed vanilla reference
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:is_part_of_chinese_grand_canal = {
+	is_in_scripted_geography = scripted_geography:chinese_canal_geography
+}
+
+REPLACE_OR_CREATE:is_capital_in_south_america = {
+	capital ?= {
+		OR = {
+			region = region:colombia_region
+			region = region:andes_region
+			region = region:brazil_region
+			region = region:chaco_region
+			region = region:la_plata_region
+		}
+	}
+}
+
+REPLACE_OR_CREATE:is_capital_in_south_america_or_carribean = {
+	capital ?= {
+		OR = {
+			region = region:colombia_region
+			region = region:andes_region
+			region = region:brazil_region
+			region = region:chaco_region
+			region = region:la_plata_region
+			region = region:caribbean_region
+		}
+	}
+}
+
+REPLACE_OR_CREATE:is_capital_mesoamerica = {
+	capital ?= {
+		OR = {
+			region = region:mesoamerica_region
+			area = area:xalisco_area
+			area = area:zacatecas_area
+			region = region:central_america_region
+		}
+	}
+}
+
+REPLACE_OR_CREATE:can_clan_get_this_location_when_turning_into_normal_tag = {
+	region = region:japan_region
+	OR = {
+		has_owner = no
+		owner ?= {
+			OR = {
+				#is_member_of_international_organization = international_organization:japanese_shogunate #P:A Removed vanilla reference
+				AND = {
+					exists = scope:loser
+					this = scope:loser
+				}
+			}
+		}
+	}
+	scope:target_clan = {
+		owns_most_foreign_buildings_in_location = prev
+		trigger_if = {
+			limit = {
+				NOR = {
+					tag = YMT
+					tag = NTC
+					tag = STC
+				}
+			}
+			prev != location:kyoto
+		}
+	}
+}
+
+REPLACE_OR_CREATE:city_illustration_trigger = {
+	OR = {
+		location_rank ?= location_rank:city
+		location_rank ?= location_rank:megalopolis
+	}
+}
+
+REPLACE_OR_CREATE:town_illustration_trigger = {
+	is_city = yes # actually means is urban, so includes cities and towns
+	NOR = {
+		location_rank ?= location_rank:city
+		location_rank ?= location_rank:megalopolis
+	}
+}
+
+REPLACE_OR_CREATE:rural_illustration_trigger = {
+	has_owner = yes
+	population > 1.000
+	is_city = no
+}
+
+REPLACE_OR_CREATE:is_pentarchy_seat = {
+	OR = {
+		this = location:rome
+		this = location:constantinople
+		this = location:jerusalem
+		this = location:antioch
+		this = location:alexandria
+	}
+}
+
+#P:A Vanilla 1.4.7 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/international_organization_triggers.txt
+# Vanilla scripted triggers restored because vanilla files the mod still loads call them, while
+# the vanilla file that defined them is emptied (international_organization_triggers.txt,
+# situation_triggers.txt) or the mod's override dropped them (character_triggers.txt).
+# Found through the game's error.log ("Unknown trigger type").
+#P:A Restored vanilla entry from international_organization_triggers.txt
+REPLACE_OR_CREATE:has_not_consistent_integration_level = {
+	custom_description = {
+		text = not_has_consistent_integration_level_text
+		OR = {
+			NOT = { modifier:union_integration_level > 0 }
+			any_international_organization_member = {
+				NOT = {
+					prev = {
+						country_has_special_status = {
+							type = special_status:senior_partner
+							country = prev
+						}
+					}
+				}
+				OR = {
+					NOT = { has_variable = integrated_in_union }
+					NOT = { var:integrated_in_union ?= prev.modifier:union_integration_level }
+				}
+			}
+		}
+	}
+}
+
+#P:A Restored vanilla entry from international_organization_triggers.txt
+REPLACE_OR_CREATE:has_not_union_integration_level_as_union = {
+	exists = union
+	union = {
+		modifier:union_integration_level >= 0
+	}
+	OR = {
+		NOT = { has_variable = integrated_in_union }
+		var:integrated_in_union < union.modifier:union_integration_level
+	}
+}
+
+#P:A Restored vanilla entry from international_organization_triggers.txt
+REPLACE_OR_CREATE:has_union_integration_level_as_union = {
+	trigger_if = {
+		limit = {
+			exists = union
+			has_variable = integrated_in_union
+			union = {
+				modifier:union_integration_level >= 0
+			}
+		}
+		var:integrated_in_union >= union.modifier:union_integration_level
+	}
+	trigger_else = {
+		exists = union
+	}
+}
+
+#P:A Restored vanilla entry from international_organization_triggers.txt
+REPLACE_OR_CREATE:uses_parliament_for_law_votes_trigger = {
+	has_parliament = yes
+	modifier:uses_parliament_for_law_votes = yes
+}
+
+#P:A Restored vanilla entry from international_organization_triggers.txt
+REPLACE_OR_CREATE:can_have_parliament_called_by = {
+	custom_description = {
+		text = can_have_parliament_called_by_text
+		object = $country$
+		OR = {
+			AND = {
+				international_organization_has_leader = yes
+				leader_country ?= $country$
+			}
+			AND = {
+				modifier:allow_member_call_parliament = yes
+				trigger_if = {
+					limit = {
+						international_organization_type = international_organization_type:hre
+					}
+					$country$ = {
+						is_member_of_international_organization = prev
+						modifier:can_call_organization_parliament = yes
+					}
+				}
+				trigger_else = {
+					$country$ = { is_member_of_international_organization = prev }
+				}
+			}
+		}
+	}
+}
+
+#P:A Restored vanilla entry from international_organization_triggers.txt
+REPLACE_OR_CREATE:has_proposed_parliament_issue_in = {
+	custom_description = {
+		text = has_proposed_parliament_issue_in_text
+		object = $international_organization$
+		has_variable_list = io_parliaments_called_list
+		is_target_in_variable_list = {
+			name = io_parliaments_called_list
+			target = $international_organization$
+		}
+	}
+}
+
+#P:A Restored vanilla entry from international_organization_triggers.txt
+REPLACE_OR_CREATE:scope_country_can_join_coalition_against = {
+	is_rebel_country = no
+	OR = {
+		is_subject = no
+		is_subject_type = tributary
+	}
+	knows_country = $target$
+
+	opinion = {
+		target = $target$
+		value < -50
+	}
+
+	within_diplomatic_range = $target$
+	antagonism = {
+		target = $target$
+		value > 50
+	}
+
+	has_limited_diplomacy = no
+
+	not = { is_subject_or_below_of = $target$ }
+	not = {
+		$target$ = {
+			is_subject_or_below_of = root
+		}
+	}
+	not = { has_truce_with = $target$ }
+	NOT = { in_union_with = $target$ }
+	not = { is_at_war_with = $target$ }
+
+	#Do not allow joining 2 coalitions at once against the same country
+	NOT = {
+		is_member_of_international_organization_of_type = {
+			type = coalition
+			target = $target$
+		}
+	}
+	NOT = {
+		giving_scripted_relation = {
+			type = relation_type:anti_coalition_treaty
+			target = $target$
+		}
+	}
+}
+
+#P:A Restored vanilla entry from international_organization_triggers.txt
+REPLACE_OR_CREATE:is_leader_of_international_organization_of_type = { #this = country
+	custom_description = {
+		text = is_leader_of_international_organization_of_type_text
+		value = international_organization_type:$type$
+		any_international_organizations_member_of = {
+			international_organization_type = international_organization_type:$type$
+			leader_country ?= prev
+		}
+	}
+}
+
+#P:A Restored vanilla entry from international_organization_triggers.txt
+REPLACE_OR_CREATE:international_organization_has_unlocked_law_trigger = {
+	custom_description = {
+		text = international_organization_has_unlocked_law_trigger_text
+		value = law:$type$
+		has_variable = unlocked_law_$type$
+	}
+}
+
+#P:A Restored vanilla entry from character_triggers.txt
+#P:A Removed duplicate: character_age_filter_trigger is defined in in_game/common/scripted_triggers/vanilla_scripted_triggers.txt
+#character_age_filter_trigger = {
+#	age_in_years >= scope:min_value
+#	age_in_years <= scope:max_value
+#}
+
+### Stubs: the vanilla version depends on content this mod removed, so they stay false ###
+#P:A Restored vanilla entry from international_organization_triggers.txt, emptied: it depends on policy:union_establish_seniority_policy (laws/40_personal_unions.txt is emptied)
+REPLACE_OR_CREATE:has_active_senior_partner = {
+	always = no #P:A Removed vanilla reference
+}
+
+#P:A Restored vanilla entry from international_organization_triggers.txt, emptied: it depends on policy:union_establish_seniority_policy (laws/40_personal_unions.txt is emptied)
+REPLACE_OR_CREATE:country_is_senior_partner = {
+	$country$ = { always = no } #P:A Removed vanilla reference (keeps the $country$ parameter in use)
+}
+
+#P:A Restored vanilla entry from international_organization_triggers.txt, emptied: it only lists Catholic Church laws (cc_*)
+REPLACE_OR_CREATE:law_can_be_initiated_by_members = {
+	always = no #P:A Removed vanilla reference
+}
+
+#P:A Vanilla 1.4.7 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/situation_triggers.txt
+#P:A Restored vanilla entry from situation_triggers.txt, emptied: it depends on the Japanese shogunate
+REPLACE_OR_CREATE:is_japanese_emperor_or_shogun = {
+	always = no #P:A Removed vanilla reference
+}
+#P:A Restored vanilla entry from character_triggers.txt, emptied: it depends on BYZ_kantakouzenos_co_emperor
+#P:A Removed duplicate: character_is_co_ruler_trigger is defined in in_game/common/scripted_triggers/vanilla_scripted_triggers.txt
+#character_is_co_ruler_trigger = {
+#	always = no #P:A Removed vanilla reference
+#}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/pop_triggers.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:is_dhimmi = {
+	OR = {	
+		religion.group = religion_group:buddhist
+		#religion.group = religion_group:christian #P:A Removed vanilla reference
+		religion.group = religion_group:dharmic
+		religion.group = religion_group:israelite_group
+		religion.group = religion_group:mandean_group
+		religion.group = religion_group:manichaean_group
+		religion.group = religion_group:zoroastrian_group
+	}
+	owner ?= { 
+		#religion.group = religion_group:muslim #P:A Removed vanilla reference
+		always = no #P:A Removed vanilla reference
+	}
+	is_linked_to_foreign_building = no
+}
+
+REPLACE_OR_CREATE:is_cossacks = {
+	culture = culture:cossack_culture
+	owner ?= {
+		OR = {
+			culture = { has_culture_group = culture_group:russian_group }
+			culture = { has_culture_group = culture_group:lithuanian_group }
+			culture = { has_culture_group = culture_group:polish_group }
+		}
+	}
+}
+
+REPLACE_OR_CREATE:is_gaelic_clans = {
+	always = no
+}
+
+REPLACE_OR_CREATE:is_not_protected_from_conversion = {
+	OR = {
+		AND = {
+			owner ?= { modifier:global_nobles_conversion_blocked = no }
+			location = { modifier:local_nobles_conversion_blocked = no }
+			pop_type = pop_type:nobles
+		}
+		AND = {
+			owner ?= { modifier:global_clergy_conversion_blocked = no }
+			location = { modifier:local_clergy_conversion_blocked = no }
+			pop_type = pop_type:clergy
+		}
+		AND = {
+			owner ?= { modifier:global_burghers_conversion_blocked = no }
+			location = { modifier:local_burghers_conversion_blocked = no }
+			pop_type = pop_type:burghers
+		}
+		AND = {
+			owner ?= { modifier:global_peasants_conversion_blocked = no }
+			location = { modifier:local_peasants_conversion_blocked = no }
+			pop_type = pop_type:peasants
+		}
+		AND = {
+			owner ?= { modifier:global_slaves_conversion_blocked = no }
+			location = { modifier:local_slaves_conversion_blocked = no }
+			pop_type = pop_type:slaves
+		}
+		AND = {
+			owner ?= { modifier:global_tribesmen_conversion_blocked = no }
+			location = { modifier:local_tribesmen_conversion_blocked = no }
+			pop_type = pop_type:tribesmen
+		}
+		AND = {
+			owner ?= { modifier:global_laborers_conversion_blocked = no }
+			location = { modifier:local_laborers_conversion_blocked = no }
+			pop_type = pop_type:laborers
+		}
+		AND = {
+			owner ?= { modifier:global_soldiers_conversion_blocked = no }
+			location = { modifier:local_soldiers_conversion_blocked = no }
+			pop_type = pop_type:soldiers
+		}
+	}
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/province_triggers.txt
+REPLACE_OR_CREATE:privilege_events_100_is_in_bad_shape = { # when adjusting this, adjust privilege_events.101.tt as well
+	OR = {
+		is_starving = yes
+		province_prosperity < 0
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/religion_triggers.txt
+#Excommunication Triggers
+REPLACE_OR_CREATE:is_excommunicated = {
+	custom_description = {
+		text = is_excommunicated_text
+		has_ruler = yes
+		ruler ?= { has_character_modifier = excommunicated }
+	}
+}
+
+REPLACE_OR_CREATE:excommunicate_allow_trigger = {
+	#OR = { #P:A Removed vanilla reference
+		#current_age = age_1_traditions #P:A Removed vanilla reference
+		#current_age = age_2_renaissance #P:A Removed vanilla reference
+	#}
+	#religion:catholic = { #P:A Removed vanilla reference
+		#modifier:curia_actions_blocked = no
+	#}
+	#current_papal_authority = { value = 30 } #P:A Removed vanilla reference
+	always = no #P:A Removed vanilla reference
+}
+
+REPLACE_OR_CREATE:excommunicate_target_trigger = {
+	#religion ?= religion:catholic #P:A Removed vanilla reference
+	is_subject = no
+	exists = ruler
+	has_regent = no
+	custom_tooltip = {
+		text = tag_is_not_pope_tt
+		NOT = { tag = PAP }
+	}
+	NOT = {
+		is_excommunicated = yes
+	}
+	always = no #P:A Removed vanilla reference
+}
+
+REPLACE_OR_CREATE:was_recently_under_interdict = {
+	custom_description = {
+		text = was_recently_under_interdict_text
+		has_variable = was_recently_under_interdict
+	}
+}
+
+REPLACE_OR_CREATE:crusade_potential_trigger = {
+	game_is_initialized = yes
+	#OR = { #P:A Removed vanilla reference
+		#current_age = age_1_traditions #P:A Removed vanilla reference
+		#current_age = age_2_renaissance #P:A Removed vanilla reference
+		#religion:catholic = { has_religion_modifier = illius_qui_se_pro_divini } #P:A Removed vanilla reference
+	#}
+	always = no #P:A Removed vanilla reference
+}
+
+REPLACE_OR_CREATE:crusade_allow_trigger = {
+	#NOT = { unique_international_organization_type_exists = international_organization_type:crusade } #P:A Removed vanilla reference
+}
+
+REPLACE_OR_CREATE:is_valid_target_for_jihad = {
+	#NOT = { religion.group = religion_group:muslim } #P:A Removed vanilla reference
+	OR = {
+		country_rank = country_rank:rank_kingdom
+		country_rank = country_rank:rank_empire
+	}
+	OR = {
+		#religion_group_percentage_in_country = { #P:A Removed vanilla reference
+			#religion_group = religion_group:muslim
+			#value > 0.05
+		#}
+		any_neighbor_country = {
+			#religion.group = religion_group:muslim #P:A Removed vanilla reference
+			always = no #P:A Removed vanilla reference
+		}
+	}
+}
+
+REPLACE_OR_CREATE:is_valid_target_for_crusade = {
+	exists = yes
+	country_exists = this
+	save_temporary_scope_as = this_country
+	#NOT = { religion.group = religion_group:christian } #P:A Removed vanilla reference
+	OR = {
+		country_rank = country_rank:rank_kingdom
+		country_rank = country_rank:rank_empire
+	}
+	trigger_if = {
+		limit = { 
+			#country_exists = c:PAP #P:A Removed vanilla reference
+			always = no #P:A Removed vanilla reference
+		}
+		capital = {
+			#is_discovered_by = c:PAP #P:A Removed vanilla reference
+			always = no #P:A Removed vanilla reference
+		}
+		#not = { is_subject_of = c:PAP } #P:A Removed vanilla reference
+		#c:PAP = { #P:A Removed vanilla reference
+			#not = { is_subject_of = scope:this_country }
+		#}
+		always = no #P:A Removed vanilla reference
+	}
+	#religion:catholic = { #P:A Removed vanilla reference
+		#any_holy_site_in_religion = {
+			#location = {
+				#owner = scope:this_country
+			#}
+		#}
+	#}
+	always = no #P:A Removed vanilla reference
+}
+
+REPLACE_OR_CREATE:is_location_buddhist = {
+	OR = {
+		dominant_religion = religion:theravada
+		dominant_religion = religion:mahayana
+		dominant_religion = religion:tibetan_buddhism
+	}
+}
+
+REPLACE_OR_CREATE:is_country_buddhist = {
+	OR = {
+		religion = religion:theravada
+		religion = religion:mahayana
+		religion = religion:tibetan_buddhism
+	}
+}
+
+REPLACE_OR_CREATE:is_protestant = {
+	custom_description = {
+		text = is_protestant_text
+		religion ?= {
+			is_protestant_religion = yes
+		}
+	}
+}
+
+REPLACE_OR_CREATE:is_protestant_religion = {
+	has_tag = protestant
+}
+
+REPLACE_OR_CREATE:is_heretic = {
+	custom_description = {
+		text = is_heretic_text
+		object = $religion$
+		religion.group = $religion$.group
+		NOT = { religion = $religion$ }
+	}
+}
+
+REPLACE_OR_CREATE:is_heathen = {
+	custom_description = {
+		text = is_heathen_text
+		object = $religion$
+		NOT = { religion.group = $religion$.group }
+	}
+}
+
+REPLACE_OR_CREATE:is_abrahamic = {
+	custom_description = {
+		text = is_abrahamic_text
+		OR = {
+			#religion.group = religion_group:christian #P:A Removed vanilla reference
+			#religion.group = religion_group:muslim #P:A Removed vanilla reference
+			religion.group = religion_group:israelite_group
+		}
+	}
+}
+
+REPLACE_OR_CREATE:controls_and_owns_pentarchy = {
+	location:rome = {
+		owner = prev
+		controller = prev
+		dominant_religion = prev.religion
+	}
+	location:constantinople = {
+		owner = prev
+		controller = prev
+		dominant_religion = prev.religion
+	}
+	location:antioch = {
+		owner = prev
+		controller = prev
+		dominant_religion = prev.religion
+	}
+	location:jerusalem = {
+		owner = prev
+		controller = prev
+		dominant_religion = prev.religion
+	}
+	location:alexandria = {
+		owner = prev
+		controller = prev
+		dominant_religion = prev.religion
+	}
+}
+
+REPLACE_OR_CREATE:papacy_active = {
+	#religion:catholic = { #P:A Removed vanilla reference
+		#modifier:papacy_blocked = no
+	#}
+	always = no #P:A Removed vanilla reference
+}
+
+REPLACE_OR_CREATE:has_unlocked_religious_aspect_trigger = {
+	custom_description = {
+		text = has_unlocked_religious_aspect_trigger_text
+		value = religious_aspect:$type$
+		has_variable = unlocked_religious_aspect_$type$
+	}
+}
+
+REPLACE_OR_CREATE:has_locked_religious_aspect_trigger = {
+	custom_description = {
+		text = has_locked_religious_aspect_trigger_text
+		value = religious_aspect:$type$
+		NOT = { has_variable = unlocked_religious_aspect_$type$ }
+	}
+}
+
+REPLACE_OR_CREATE:is_peacetime_shakti_avatar = {
+	custom_tooltip = {
+		text = is_peacetime_shakti_avatar_tt
+		OR = {
+			this = avatar:parvati_avatar
+			this = avatar:lakshmi_avatar
+			this = avatar:saraswati_avatar
+			this = avatar:tripura_sundari_avatar
+			this = avatar:bhuvaneshvari_avatar
+		}
+	}
+}
+
+REPLACE_OR_CREATE:is_wartime_shakti_avatar = {
+	custom_tooltip = {
+		text = is_wartime_shakti_avatar_tt
+		OR = {
+			this = avatar:durga_avatar
+			this = avatar:kali_avatar
+			this = avatar:chhinnamasta_avatar
+			this = avatar:chandi_avatar
+			this = avatar:tara_avatar
+		}
+	}
+}
+
+REPLACE_OR_CREATE:has_access_to_god_holy_site = {
+	custom_description = {
+		text = has_access_to_god_holy_site_text
+		object = god:$god$
+		god:$god$ ?= {
+			any_religion_for_god = {
+				any_holy_site_in_religion = {
+					god ?= god:$god$
+					location.owner ?= {
+						OR = {
+							this = root
+							is_allied_with = { target = root }
+							top_overlord ?= root
+						}
+					}			
+				}
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:smartism_balanced_gods = {
+	custom_description = {
+		text = smartism_balanced_gods_text
+		OR = {
+			NOR = {
+				has_variable = favoring_ganesha_god
+				has_variable = favoring_shiva_god
+				has_variable = favoring_shakti_god
+				has_variable = favoring_vishnu_god
+				has_variable = favoring_surya_god
+			}
+			AND = {
+				has_variable = favoring_ganesha_god
+				has_variable = favoring_shiva_god
+				has_variable = favoring_shakti_god
+				has_variable = favoring_vishnu_god
+				has_variable = favoring_surya_god
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:is_favoring_god = {
+	custom_description = {
+		text = is_favoring_god_text
+		object = god:$god$
+		has_variable = favoring_$god$
+	}
+}
+
+REPLACE_OR_CREATE:can_give_land_to_pope_trigger = {
+	#religion = religion:catholic #P:A Removed vanilla reference
+	government_type = government_type:theocracy
+	NOT = { var:refused_papacy ?= yes }
+	at_war = no
+	trigger_if = {
+		limit = {
+			#country_exists = c:TEU #P:A Removed vanilla reference
+			always = no #P:A Removed vanilla reference
+		}
+		#NOT = { this ?= c:TEU } #P:A Removed vanilla reference
+	}
+	trigger_if = {
+		limit = {
+			#country_exists = c:LIV #P:A Removed vanilla reference
+			always = no #P:A Removed vanilla reference
+		}
+		#NOT = { this ?= c:LIV } #P:A Removed vanilla reference
+	}
+	num_locations > 1
+	any_owned_location = {
+		is_capital = no
+		#dominant_religion = religion:catholic #P:A Removed vanilla reference
+		continent = continent:europe
+		always = no #P:A Removed vanilla reference
+	}
+	always = no #P:A Removed vanilla reference
+}
+
+REPLACE_OR_CREATE:country_can_pay_tithe = {
+	#during the schism, there are two popes to pay tithes to
+	trigger_if = {
+		limit = {
+			has_global_variable_list = western_schism_possible_votes
+		}
+		not = {
+			is_target_in_global_variable_list = {
+				name = western_schism_possible_votes
+				target = this
+			}
+		}
+		any_in_global_list = {
+			variable = western_schism_possible_votes
+			prev_opinion_of_this >= 0
+		}
+	}
+	trigger_else_if = {
+		limit = {
+			exists = root.leader_country
+		}
+		not = { is_leader_of_international_organization = root }
+		opinion = {
+			target = root.leader_country
+			value >= 0
+		}
+	}
+	trigger_else = { always = no }
+	modifier:excluded_from_paying_tithe = no
+}
+
+REPLACE_OR_CREATE:is_location_dominant_religion_pagan = { #For Locations
+	custom_tooltip = {
+		text = is_religion_pagan_tt
+		dominant_religion = {
+			is_religion_pagan = yes
+		}
+	}
+}
+
+REPLACE_OR_CREATE:is_religion_folk_american = { #For Religons
+	custom_tooltip = {
+		text = is_religion_pagan_tt
+		OR = {
+			group = religion_group:folk_argentinian_group
+			group = religion_group:folk_aridoamerica_group
+			group = religion_group:folk_brazilian_group
+			group = religion_group:folk_caribbean_group
+			group = religion_group:folk_central_american_group
+			group = religion_group:tonal_group
+			group = religion_group:folk_north_american_group
+			group = religion_group:folk_peruvian_group
+			group = religion_group:folk_south_american_group
+		}
+	}
+}
+
+REPLACE_OR_CREATE:is_country_religion_folk_american = { #For Countries
+	custom_tooltip = {
+		text = is_religion_pagan_tt
+		religion = {
+			is_religion_folk_american = yes
+		}
+	}
+}
+
+REPLACE_OR_CREATE:is_location_dominant_religion_folk_american = { #For Locations
+	custom_tooltip = {
+		text = is_religion_pagan_tt
+		dominant_religion = {
+			is_religion_folk_american = yes
+		}
+	}
+}
+
+REPLACE_OR_CREATE:is_jurisprudence_school = { #religious_school
+	#OR = { #P:A Removed vanilla reference
+		#this = religious_school:hanafi_school #P:A Removed vanilla reference
+		#this = religious_school:hanbali_school #P:A Removed vanilla reference
+		#this = religious_school:maliki_school #P:A Removed vanilla reference
+		#this = religious_school:shafii_school #P:A Removed vanilla reference
+		#this = religious_school:zahiri_school #P:A Removed vanilla reference
+
+		#this = religious_school:ismaili_school #P:A Removed vanilla reference
+		#this = religious_school:jafari_school #P:A Removed vanilla reference
+		#this = religious_school:zaidi_school #P:A Removed vanilla reference
+
+		#this = religious_school:ibadi_school #P:A Removed vanilla reference
+	#}
+	always = no #P:A Removed vanilla reference
+}
+
+REPLACE_OR_CREATE:is_sufi_school = { #religious_school
+	#OR = { #P:A Removed vanilla reference
+		#this = religious_school:bektashi_school #P:A Removed vanilla reference
+		#this = religious_school:chishti_school #P:A Removed vanilla reference
+		#this = religious_school:khalwati_school #P:A Removed vanilla reference
+		#this = religious_school:mevlevi_school #P:A Removed vanilla reference
+		#this = religious_school:naqshbandi_school #P:A Removed vanilla reference
+		#this = religious_school:qadiri_school #P:A Removed vanilla reference
+		#this = religious_school:safavid_school #P:A Removed vanilla reference
+		#this = religious_school:shadhili_school #P:A Removed vanilla reference
+		#this = religious_school:suhrawardi_school #P:A Removed vanilla reference
+		#this = religious_school:isawiyya_school #P:A Removed vanilla reference
+	#}
+	always = no #P:A Removed vanilla reference
+}
+
+REPLACE_OR_CREATE:country_has_sufism = { #Country scope
+	custom_description = {
+		text = country_has_sufism_text
+		OR = {
+			AND = {
+				religion = { has_religious_schools = yes }
+				religious_school ?= { is_sufi_school = yes }
+			}
+			any_invited_religious_figure ?= {
+				religious_school = { is_sufi_school = yes }
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:location_can_be_settled = { #location scope with scope:actor as the country
+	dominant_culture = scope:actor.culture
+	dominant_religion = scope:actor.religion
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/religious_order_triggers.txt
+#P:A TODO Review imported vanilla file (1.4.7)
+REPLACE_OR_CREATE:location_can_host_order_holding_trigger = {
+	is_holding_of_any_religious_order = no
+	NOT = { is_capital = yes }
+}
+
+REPLACE_OR_CREATE:actor_has_order_of_calling_trigger = {
+	scope:actor = {
+		any_religious_order_in_country = {
+			order_calling ?= calling:$CALLING$
+		}
+	}
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/resolution_triggers.txt
+REPLACE_OR_CREATE:is_proposal = {
+	custom_description = {
+		text = is_proposal_text
+		subject = $resolution$
+		object = $international_organization$
+		exists = scope:actor
+		exists = $international_organization$
+		OR = {
+			NOT = { exists = scope:proposer }
+			scope:proposer = scope:actor
+		}
+		#$international_organization$ = {
+		#	NOT = { resolution_is_active = $resolution$ }
+		#}
+	}
+}
+
+REPLACE_OR_CREATE:is_vote = {
+	custom_description = {
+		text = is_vote_text
+		subject = $resolution$
+		object = $international_organization$
+		exists = scope:actor
+		exists = scope:proposer
+		scope:proposer != scope:actor
+		exists = $international_organization$
+		#$international_organization$ = {
+		#	resolution_is_active = $resolution$
+		#}
+	}
+}
+
+REPLACE_OR_CREATE:is_finalising = {
+	custom_description = {
+		text = is_finalising_text
+		subject = $resolution$
+		object = $international_organization$
+		not = { exists = scope:actor }
+		exists = scope:proposer
+		exists = $international_organization$
+	}
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/treasure_fleet_triggers.txt
+#P:A TODO Review imported vanilla file (1.4.7)
+REPLACE_OR_CREATE:is_current_treasure_fleet_host = {
+	scope:expedition_initiator ?= {
+		var:chinese_treasure_visited_port_location ?= {
+			owner = ROOT
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/unit_triggers.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:unit_kerns_pop_trigger = {
+	culture = { 
+		# irish
+		has_culture_group = culture_group:hibernian_group
+		has_culture_group = culture_group:celtic_group
+	}
+}
+
+REPLACE_OR_CREATE:unit_caterans_pop_trigger = {
+	culture = { 
+		# scottish gaelic
+		has_culture_group = culture_group:scottish_group
+		has_culture_group = culture_group:celtic_group
+	}
+}
+
+REPLACE_OR_CREATE:unit_longbowmen_pop_trigger = {
+	OR = {
+		culture = culture:welsh
+		AND = {
+			location = { 
+				owner ?= { 
+					has_policy = longbow_competitions
+					has_primary_or_accepted_culture = root.culture
+				}
+				OR = { 
+					integration_level = integrated
+					integration_level = core
+				}
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:unit_longbowmen_location_trigger = {
+	OR = {
+		dominant_culture ?= culture:welsh
+		AND = {
+			owner ?= { 
+				has_policy = longbow_competitions
+				has_primary_or_accepted_culture = root.dominant_culture
+			}
+			OR = { 
+				integration_level = integrated
+				integration_level = core
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:unit_genoese_crossbowmen_pop_trigger = {
+	OR = {
+		culture = culture:ligurian
+		AND = {
+			location = { 
+				owner ?= { 
+					has_primary_or_accepted_culture = root.culture
+				}
+				OR = { 
+					integration_level = integrated
+					integration_level = core
+				}
+			}
+		}
+	}
+	
+}
+
+REPLACE_OR_CREATE:unit_genoese_crossbowmen_location_trigger = {
+	OR = {
+		dominant_culture ?= culture:ligurian
+		AND = {
+			owner ?= { 
+				has_primary_or_accepted_culture = root.dominant_culture
+			}
+			OR = { 
+				integration_level = integrated
+				integration_level = core
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:unit_genoese_galley_location_trigger = {
+	OR = {
+		dominant_culture ?= culture:ligurian
+		AND = {
+			owner ?= { 
+				has_primary_or_accepted_culture = root.dominant_culture
+			}
+			OR = { 
+				integration_level = integrated
+				integration_level = core
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:hobelars_location_trigger = {
+	OR = {
+		region = region:great_britain_region
+		#region = region:ireland_region #P:A Removed vanilla reference #P:A TODO Review automated change
+	}
+}
+
+REPLACE_OR_CREATE:unit_gallowglass_pop_trigger = {
+	#location = { has_building_with_at_least_one_level = gallowglass_sept } #P:A Removed vanilla reference
+	always = no #P:A Removed vanilla reference
+}
+
+REPLACE_OR_CREATE:country_has_gallowglass_trigger = {
+	culture = {
+		OR = {
+			has_culture_group = culture_group:scottish_group
+			has_culture_group = culture_group:hibernian_group
+		}
+	}
+}
+
+REPLACE_OR_CREATE:unit_is_tribal_pop_trigger = {
+	OR = {
+		owner ?= { country_type = pop }
+		location = {
+			owner ?= {
+				government_type = government_type:tribe
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:unit_moa_hunter_location_trigger = {
+	region = region:new_zealand_region
+	raw_material = goods:wild_game
+}
+
+REPLACE_OR_CREATE:unit_moa_hunter_pop_trigger = {
+	location = { unit_moa_hunter_location_trigger = yes }
+}
+
+REPLACE_OR_CREATE:unit_florentine_citizen_militia_pop_trigger = {
+	OR = {
+		culture = culture:tuscan
+		AND = {
+			location = { 
+				owner ?= { 
+					has_primary_or_accepted_culture = root.culture
+				}
+				OR = { 
+					integration_level = integrated
+					integration_level = core
+				}
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:unit_florentine_citizen_militia_location_trigger = {
+	OR = {
+		dominant_culture ?= culture:tuscan
+		AND = {
+			owner ?= { 
+				has_primary_or_accepted_culture = root.dominant_culture
+			}
+			OR = { 
+				integration_level = integrated
+				integration_level = core
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:unit_almogavars_location_trigger = {
+
+	OR = {
+		OR = {
+			dominant_culture ?= culture:aragonese
+			dominant_culture ?= culture:catalan
+		}
+		AND = {
+			owner ?= { 
+				has_primary_or_accepted_culture = root.dominant_culture
+			}
+			OR = { 
+				integration_level = integrated
+				integration_level = core
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:unit_almogavars_pop_trigger = {
+	OR = {
+		OR = {
+			culture = culture:aragonese
+			culture = culture:catalan
+		}
+		AND = {
+			location = { 
+				owner ?= { 
+					has_primary_or_accepted_culture = root.culture
+				}
+				OR = { 
+					integration_level = integrated
+					integration_level = core
+				}
+			}
+		}
+	}
+	
+}
+
+REPLACE_OR_CREATE:unit_catalan_crossbowmen_location_trigger = {
+
+	OR = {
+		dominant_culture ?= culture:catalan
+		AND = {
+			owner ?= { 
+				has_primary_or_accepted_culture = root.dominant_culture
+			}
+			OR = { 
+				integration_level = integrated
+				integration_level = core
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:unit_catalan_crossbowmen_pop_trigger = {
+	OR = {
+		culture = culture:catalan
+		AND = {
+			location = { 
+				owner ?= { 
+					has_primary_or_accepted_culture = root.culture
+				}
+				OR = { 
+					integration_level = integrated
+					integration_level = core
+				}
+			}
+		}
+	}
+	
+}
+
+REPLACE_OR_CREATE:unit_lanzas_de_castilla_location_trigger = {
+
+	OR = {
+		dominant_culture ?= culture:castilian
+		AND = {
+			owner ?= { 
+				has_primary_or_accepted_culture = root.dominant_culture
+			}
+			OR = { 
+				integration_level = integrated
+				integration_level = core
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:unit_cawa_location_trigger = {
+
+	OR = {
+		OR = {
+			#dominant_culture ?= culture:amhara #P:A Removed vanilla reference
+			dominant_culture ?= culture:gurage
+			dominant_culture ?= culture:harla_culture
+			#dominant_culture ?= culture:tigre #P:A Removed vanilla reference
+			#dominant_culture ?= culture:tigrinya #P:A Removed vanilla reference
+		}
+		AND = {
+			owner ?= { 
+				has_primary_or_accepted_culture = root.dominant_culture
+			}
+			OR = { 
+				integration_level = integrated
+				integration_level = core
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:unit_cawa_pop_trigger = {
+	OR = {
+		#culture = culture:amhara #P:A Removed vanilla reference
+		culture = culture:gurage
+		culture = culture:harla_culture
+		#culture = culture:tigre #P:A Removed vanilla reference
+		#culture = culture:tigrinya #P:A Removed vanilla reference
+	}
+}
+
+REPLACE_OR_CREATE:unit_jurchen_cavalry_location_trigger = {
+	dominant_culture ?= { has_culture_group = culture_group:jurchen_group }
+	owner ?= {
+		culture = { has_culture_group = culture_group:jurchen_group }
+	}
+}
+
+REPLACE_OR_CREATE:unit_jurchen_cavalry_pop_trigger = {
+	pop_type = pop_type:peasants
+	culture = { has_culture_group = culture_group:jurchen_group }
+}
+
+REPLACE_OR_CREATE:unit_iberian_ship_location_trigger = {
+	owner ?= {
+		culture = { has_culture_group = culture_group:iberian_group }
+	}
+	OR = { 
+		integration_level = integrated
+		integration_level = core
+	}
+}
+
+REPLACE_OR_CREATE:unit_catalan_ship_location_trigger = {
+	owner ?= {
+		culture = { has_culture_group = culture_group:iberian_group }
+	}
+	dominant_culture = culture:catalan
+	OR = { 
+		integration_level = integrated
+		integration_level = core
+	}
+}
+
+REPLACE_OR_CREATE:unit_indian_paik_location_trigger = {
+	owner ?= {
+		#culture = { has_culture_group = culture_group:indian_group } #P:A Removed vanilla reference
+		always = no #P:A Removed vanilla reference
+	}
+	OR = { 
+		integration_level = integrated
+		integration_level = core
+	}
+}
+
+REPLACE_OR_CREATE:unit_indian_paik_location_levy_trigger = {
+	location = {
+		owner ?= {
+			#culture = { has_culture_group = culture_group:indian_group } #P:A Removed vanilla reference
+			always = no #P:A Removed vanilla reference
+		}
+		OR = { 
+			integration_level = integrated
+			integration_level = core
+		}
+	}
+}
+
+REPLACE_OR_CREATE:unit_byzantine_cataphracts_location_trigger = {
+	dominant_culture = { has_culture_group = culture_group:greek_group }
+	owner ?= {
+		culture = { has_culture_group = culture_group:greek_group }
+	}
+}
+
+REPLACE_OR_CREATE:unit_akritai_location_trigger = {
+	dominant_culture = { has_culture_group = culture_group:greek_group }
+	owner ?= {
+		culture = { has_culture_group = culture_group:greek_group }
+	}
+}
+
+REPLACE_OR_CREATE:sub_unit_called_knights_trigger = {
+	owner ?= {
+		#religion ?= { group = religion_group:christian  } #P:A Removed vanilla reference
+		always = no #P:A Removed vanilla reference
+	}
+	#OR = { #P:A Removed vanilla reference
+		#sub_unit_type = unit_type:a_order_knights #P:A Removed vanilla reference
+		#sub_unit_type = unit_type:a_crusader_knights #P:A Removed vanilla reference
+		#sub_unit_type = unit_type:a_crusader_knights_levy #P:A Removed vanilla reference
+		#sub_unit_type = unit_type:a_late_crusader_knights #P:A Removed vanilla reference
+		#sub_unit_type = unit_type:a_late_crusader_knights_levy #P:A Removed vanilla reference
+		#sub_unit_type = unit_type:a_mailed_knights #P:A Removed vanilla reference
+		#sub_unit_type = unit_type:a_plated_knights  #P:A Removed vanilla reference
+		#sub_unit_type = unit_type:a_cavaliers  #P:A Removed vanilla reference
+	#}
+	always = no #P:A Removed vanilla reference
+}
+
+REPLACE_OR_CREATE:sub_unit_called_cataphracts_trigger = {
+	#OR = { #P:A Removed vanilla reference
+		#sub_unit_type = unit_type:a_byzantine_cataphracts #P:A Removed vanilla reference
+	#}
+	always = no #P:A Removed vanilla reference
+}
+
+REPLACE_OR_CREATE:unit_ship_of_the_line_location_trigger = {
+	#has_building_with_at_least_one_level = naval_base #P:A Removed vanilla reference
+	OR = { 
+		integration_level = integrated
+		integration_level = core
+	}
+	always = no #P:A Removed vanilla reference
+}
+
+REPLACE_OR_CREATE:unit_war_galleon_location_trigger = {
+	#OR = { #P:A Removed vanilla reference
+		#has_building_with_at_least_one_level = shipyard #P:A Removed vanilla reference
+		#has_building_with_at_least_one_level = grand_shipyard #P:A Removed vanilla reference
+		#has_building_with_at_least_one_level = naval_base #P:A Removed vanilla reference
+	#}
+	OR = { 
+		integration_level = integrated
+		integration_level = core
+	}
+	always = no #P:A Removed vanilla reference
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/war_triggers.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:is_religious_war = {
+	custom_description = {
+		text = is_religious_war_text
+		is_no_cb_war = no
+		has_casus_belli = yes
+		casus_belli ?= {
+			has_tag = religious_casus_belli
+		}
+	}
+}
+
+REPLACE_OR_CREATE:casus_belli_forbids_location_conquest = {
+	custom_tooltip = {
+		text = casus_belli_forbids_location_conquest_tt
+		always = no
+	}
+}
+
+REPLACE_OR_CREATE:casus_belli_forbids_normal_subjugation_tributary = {
+	custom_tooltip = {
+		text = casus_belli_forbids_normal_subjugation_tributary_tt
+		always = no
+	}
+}
+
+REPLACE_OR_CREATE:allows_scaligeri_peace_treaty_for_country = {
+	has_variable = $country$_demands
+}
+
+REPLACE_OR_CREATE:scaligeri_peace_treaty_demand_allow_MLO = {
+	trigger_if = {
+		limit = {
+			var:MLO_demands = flag:brescia_demand
+		}
+		province_definition:brescia_province = {
+			any_location_in_province_definition = {
+				owner ?= { 
+					scope:war = {
+						is_a_defender = PREV
+					}
+				}
+			}
+		}
+	}
+	trigger_else = {
+		province_definition:parma_province = {
+			any_location_in_province_definition = {
+				owner ?= { 
+					scope:war = {
+						is_a_defender = PREV
+					}
+				}
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:scaligeri_peace_treaty_demand_allow_FLO = {
+	trigger_if = {
+		limit = {
+			var:FLO_demands = flag:pescia_demand
+		}
+		location:pescia = {
+			owner ?= {
+				scope:war = {
+					is_a_defender = PREV
+				}
+			}
+		}
+	}
+	trigger_else = {
+		province_definition:lucca_province = {
+			any_location_in_province_definition = {
+				owner ?= { 
+					scope:war = {
+						is_a_defender = PREV
+					}
+				}
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:scaligeri_peace_treaty_demand_allow_VEN = {
+	trigger_if = {
+		limit = {
+			var:VEN_demands = flag:mestre_demand
+		}
+		location:altinum = {
+			owner ?= {
+				scope:war = {
+					is_a_defender = PREV
+				}
+			}
+		}
+	}
+	trigger_else = {
+		province_definition:venice_province = {
+			any_location_in_province_definition = {
+				owner ?= { 
+					scope:war = {
+						is_a_defender = PREV
+					}
+				}
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:scaligeri_peace_treaty_tooltip_fallback_scopes = {
+	trigger_if = {
+		limit = {
+			NOT = { exists = scope:war }
+		}
+		any_war = {
+			casus_belli ?= { this = casus_belli:cb_scaligeri_war }
+			save_temporary_scope_as = war
+		}
+		#c:VER = { #P:A Removed vanilla reference
+			#save_temporary_scope_as = loser
+		#}
+		always = no #P:A Removed vanilla reference
+	}
+}
+
+REPLACE_OR_CREATE:scaligeri_peace_treaty_demand_allow = {
+	scaligeri_peace_treaty_demand_allow_$country$ = yes
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/work_of_art_triggers.txt
+REPLACE_OR_CREATE:work_of_art_exists = {
+	exists = $work_of_art$
+	$work_of_art$ = { is_art_destroyed = no }
+}
+
+REPLACE_OR_CREATE:imperial_work_of_art_can_be_moved = {
+	exists = $work_of_art$
+	$work_of_art$ = {
+		is_art_destroyed = no
+		owner ?= {
+			this != $country$
+			is_member_of_international_organization = $international_organization$
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/game_triggers.txt
+REPLACE_OR_CREATE:game_is_playing_on_easy_mode = { #P:A Vanilla Entry
+	OR = {
+		has_game_rule = player_very_easy_difficulty
+		has_game_rule = player_easy_difficulty
+	}
+	OR = {
+		has_game_rule = ai_very_easy_difficulty
+		has_game_rule = ai_easy_difficulty
+	}
+}
+
+REPLACE_OR_CREATE:game_is_playing_on_hard_mode = { #P:A Vanilla Entry
+	NOR = { 
+		has_game_rule = player_very_easy_difficulty
+		has_game_rule = player_easy_difficulty
+		has_game_rule = player_normal_difficulty
+		has_game_rule = ai_very_easy_difficulty
+		has_game_rule = ai_easy_difficulty
+		has_game_rule = ai_normal_difficulty
+	}
+	OR = {
+		AND = {
+			has_game_rule = player_normal_difficulty
+			NOT = { has_game_rule = ai_normal_difficulty }
+		}
+		AND = {
+			has_game_rule = ai_normal_difficulty
+			NOT = { has_game_rule = player_normal_difficulty }
+		}
+		AND = {
+			NOT = { has_game_rule = player_normal_difficulty }
+			NOT = { has_game_rule = ai_normal_difficulty }
+		}
+	}
+}
+
+REPLACE_OR_CREATE:game_has_missions_enabled = { #P:A Vanilla Entry
+	NOT = { has_game_rule = mission_packs_disabled }
+	#General check for all types of mission
+	#Using this formatting in case we add additional types of missions which should be en- and disabled in the settings
+}
+
+REPLACE_OR_CREATE:game_has_mission_rewards_enabled = {  #P:A Vanilla Entry
+	OR = {
+		has_game_rule = every_task_reward
+		has_game_rule = only_end_mission_rewards
+	}
+}
+
+REPLACE_OR_CREATE:game_has_mission_task_rewards_enabled = { #P:A Vanilla Entry
+	has_game_rule = every_task_reward
+}
+
+REPLACE_OR_CREATE:game_has_victory_cards_enabled = { #P:A Vanilla Entry
+	has_game_rule = victory_cards_enabled
+}
+
+REPLACE_OR_CREATE:game_is_initialized = {
+	current_date > 450.10.1
+}
+
+REPLACE_OR_CREATE:current_age_or_later = {
+	current_later_$age$_trigger = yes
+}

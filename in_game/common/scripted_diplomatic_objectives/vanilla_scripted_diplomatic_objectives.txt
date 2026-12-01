@@ -1,0 +1,136 @@
+﻿#P:A Vanilla objects Project Alexander keeps, in its own version, over PA: Core. Each section names the vanilla file and the game version its text was last matched to, the base for the next patch's 3-way diff.
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/scripted_diplomatic_objectives/iberia.txt
+#P:A TODO Review imported vanilla file (1.4.7)
+REPLACE_OR_CREATE:cas_court_aragon = {
+	days_between_checks = 360
+
+	actor_trigger = {
+		tag = CAS
+		country_exists = c:ARA
+		NOT = { is_at_war_with = c:ARA }
+		NOT = { is_rival_of = c:ARA }
+		NOT = { wants_to_attack = c:ARA }
+		c:ARA = {
+			is_subject = no
+			NOT = { is_rival_of = root }
+			opinion = {
+				target = root
+				value < 100
+			}
+		}
+	}
+
+	recipient_trigger = {
+		scope:recipient = { this = c:ARA }
+	}
+
+	recipient_priority = 50
+
+	pause_trigger = {
+		OR = {
+			scope:actor = { is_at_war_with = c:ARA }
+			scope:actor = { is_rival_of = c:ARA }
+			scope:actor = { wants_to_attack = c:ARA }
+			c:ARA ?= { is_subject = yes }
+		}
+	}
+
+	cancel_trigger = {
+		NOT = { country_exists = c:ARA }
+	}
+
+	improve_relation = yes
+	improve_relation_limit = 100
+	max_allowed = 1
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_diplomatic_objectives/japanese_clan_spying.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:jap_clan_spy_objective = {
+    days_between_checks = 365
+    actor_trigger = { 
+        #is_member_of_international_organization = international_organization:japan_organization #P:A Removed vanilla reference
+    	always = no #P:A Removed vanilla reference
+    }
+
+    recipient_trigger = {
+        scope:recipient = {
+            #is_member_of_international_organization = international_organization:japan_organization #P:A Removed vanilla reference
+        }
+
+        scope:recipient = {
+            num_locations < 1
+        }
+        "scope:actor.relative_military_strength(scope:recipient)" > 0.5
+    }
+
+    recipient_priority = {
+        add = {
+            value = 50
+        }
+        if = {
+            limit = {
+                not = { scope:actor.capital = scope:recipient.capital }
+            }
+            divide = "scope:actor.capital.distance_to(scope:recipient.capital)"
+        }
+    }
+
+    pause_trigger = { 
+        always = no
+    }
+
+    cancel_trigger = {
+        "scope:actor.relative_military_strength(scope:recipient)" < 0.5
+    }
+
+    country_interactions = {
+       scout_enemy_holdings = yes
+    }
+
+    destroy = yes
+    spy_network_target = 70
+    fabricate_cb = "cb_japan_be_real"
+
+    max_allowed = 2
+}
+
+#P:A Vanilla 1.4.7 via REPLACE_OR_CREATE: in_game/common/scripted_diplomatic_objectives/support_elective_heir.txt
+#P:A TODO Review imported vanilla file (1.4.7)
+REPLACE_OR_CREATE:support_elective_heir = {
+	days_between_checks = 90
+
+	actor_trigger = {
+		has_for_elective_heir_selection = no
+		ruler_or_heir_if_regent ?= { has_dynasty = yes }
+		num_relations_above_limit <= 0
+	}
+
+	recipient_trigger = {
+		scope:recipient = {
+			has_for_elective_heir_selection = yes
+			has_regent = yes
+			has_heir = no
+			NOT = { is_rival_of = scope:actor }
+			NOT = { is_at_war_with = scope:actor }
+		}
+	}
+
+	recipient_priority = 40
+
+	cancel_trigger = {
+		scope:recipient = {
+			OR = {
+				has_regent = no
+				has_heir = yes
+			}
+		}
+	}
+
+	country_relations = {
+		support_heir = yes
+	}
+
+	max_allowed = 1
+}

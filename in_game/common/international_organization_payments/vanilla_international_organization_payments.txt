@@ -1,0 +1,230 @@
+﻿#P:A Vanilla objects Project Alexander keeps, in its own version, over PA: Core. Each section names the vanilla file and the game version its text was last matched to, the base for the next patch's 3-way diff.
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/international_organization_payments/tithe.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:tithe = {
+	get_payer_list = {
+		every_international_organization_member = {
+			limit = { 
+				country_can_pay_tithe = yes
+			}
+
+			#it's the estates that pay
+			every_estate = {
+				add_to_local_variable_list = {
+					name = payers
+					target = this
+				}
+			}
+		}
+	}
+	get_payee_list = {
+		#paying either the leader (c:PAP) or whichever of the two popes you prefer during the western schism
+		if = {
+			limit = {
+				has_global_variable_list = western_schism_possible_votes
+			}
+			every_in_global_list = {
+				variable = western_schism_possible_votes
+				add_to_local_variable_list = {
+					name = payees
+					target = this
+				}
+			}
+		}
+		else_if = {
+			limit = {
+				exists = leader_country
+				leader_country = { is_subject = no }
+			}
+			leader_country = {
+				add_to_local_variable_list = {
+					name = payees
+					target = this
+				}
+			}
+		}
+		else_if = {
+			limit = { has_enabled_currency = gold }
+			add_to_local_variable_list = {
+				name = payees
+				target = this
+			}
+		}
+	}
+	price = tithe_price
+	uses_maintenance = no
+	price_multiplier = {
+		every_international_organization_member = {
+			limit = { 
+				country_can_pay_tithe = yes
+			}
+			add = {
+				desc = "TITHE_PAYMENT_MULTIPLIER"
+				every_estate = {
+					add = estate_taxable_income
+				}
+				multiply = {
+					value = 1
+					add = modifier:tithe_cost_modifier
+					min = 0.1
+				}
+			}
+		}
+		if = {
+			limit = {
+				has_variable = religion
+			}
+			var:religion = {
+				multiply = {
+					desc = "TITHE_RELIGION_MULTIPLIER"
+					value = tithe
+				}
+			}
+		}
+	}
+	proportion_for_payer = {
+		#estate scope here as we're adding estates to the payer list
+		add = {
+			desc = "tithe"
+			value = estate_taxable_income
+		}
+		multiply = {
+			desc = "MODIFIER_TYPE_NAME_tithe_cost_modifier"
+			value = 1
+			add = "owner.modifier:tithe_cost_modifier"
+			min = 0.1
+		}
+	}
+	proportion_for_payee = {
+		if = {
+			limit = {
+				has_global_variable_list = western_schism_possible_votes
+			}
+			#complicated western schism stuff
+			#find who the "other" pope is
+			#situation:western_schism = { #P:A Removed vanilla reference
+				#if = {
+					#limit = {
+						#prev = var:schism_opponent_country
+					#}
+					#c:PAP = {
+						#save_temporary_scope_as = opponent
+					#}
+				#}
+				#else = {
+					#var:schism_opponent_country = {
+						#save_temporary_scope_as = opponent
+					#}
+				#}
+			#}
+
+			#find every country that likes us more than they like the opponent
+			scope:recipient = {
+				every_international_organization_member = {
+					limit = { 
+						country_can_pay_tithe = yes
+						trigger_if = {
+							limit = {
+								#root = c:PAP #P:A Removed vanilla reference
+								always = no #P:A Removed vanilla reference
+							}
+							#pope gets the tiebreaker
+							"opinion(root)" >= "opinion(scope:opponent)"
+						}
+						trigger_else = {
+							"opinion(root)" > "opinion(scope:opponent)"
+						}
+					}
+
+					add = {
+						every_estate = {
+							add = estate_taxable_income
+						}
+						multiply = {
+							value = 1
+							add = modifier:tithe_cost_modifier
+							min = 0.1
+						}
+					}
+				}
+			}
+		}
+		else = {
+			#simple, just pay the pope
+			add = {
+				desc = "tithe"
+				value = 1
+			}
+		}
+	}
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/international_organization_payments/union_contribution.txt
+REPLACE_OR_CREATE:union_contribution = {
+	get_payer_list = {
+		#junior partners contributes
+		every_country_with_special_status_of_type = {
+			type = junior_partner
+			add_to_local_variable_list = {
+				name = payers
+				target = this
+			}
+		}
+	}
+	get_payee_list = {
+		#payment goes to the Senior Partner
+		every_country_with_special_status_of_type = {
+			type = senior_partner
+			add_to_local_variable_list = {
+				name = payees
+				target = this
+			}
+		}
+	}
+	price = union_contribution_price
+	uses_maintenance = yes 
+	maintenance_modifier = {
+		potential_trigger = { "payment_maintenance(scope:recipient|union_contribution)" < 0.5 }
+		scale = {
+			value = 1
+			subtract = {
+				value = "payment_maintenance(scope:recipient|union_contribution)"
+				multiply = 2
+			}
+		}
+        diplomatic_reputation = -2
+	}
+	maintenance_modifier = {
+		potential_trigger = {
+			"payment_maintenance(scope:recipient|union_contribution)" > 0.5
+		}
+		scale = {
+			value = "payment_maintenance(scope:recipient|union_contribution)"
+			subtract = 0.5
+			multiply = 2
+		}
+        diplomatic_reputation = 1
+	}
+	price_multiplier = {
+		add = {
+			desc = "UNION_CONTRIBUTION_PAYMENT_MULTIPLIER"
+			every_international_organization_member = {
+				add = monthly_income_trade_and_tax
+			}
+			multiply = 0.005
+        }
+	}
+	proportion_for_payer = {
+		add = {
+			desc = "game_concept_monthly_income_trade_and_tax"
+			value = monthly_income_trade_and_tax
+		}
+	}
+	proportion_for_payee = {
+		add = {
+			desc = "union_contribution"
+			value = 1
+		}
+	}
+}

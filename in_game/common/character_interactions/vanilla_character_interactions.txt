@@ -1,0 +1,2226 @@
+﻿#P:A Vanilla objects Project Alexander keeps, in its own version, over PA: Core. Each section names the vanilla file and the game version its text was last matched to, the base for the next patch's 3-way diff.
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/character_interactions/abdicate.txt
+REPLACE_OR_CREATE:abdicate = { 
+	message = yes
+	is_consort_action = no
+	on_own_nation = yes
+
+	price = price:abdicate_price
+	
+	
+	price_modifier = {
+		add = 1
+		if = {
+			limit = { 
+				scope:recipient ?= {	
+					age_in_years > 40
+				}
+			}
+
+			subtract = {
+				desc = "CHAR_AGE_LABEL"
+				scope:recipient = {
+					value = age_in_years
+					subtract = 40
+					multiply = 0.02
+				}
+			}
+		}
+	}
+
+
+	potential = {
+	}
+
+	ai_tick = daily
+	ai_tick_frequency = 120
+	
+	allow = {
+		scope:actor = {
+			has_heir = yes
+		}
+	}
+	
+	select_trigger = {
+		looking_for_a = character
+		source = actor
+		target_flag = recipient
+		name = "choose_character"
+		column = {
+			data = name
+		}
+		visible = {
+			scope:actor = {
+				ruler ?= root
+			}
+		}
+		enabled = {
+			or = {
+				#female ruler with adult male heir
+				and = {
+					is_female = yes
+					scope:actor = {
+						heir ?= {
+							is_adult = yes
+							is_female = no
+						}
+					}
+				}
+				#old and shit, better heir
+				and = {
+					total_abilities < 100
+					character_age > 60
+					scope:actor = {
+						heir ?= {
+							is_adult = yes
+							total_abilities > 170
+						}
+					}
+				}
+				#sick, better heir
+				and = {
+					has_trait = sickly
+					scope:actor = {
+						heir ?= {
+							is_adult = yes
+							total_abilities > 170
+						}
+					}
+				}
+			}
+		}
+	}
+
+	effect = {
+		if = {
+			limit = {
+				scope:actor = {
+					has_heir = yes
+				}
+			}
+			scope:actor = {
+				set_new_ruler = heir
+			}
+		}
+	}
+
+	ai_will_do = {
+		add = {
+			desc = "RULER_ABILITY"
+			scope:recipient = {
+				subtract = total_abilities
+				multiply = 0.02
+			}
+		}
+		add = {
+			desc = "HEIR_ABILITY"
+			scope:recipient = {
+				add = total_abilities
+				multiply = 0.02
+			}
+		}
+	}
+}	
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/character_interactions/adapt_culture.txt
+REPLACE_OR_CREATE:adapt_culture_for_ruler = {
+	
+	message = yes
+	on_own_nation = yes
+	
+	
+	potential = {
+		scope:actor = {
+			ruler ?= {
+				culture != scope:actor.culture
+				owner = scope:actor
+			}
+		}
+	}
+
+	ai_tick = never
+
+	allow = {
+	}
+
+
+	select_trigger = {
+		looking_for_a = character
+		source = actor
+		target_flag = recipient
+		name = "choose_character"
+		column = {
+			data = name
+		}
+		visible = {
+			is_ruler = yes
+		}
+	}
+
+
+	
+	effect = {
+		
+	
+		scope:actor = {
+			add_prestige = prestige_extreme_penalty
+
+			every_known_country = {
+				limit = {
+					culture = scope:actor.ruler.culture
+				}
+				add_opinion = { target = scope:actor modifier = opinion_ruler_culture }
+			}
+		}
+		scope:recipient = {
+			change_character_culture = scope:actor.culture
+			
+			every_child = {
+				limit = {
+					owner = scope:actor
+				}
+				change_character_culture = scope:actor.culture
+			}
+		}
+	}
+
+
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/character_interactions/adapt_religion.txt
+REPLACE_OR_CREATE:adapt_religion_for_ruler = {
+
+	message = yes
+	on_own_nation = yes
+
+	potential = {
+		scope:actor = {
+			OR = {
+				ruler ?= { can_adopt_religion_of_country = { country = scope:actor } }
+				heir ?= { can_adopt_religion_of_country = { country = scope:actor } }
+			}
+		}
+	}
+
+	ai_tick = never
+
+	allow = {
+	}
+
+	select_trigger = {
+		looking_for_a = character
+		source = actor
+		target_flag = recipient
+		name = "choose_character"
+		column = {
+			data = name
+		}
+		visible = {
+			OR = {
+				is_ruler = yes
+				is_heir = yes
+			}
+			can_adopt_religion_of_country = { country = scope:actor }
+		}
+	}
+
+	effect = {
+		scope:recipient = {
+			if = {
+				limit = { can_adopt_religion_of_country = { country = scope:actor } }
+				if = {
+					limit = { is_ruler = yes }
+					scope:actor = {
+						add_prestige = prestige_extreme_penalty
+
+						every_known_country = {
+							limit = {
+								religion = scope:recipient.religion
+							}
+							add_opinion = { target = scope:actor modifier = opinion_ruler_religion }
+						}
+					}
+				}
+				change_character_religion = scope:actor.religion
+
+				every_child = {
+					limit = {
+						owner = scope:actor
+						OR = {
+							is_religious_figure = no
+							religious_figure != religious_figure:cardinal
+						}
+					}
+					change_character_religion = scope:actor.religion
+				}
+			}
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/character_interactions/appoint_as_heir.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:appoint_as_heir = {
+	
+	message = yes
+	on_own_nation = yes
+	
+	
+	potential = {
+		scope:actor = {
+			#country
+			government_type = government_type:monarchy
+			succession_law ?= heir_selection:favorite_son_elective_succession #P:A Changed = to ?=: countries without an heir selection threw errors
+			has_ruler = yes
+		}
+	}
+
+	ai_tick = daily
+	ai_tick_frequency = 10
+
+	allow = {
+		scope:actor = {
+			#country	
+			stability >= 20		
+			government_power >= 15
+		}
+	}
+
+	price = price:appoint_as_heir_price
+	
+	select_trigger = {
+		looking_for_a = character
+		source = actor
+		target_flag = recipient
+		name = "choose_character"
+		column = {
+			data = name
+		}
+		visible = {
+			is_alive = yes
+			is_legally_male = yes
+			OR = {
+				father ?= scope:actor.ruler
+				mother ?= scope:actor.ruler
+			}
+		}
+		enabled = {
+			has_estate = estate_type:crown_estate
+			not = { has_character_modifier = appoint_as_heir_modifier }
+		}
+	}
+
+	effect = {
+		scope:actor = {
+			every_character = {
+				limit = { has_character_modifier = appoint_as_heir_modifier }
+				remove_character_modifier = appoint_as_heir_modifier
+			}
+			add_estate_satisfaction = { type = estate_type:nobles_estate value = estate_satisfaction_weak_penalty }
+			set_as_designated_heir_with_reason_effect = {
+				target = scope:recipient
+				reason = preferred_heir_of_ruler
+			}
+		}
+		scope:recipient = {
+			add_character_modifier = { modifier = appoint_as_heir_modifier years = -1 mode = add_and_extend }
+		}
+	}
+
+	ai_will_do = { # Values > 0 will make AI click the command, unless there's another interaction with higher ai_will_do
+		#scope:actor = country 
+		#scope:recipient = character
+
+		add = {
+			value = scope:recipient.total_abilities
+			subtract = 250
+		}
+
+		add = {
+			value = scope:actor.estate_satisfaction:nobles_estate
+			# remap to -1 to 0
+			subtract = 1
+
+			# intensity
+			multiply = 50
+		}
+
+		add = {
+			value = scope:actor.estate_satisfaction:nobles_estate
+			# remap to -1 to 0
+			subtract = 1
+
+			# intensity
+			multiply = 50
+		}
+
+		add = {
+			if = {
+				limit = {
+					scope:recipient = {
+						OR = {
+							is_general = yes
+							is_admiral = yes
+						}
+					}
+				}
+				value = 30
+			}
+		}
+
+		add = {
+			if = {
+				limit = {
+					scope:recipient = {
+						OR = {
+							has_trait_category = general
+							has_trait_category = admiral
+						}
+					}
+				}
+				value = 30
+			}
+		}
+		#If there is a character already appointed, we don't really want to change it
+		add = {
+			if = {
+				limit = {
+					scope:actor = {
+						ruler.dynasty ?= {
+							any_character_in_dynasty ?= { 
+								is_child_of = scope:actor.ruler
+								has_character_modifier = appoint_as_heir_modifier	
+							}
+						}
+					}
+				}
+				value = -200
+			}
+			#If there is NO character already appointed, we really need to appoint one
+			else = {
+				value = 1000
+			}
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/character_interactions/assign_governor.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:assign_governor = { 
+	on_own_nation = yes
+	message = yes
+
+	potential = {
+		scope:actor = {
+			modifier:can_assign_governors = yes
+		}
+
+        scope:recipient ?= {
+            is_female = no
+        }
+	}
+
+	allow = {
+		scope:actor = {
+			stability >= 0
+		}
+	}
+	
+	select_trigger = {
+		looking_for_a = character
+		source = actor
+		target_flag = recipient
+		name = "choose_character"
+		column = {
+			data = name
+		}
+		visible = {
+			is_alive = yes
+		}
+		enabled = {
+			custom_tooltip = {
+				text = tim_is_related_to_ruler_tt
+				any_ancestor = {
+					this = scope:actor.ruler
+				}
+			}
+            is_loyal = yes
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = government_reform
+		source = actor
+		target_flag = target_reform
+		name = "select_governor_type"
+		none_available_msg_key = "select_governor_type_no_type"
+		column = {
+			
+		}
+		visible = {
+			#OR = { #P:A Removed vanilla reference
+				#this = government_reform:soyurghal_governor_reform #P:A Removed vanilla reference
+				#this = government_reform:soyurghal_governor_banished_reform #P:A Removed vanilla reference
+				#this = government_reform:soyurghal_governor_effective_governor_reform #P:A Removed vanilla reference
+			#}
+			always = no #P:A Removed vanilla reference
+		}
+
+		enabled = {
+			trigger_if = {
+				limit = {
+					#this = government_reform:soyurghal_governor_reform #P:A Removed vanilla reference
+					always = no #P:A Removed vanilla reference
+				}
+				scope:recipient = {
+					is_adult = no
+					age_in_years >= 12
+				}
+			}
+		}
+	}
+
+    select_trigger = {
+		looking_for_a = area
+		source = actor
+		target_flag = target_area
+		name = "select_area_for_governship"
+		none_available_msg_key = "select_area_for_governship_no_area"
+		column = {
+			data = name
+		}
+		visible = {
+			region != scope:actor.capital.region
+			trigger_if = {
+				limit = {
+					#scope:target_reform = government_reform:soyurghal_governor_banished_reform #P:A Removed vanilla reference
+					always = no #P:A Removed vanilla reference
+				}
+				any_location_in_area = {
+					percent >= 0.75
+					OR = {
+						owner ?= scope:actor
+						has_owner = no
+						is_ownable = no
+					}
+				}
+				OR = {
+					any_present_country = { 
+						count > 2
+					}
+					any_neighbor_area = {
+						any_present_country = {
+							count > 2
+						}
+					}
+				}
+			}
+			trigger_else = {
+				any_location_in_area = {
+					percent >= 0.75
+					OR = {
+						owner ?= scope:actor
+						has_owner = no
+						is_ownable = no
+					}
+				}
+			}
+		}
+	}
+
+	effect = {
+		if = {
+			limit = {
+				exists = scope:target_reform
+				#scope:target_reform = government_reform:soyurghal_governor_effective_governor_reform #P:A Removed vanilla reference
+				always = no #P:A Removed vanilla reference
+			}
+			custom_tooltip = tim_normal_governor_effects_tt
+		}
+		else_if = {
+			limit = {
+				exists = scope:target_reform
+				#scope:target_reform = government_reform:soyurghal_governor_banished_reform #P:A Removed vanilla reference
+				always = no #P:A Removed vanilla reference
+			}
+			custom_tooltip = tim_banished_governor_effects_tt
+		}
+		else_if = {
+			limit = {
+				exists = scope:target_reform
+				#scope:target_reform = government_reform:soyurghal_governor_reform #P:A Removed vanilla reference
+				always = no #P:A Removed vanilla reference
+			}
+			custom_tooltip = tim_educational_governor_effects_tt
+		}
+		
+		hidden_effect = {
+			if = {
+				limit = {
+					exists = scope:target_area
+				}
+				scope:target_area = {
+					ordered_location_in_area = {
+						limit = {
+							owner ?= scope:actor
+						}
+						order_by = development
+						check_range_bounds = no
+						max = 1
+						save_scope_as = target_location
+					}
+				}
+			
+				scope:target_location = {
+					create_country_from_location = {
+						overlord = scope:actor
+						subject_type = subject_type:vassal
+						set_capital = prev
+						set_new_ruler = scope:recipient
+						change_government_type = government_type:monarchy
+						save_scope_as = target_country
+						add_reform = scope:target_reform
+						if = {
+							limit = {
+								#has_reform = government_reform:soyurghal_governor_banished_reform #P:A Removed vanilla reference
+								always = no #P:A Removed vanilla reference
+							}
+							ruler ?= {
+								add_character_modifier = {
+									modifier = disinherited #Effectively Disinherited
+									years = -1
+									mode = add_and_extend
+								}
+							}
+						}
+					}
+				}
+			
+				scope:target_area = {
+					every_location_in_area = {
+						limit = {
+							owner ?= scope:actor
+						}
+						change_location_owner = scope:target_country
+						add_core = scope:target_country
+						change_integration_level = core
+					}
+				}
+			}
+		}
+    }
+
+	ai_will_do = {
+		value = 0
+	}
+	
+}	
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/character_interactions/assume_fort_command.txt
+REPLACE_OR_CREATE:assume_fort_command = {
+	message = yes
+	on_own_nation = yes	
+
+	potential = {
+		scope:actor = {
+			at_war = yes
+			modifier:can_assume_fort_command = yes
+		}
+	}
+
+	ai_tick = daily
+	ai_tick_frequency = 30
+
+	allow = {
+	}
+
+	select_trigger = {
+		looking_for_a = character
+		source = actor
+		target_flag = recipient
+		name = "choose_character"
+		column = {
+			data = name
+		}
+		visible = {
+			is_alive = yes
+			is_ruler = no
+			is_heir = no
+			is_regent = no
+			OR = {
+				scope:actor = {
+					modifier:can_assume_fort_command = yes
+				}
+				modifier:can_assume_fort_command_character = yes
+			}
+		}
+		enabled = {
+			is_adult = yes
+			OR = {
+				AND = {
+					mil >= 50
+					in_cabinet = no
+				}
+				is_general = yes
+			}
+			NOT = { has_character_modifier = block_leading_armies_or_navies }
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = area
+		source = actor
+		target_flag = target
+		name = "assume_fort_command_select_area_title"
+		none_available_msg_key = "assume_fort_command_no_areas"
+		column = { data = name }
+		visible = {
+			any_location_in_area = {
+				owner ?= scope:actor
+			}
+		}
+		enabled = {
+			NOT = {
+				any_location_in_area = {
+					has_location_modifier = assume_fort_command_modifier
+				}
+			}
+		}
+	}
+	
+	effect = {
+		if = {
+			limit = { exists = scope:target }
+			scope:target = {
+				every_location_in_area = {
+					limit = {
+						owner = scope:actor
+						NOT = { has_location_modifier = assume_fort_command_modifier }
+					}
+					add_location_modifier = {
+						modifier = assume_fort_command_modifier
+						mode = add_and_extend
+						years = 10
+						size = {
+							if = {
+								limit = {
+									scope:recipient.adm <= 20
+								}
+								value = {
+									desc = script_value_base
+									value = 1
+								}
+							}
+							else = {
+								value = {
+									desc = script_value_scaling_with_character_admin
+									value = scope:recipient.adm #scales with the character's adm skills
+									divide = 20
+								}
+							}
+							if = {
+								limit = {
+									scope:recipient.modifier:fort_assumed_efficiency_character != 0
+								}
+								value = {
+									desc = script_value_scaling_with_fort_assumed_efficiency_character
+									multiply = {
+										value = scope:recipient.modifier:fort_assumed_efficiency_character
+										add = 1
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+		else = {
+			custom_tooltip = assume_fort_command_tt
+		}
+		scope:actor = {
+			change_societal_value = { type = offensive_vs_defensive value = societal_value_minor_move_to_right }
+		}
+		remove_commander = scope:recipient
+		scope:recipient = {
+			add_character_modifier = {
+				modifier = recruited_in_the_military
+				years = 5
+				mode = add_and_extend
+			}
+			add_character_modifier = {
+				modifier = block_leading_armies_or_navies
+				years = 5
+				mode = add_and_extend
+			}
+		}
+	}
+
+   ai_will_do = { # Values > 0 will make AI click the command, unless there's another interaction with higher ai_will_do
+		#scope:actor = country 
+		#scope:recipient = character
+		#AI should only do this action during a defensive war and if the general is not that great with 
+		add = scope:recipient.adm
+		subtract = scope:recipient.dip
+		subtract = scope:recipient.mil
+		add = {
+			if = {
+				limit = {
+					scope:actor = {
+						any_current_war = {
+							is_an_attacker = scope:actor
+						}
+					}
+				}
+				value = -50
+			}
+		}
+		add = {
+			if = {
+				limit = {
+					scope:actor = {
+						any_current_war = {
+							NOT = { is_an_attacker = scope:actor }
+						}
+					}
+				}
+				value = 25
+			}
+		}
+   }
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/character_interactions/banish_character.txt
+REPLACE_OR_CREATE:banish_character = { 
+	on_own_nation = yes
+	message = yes
+
+	potential = {
+		scope:actor = {
+			OR = {
+				modifier:can_banish_characters = yes
+				trigger_if = {	#Special for Korea
+					limit = { has_variable = kor_mongol_aristocrats }
+					var:kor_mongol_aristocrats > 0
+				}
+				has_variable = vij_tamil_rebellion
+			}
+		}
+	}
+
+	ai_tick = daily
+	ai_tick_frequency = 120
+
+	allow = {
+		scope:actor = {
+			government_power >= 50
+			stability >= 0
+		}
+	}
+	
+	select_trigger = {
+		looking_for_a = character
+		source = actor
+		target_flag = recipient
+		name = "choose_character"
+		column = {
+			data = name
+		}
+		visible = {
+			is_alive = yes
+		}
+		enabled = {
+			is_ruler = no
+			is_heir = no
+			is_consort = no
+			is_regent = no
+			trigger_if = {
+				limit = {
+					has_dynasty = yes
+					scope:actor = {
+						ruler ?= { has_dynasty = yes }
+					}
+				}
+				NOT = { dynasty = scope:actor.ruler.dynasty }
+			}
+		}
+	}
+
+	effect = {
+		scope:actor = {
+			if = {	#Should not happen, but in case it does
+				limit = { scope:recipient = { is_ruler = yes } }
+				add_prestige = ABDICATE_PRESTIGE_HIT
+				add_government_power = ABDICATE_GOVERNMENT_POWER_HIT
+			}
+			if = {	#Should not happen, but in case it does
+				limit = { scope:recipient = { is_heir = yes } }
+				add_prestige = DISINHERIT_PRESTIGE_HIT
+			}
+			if = {	#Should not happen, but in case it does
+				limit = { scope:recipient = { is_consort = yes } }
+				add_prestige = REMOVE_CONSORT_PRESTIGE_HIT
+			}
+			if = {
+				limit = { scope:recipient = { has_estate = estate_type:nobles_estate } }
+				add_estate_satisfaction = { type = estate_type:nobles_estate value = estate_satisfaction_weak_penalty }
+				add_stability = stability_extreme_penalty 
+			}
+			if = {
+				limit = { scope:recipient = { has_estate = estate_type:clergy_estate } }
+				add_estate_satisfaction = { type = estate_type:clergy_estate value = estate_satisfaction_weak_penalty }
+				add_stability = stability_severe_penalty 
+			}
+			if = {
+				limit = { scope:recipient = { has_estate = estate_type:burghers_estate } }
+				add_estate_satisfaction = { type = estate_type:burghers_estate value = estate_satisfaction_weak_penalty }
+				add_stability = stability_mild_penalty 
+			}
+			if = {
+				limit = { scope:recipient = { has_estate = estate_type:peasants_estate } }
+				add_estate_satisfaction = { type = estate_type:peasants_estate value = estate_satisfaction_weak_penalty }
+				add_stability = stability_weak_penalty 
+			}
+			if = {
+				limit = { has_variable = has_banished_or_executed_character }
+				add_government_power = var:has_banished_or_executed_character
+			}
+			custom_tooltip = increase_gov_power_cost_banished_character_tt
+			hidden_effect = {
+				if = {
+					limit = { NOT = { has_variable = has_banished_or_executed_character } }
+					set_variable = { name = has_banished_or_executed_character value = -2.5 days = 730 }
+				}
+				else = {
+					set_variable = { name = has_banished_or_executed_character_temp value = var:has_banished_or_executed_character }
+					change_variable = { name = has_banished_or_executed_character_temp add = -2.5 }
+					remove_variable = has_banished_or_executed_character
+					set_variable = { name = has_banished_or_executed_character value = var:has_banished_or_executed_character_temp days = 730 }
+					remove_variable = has_banished_or_executed_character_temp
+				}
+			}
+			hidden_effect = {
+				if = {
+					limit = {
+						scope:recipient = { has_variable = tamil_rebel_leader }
+					}
+					scope:recipient = { save_scope_as = target_character }
+					#trigger_event_silently = flavor_vij.1102 #P:A TODO Associated event was removed
+				}
+			}
+		}
+		hidden_effect = {
+			scope:actor = { 
+				random_neighbor_country = { save_scope_as = target_country }
+				if = {
+					limit = { NOT = { exists = scope:target_country } }
+					random_country = {
+						limit = { within_diplomatic_range = scope:actor }
+						save_scope_as = target_country
+					}
+				}
+			}
+			scope:recipient = {
+				if = {
+					limit = { exists = scope:target_country }
+					move_country = scope:target_country
+				}
+				else = {
+					kill_character_silently = {
+						target = scope:recipient
+						reason = vanished
+					}
+				}
+			}
+		}
+	}
+
+	ai_will_do = {
+		add = {
+			if = {
+				limit = {
+					scope:recipient = { has_variable = kor_mongol_characters }
+				}
+				value = 100
+			}
+		}
+		#The AI should not really have much reason to do this character interaction
+		#As such, only a rudimentary logic is added for Korea to get rid of the Mongol aristocrats
+	}
+	
+}	
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/character_interactions/commission_art.txt
+REPLACE_OR_CREATE:commission_art = { 
+	message = yes
+	is_consort_action = no
+	on_own_nation = yes
+
+	price = price:commission_art_price
+	price_modifier = {
+		add = {
+			desc = "ARTIST_SKILL"
+			scope:recipient = {
+				value = artist_skill
+			}
+		}
+	}
+
+	potential = {
+	}
+
+	ai_tick = daily
+	ai_tick_frequency = 45
+
+	allow = {
+	}
+	
+	select_trigger = {
+		looking_for_a = character
+		source = actor
+		target_flag = recipient
+		name = "choose_character"
+		column = {
+			data = name
+		}
+		visible = {
+			is_alive = yes
+			is_artist = yes
+		}
+		enabled = {
+			has_art_in_progress = no
+			NOT = { has_character_modifier = busy_modifier }
+		}
+	}
+
+	effect = {
+		scope:actor = {
+			add_prestige = prestige_mild_bonus
+		}
+		scope:recipient = {
+			start_work_of_art = {}
+		}
+	}
+
+	ai_will_do = {
+		add = {
+			desc = "ARTIST_SKILL"
+			scope:recipient = {
+				value = artist_skill
+				multiply = 2
+			}
+		}
+		subtract = {
+			desc = "game_concept_prestige"
+			value = "scope:actor.currency_utility(prestige|-10)"
+		}
+	}
+}	
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/character_interactions/dismiss_artist.txt
+REPLACE_OR_CREATE:dismiss_artist = {
+	is_consort_action = no
+	on_own_nation = yes
+
+	message = yes
+
+	potential = {
+	}
+
+	ai_tick = never
+	ai_tick_frequency = 30
+
+	allow = {
+		scope:actor = {
+			prestige >= {
+				value = prestige_mild_penalty
+				multiply = -1
+			}
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = character
+		source = actor
+		target_flag = recipient
+		name = "choose_character"
+		column = {
+			data = name
+		}
+		visible = {
+			is_alive = yes
+			is_artist = yes
+		}
+		enabled = {
+			is_ruler = no
+			is_heir = no
+			is_consort = no
+			modifier:blocked_from_character_interactions = no
+		}
+	}
+
+	effect = {
+		scope:actor = {
+			add_prestige = prestige_mild_penalty
+		}
+		# Opinion penalty to estate associated with this artist type
+		hidden_effect = {
+			scope:recipient = {
+				if = {
+					limit = { has_estate = estate_type:nobles_estate }
+					scope:actor = {
+						add_estate_satisfaction = { type = estate_type:nobles_estate value = estate_satisfaction_weak_penalty }
+					}
+				}
+				if = {
+					limit = { has_estate = estate_type:clergy_estate }
+					scope:actor = {
+						add_estate_satisfaction = { type = estate_type:clergy_estate value = estate_satisfaction_weak_penalty }
+					}
+				}
+				if = {
+					limit = { has_estate = estate_type:burghers_estate }
+					scope:actor = {
+						add_estate_satisfaction = { type = estate_type:burghers_estate value = estate_satisfaction_weak_penalty }
+					}
+				}
+			}
+		}
+		scope:recipient = {
+			# Remove artist role and move character away from court
+			random_country = {
+				limit = {
+					NOT = { this = scope:actor }
+					within_diplomatic_range = scope:actor
+				}
+				save_scope_as = target_country
+			}
+			if = {
+				limit = { exists = scope:target_country }
+				move_country = scope:target_country
+			}
+			else = {
+				kill_character_silently = {
+					target = scope:recipient
+					reason = vanished
+				}
+			}
+		}
+	}
+
+	ai_will_do = {
+		add = 0
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/character_interactions/dismiss_prince.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:dismiss_prince = { 
+	is_consort_action = no
+	on_own_nation = yes
+		
+	message = yes
+	
+	
+	potential = {
+		scope:actor = {
+			#succession_law = heir_selection:veche_selection #P:A Removed vanilla reference
+			always = no #P:A Removed vanilla reference
+		}
+	}
+	
+	ai_tick = daily
+	ai_tick_frequency = 30
+	allow = {
+		scope:actor = {
+			OR = {
+				government_power >= 10
+				stability < 0
+			}
+		}
+	}
+	
+	select_trigger = {
+		looking_for_a = character
+		source = actor
+		target_flag = recipient
+		name = "choose_character"
+		column = {
+			data = name
+		}
+		visible = {
+			is_ruler = yes
+			is_alive = yes
+			scope:actor = {
+				ruler = root
+			}
+		}
+		enabled = {
+		}
+	}
+
+	ai_will_do = {
+		add = {
+			value = -15
+		}
+		add = {
+			if = {
+				limit = {
+					scope:recipient = {
+						NOT = { culture = scope:actor.culture }
+					}
+				}
+				value = 10
+			}
+		}
+		add = {
+			if = {
+				limit = {
+					scope:recipient = {
+						NOT = { religion = scope:actor.religion }
+					}
+				}
+				value = 10
+			}
+		}
+	}
+	
+	effect = {
+		scope:actor = {
+			if = {
+				limit = {
+					stability > 0
+				}
+				add_government_power = government_power_extreme_penalty
+			}
+			add_prestige = prestige_extreme_penalty
+		}
+		scope:recipient = {
+			remove_ruler = scope:actor
+			set_variable = {
+				name = veche_got_dismissed
+				value = yes
+			}
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/character_interactions/ennoble.txt
+REPLACE_OR_CREATE:ennoble = {
+	
+	sound = UI_action_character_ennoble
+
+	message = yes
+	on_own_nation = yes
+	
+	
+	potential = {
+	}
+
+	ai_tick = daily
+	ai_tick_frequency = 45
+
+	allow = {
+		scope:actor = {
+			#country
+			country_can_ennoble_trigger = yes
+		}
+	}
+
+	price = price:ennoble_price
+
+	select_trigger = {
+		looking_for_a = character
+		source = actor
+		target_flag = recipient
+		name = "choose_character"
+		column = {
+			data = name
+		}
+		visible = {
+			is_alive = yes
+			NOT = { has_estate = estate_type:nobles_estate }
+			NOT = { has_estate = estate_type:crown_estate }
+		}
+		enabled = {
+			NOT = { has_estate = estate_type:clergy_estate }
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = location
+		source = actor
+		target_flag = target
+		name = "ennoble_select_location_title"
+		tooltip_msg_key = "ennoble_map_tt"
+		none_available_msg_key = "ennoble_no_locations"
+		column = { data = name }
+		column = { data = control }
+		visible = {
+		}
+		map_color = {
+			lerp = {
+				min_color = define:NMapColors|MAP_COLOR_LOW
+				max_color = define:NMapColors|MAP_COLOR_HIGH
+				factor = local_control
+			}
+		}
+	}
+	
+	effect = {
+		scope:actor = {
+			add_estate_satisfaction = { type = estate_type:nobles_estate value = estate_satisfaction_weak_penalty }
+			change_societal_value = { type = aristocracy_vs_plutocracy value = societal_value_minor_move_to_left }
+		}
+		if = {
+			limit = { exists = scope:target }
+			scope:target = {
+				add_location_modifier = {
+					modifier = new_dynasty_seat
+					years = 25
+					mode = replace
+				}
+			}
+			scope:recipient = {
+				change_character_estate = estate_type:nobles_estate
+				if = {
+					limit  = { has_dynasty = no }
+					custom_tooltip = {
+						text = enoble_founds_dynasty_tt
+					}
+					hidden_effect = {
+						scope:target = { 
+							create_dynasty_from_location = random
+							last_dynasty_in_location = { save_scope_as = target_dynasty }
+						}
+						if = {
+							limit = { exists = scope:target_dynasty }
+							change_dynasty = scope:target_dynasty
+						}
+					}
+				}
+				every_descendant = {
+					limit = { 
+						NOR = { 
+							has_estate = estate_type:nobles_estate 
+							has_estate = estate_type:crown_estate
+							has_estate = estate_type:clergy_estate 
+						}
+					}
+					change_character_estate = estate_type:nobles_estate
+					hidden_effect = {
+						if = {
+							limit = { has_dynasty = no }
+							change_dynasty = scope:recipient.dynasty
+						}
+					}
+				}
+			}
+		}
+		else = {
+			show_as_tooltip = {
+				scope:recipient = {
+					change_character_estate = estate_type:nobles_estate
+					if = {
+						limit  = { has_dynasty = no }
+						custom_tooltip = {
+							text = enoble_founds_dynasty_no_location_tt
+						}
+					}
+					every_descendant = {
+						limit = { 
+							NOR = { 
+								has_estate = estate_type:nobles_estate 
+								has_estate = estate_type:crown_estate
+								has_estate = estate_type:clergy_estate 
+							}
+						}
+						change_character_estate = estate_type:nobles_estate
+					}
+				}
+			}
+		}
+	}
+
+   ai_will_do = { # Values > 0 will make AI click the command, unless there's another interaction with higher ai_will_do
+		#scope:actor = country 
+		#scope:recipient = character
+
+		add = {
+			value = scope:recipient.total_abilities
+			subtract = 250
+		}
+
+		add = {
+			value = scope:actor.estate_satisfaction:nobles_estate
+			# remap to -1 to 0
+			subtract = 1
+
+			# intensity
+			multiply = 50
+		}
+
+		add = {
+			value = scope:actor.estate_satisfaction:nobles_estate
+			# remap to -1 to 0
+			subtract = 1
+
+			# intensity
+			multiply = 50
+		}
+
+		add = {
+			if = {
+				limit = {
+					scope:recipient = {
+						OR = {
+							is_general = yes
+							is_admiral = yes
+						}
+					}
+				}
+				value = 30
+			}
+		}
+
+		add = {
+			if = {
+				limit = {
+					scope:recipient = {
+						OR = {
+							has_trait_category = general
+							has_trait_category = admiral
+						}
+					}
+				}
+				value = 30
+			}
+		}
+   }
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/character_interactions/execute_character.txt
+REPLACE_OR_CREATE:execute_character = { 
+	on_own_nation = yes
+	message = yes
+
+	ai_tick = never
+
+	potential = {
+		scope:actor = {
+			modifier:can_execute_characters = yes
+		}
+	}
+
+	allow = {
+		scope:actor = {
+			government_power >= 50
+			stability > 0
+		}
+	}
+	
+	select_trigger = {
+		looking_for_a = character
+		source = actor
+		target_flag = recipient
+		name = "choose_character"
+		column = {
+			data = name
+		}
+		visible = {
+			is_alive = yes
+		}
+		enabled = {
+			is_ruler = no
+			is_heir = no
+			is_consort = no
+			is_regent = no
+			trigger_if = {
+				limit = {
+					has_dynasty = yes
+					scope:actor = {
+						ruler = { has_dynasty = yes }
+					}
+				}
+				NOT = { dynasty = scope:actor.ruler.dynasty }
+			}
+		}
+	}
+
+	effect = {
+		scope:actor = {
+			if = {	#Should not happen, but in case it does
+				limit = { scope:recipient = { is_ruler = yes } }
+				add_prestige = ABDICATE_PRESTIGE_HIT
+				add_government_power = ABDICATE_GOVERNMENT_POWER_HIT
+			}
+			if = {	#Should not happen, but in case it does
+				limit = { scope:recipient = { is_heir = yes } }
+				add_prestige = DISINHERIT_PRESTIGE_HIT
+			}
+			if = {	#Should not happen, but in case it does
+				limit = { scope:recipient = { is_consort = yes } }
+				add_prestige = REMOVE_CONSORT_PRESTIGE_HIT
+			}
+			if = {
+				limit = { scope:recipient = { has_estate = estate_type:nobles_estate } }
+				add_estate_satisfaction = { type = estate_type:nobles_estate value = estate_satisfaction_weak_penalty }
+				add_stability = stability_extreme_penalty
+			}
+			if = {
+				limit = { scope:recipient = { has_estate = estate_type:clergy_estate } }
+				add_estate_satisfaction = { type = estate_type:clergy_estate value = estate_satisfaction_weak_penalty }
+				add_stability = stability_severe_penalty
+			}
+			if = {
+				limit = { scope:recipient = { has_estate = estate_type:burghers_estate } }
+				add_estate_satisfaction = { type = estate_type:burghers_estate value = estate_satisfaction_weak_penalty }
+				add_stability = stability_mild_penalty
+			}
+			if = {
+				limit = { scope:recipient = { has_estate = estate_type:peasants_estate } }
+				add_estate_satisfaction = { type = estate_type:peasants_estate value = estate_satisfaction_weak_penalty }
+				add_stability = stability_weak_penalty
+			}
+			if = {
+				limit = { has_variable = has_banished_or_executed_character }
+				add_government_power = var:has_banished_or_executed_character
+			}
+			custom_tooltip = increase_gov_power_cost_executed_character_tt
+			hidden_effect = {
+				if = {
+					limit = { NOT = { has_variable = has_banished_or_executed_character } }
+					set_variable = { name = has_banished_or_executed_character value = -5 days = 730 }
+				}
+				else = {
+					set_variable = { name = has_banished_or_executed_character_temp value = var:has_banished_or_executed_character }
+					change_variable = { name = has_banished_or_executed_character_temp add = -5 }
+					remove_variable = has_banished_or_executed_character
+					set_variable = { name = has_banished_or_executed_character value = var:has_banished_or_executed_character_temp days = 730 }
+					remove_variable = has_banished_or_executed_character_temp
+				}
+			}
+		}
+		hidden_effect = {
+			if = {
+				limit = { exists = ruler }
+				scope:actor = {
+					kill_character = {
+						target = scope:recipient
+						reason = execution
+						killer = ruler
+					}
+				}
+			}
+			else = {
+				scope:actor = {
+					kill_character = {
+						target = scope:recipient
+						reason = execution
+					}
+				}
+			}
+		}
+	}
+
+	ai_will_do = {}
+}	
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/character_interactions/grant_cabinet_right.txt
+REPLACE_OR_CREATE:grant_cabinet_right = { 
+	
+	sound = UI_action_character_grant_cabinet_rights
+	
+	message = yes
+	on_own_nation = yes
+
+	potential = {
+	}
+
+	ai_tick = daily
+	ai_tick_frequency = 90
+
+	allow = {
+	}
+
+	price = price:grant_cabinet_right_price
+	
+	select_trigger = {
+		looking_for_a = character
+		source = actor
+		target_flag = recipient
+		name = "choose_character"
+		column = {
+			data = name
+		}
+		visible = {
+			modifier:blocked_from_cabinet = no
+			modifier:ignore_gender_block_cabinet = no
+			NOT = { has_character_modifier = granted_cabinet_right }
+			is_ruler = no
+			is_loyal = yes
+			is_consort = no
+			is_artist = no
+			is_regent = no
+			is_religious_figure = no
+			OR = {
+				AND = {
+					is_female = no
+					scope:actor.modifier:gender_equality = no
+					OR = {
+						scope:actor.modifier:allow_male_cabinet = no
+						scope:actor.modifier:block_male_cabinet = yes
+					}
+				}
+				AND = {
+					is_female = yes
+					scope:actor.modifier:gender_equality = no
+					OR = {
+						scope:actor.modifier:allow_female_cabinet = no
+						scope:actor.modifier:block_female_cabinet = yes
+					}
+				}
+			}
+			}
+		enabled = {
+			is_adult = yes
+			has_unit = no
+			has_exploration = no
+			has_exploration_construction = no
+			modifier:ignore_gender_block_cabinet = no
+			NOT = { has_character_modifier = granted_cabinet_right }
+		}
+	}
+
+	effect = {
+		scope:recipient = {
+			add_character_modifier = {
+				modifier = granted_cabinet_right
+				years = -1
+				mode = add_and_extend
+			}
+		}
+	}
+	ai_will_do = {
+		add = {
+			value = scope:recipient.total_abilities
+			subtract = 250
+		}
+	}
+}	
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/character_interactions/make_regent_ruler.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:make_regent_ruler = { 
+
+	is_consort_action = no
+	on_own_nation = yes
+		
+	message = yes
+
+	ai_tick = never
+	
+	
+	potential = {
+		scope:actor = {
+			has_regent = yes
+			NOR = {
+				#regency_type ?= regency_type:fratricide_succesion_regency #P:A Removed vanilla reference
+				regency_type ?= regency_type:judicial_election_regency
+				#regency_type ?= regency_type:mamluk_succesion_regency #P:A Removed vanilla reference
+				#regency_type ?= regency_type:papal_election_regency #P:A Removed vanilla reference
+				#regency_type ?= regency_type:lordship_of_ireland_regency #P:A Removed vanilla reference
+			}
+		}
+	}
+	
+	ai_tick = daily
+	ai_tick_frequency = 383
+	
+
+	
+	allow = {
+		scope:actor = {
+			has_heir = no
+			has_any_possible_disaster = no
+			has_any_active_disaster = no
+		}
+	}
+	
+	ai_will_do = {
+		add = 100
+	}
+	
+	select_trigger = {
+		looking_for_a = character
+		source = actor
+		target_flag = recipient
+		name = "choose_character"
+		column = {
+			data = name
+		}
+		visible = {
+			is_regent = yes
+		}
+		enabled = {
+			is_eligible_heir = scope:actor
+		}
+	}
+
+	effect = {
+		scope:actor = {
+			add_government_power = government_power_weak_penalty
+			set_new_ruler = scope:recipient
+		}
+	}
+	
+}	
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/character_interactions/marry_lowborn.txt
+REPLACE_OR_CREATE:marry_lowborn = { 
+
+	sound = UI_action_character_marry_lowborn
+
+	is_consort_action = yes
+	on_own_nation = yes
+	
+	message = yes
+	
+	
+	potential = {
+		scope:actor = {
+			OR = {
+				government_type = government_type:theocracy
+				modifier:care_about_producing_heirs = yes
+				#succession_law = heir_selection:signoria_selection
+			}
+		}
+	}
+	
+	ai_tick = daily
+	ai_tick_frequency = 365
+	
+	allow = {
+		scope:actor = {
+			modifier:forbid_marrying_lowborn = no
+			NAND = {
+				#government_type = government_type:theocracy
+				#religion = { group = religion_group:christian }
+				modifier:clergy_estate_cannot_marry = yes
+			}
+		}
+	}
+	
+	select_trigger = {
+		looking_for_a = character
+		source = actor
+		target_flag = recipient
+		name = "choose_character"
+		column = {
+			data = name
+		}
+		visible = {
+			is_alive = yes
+			is_female = no
+		}
+		enabled = {
+			is_eligible_for_royal_marriage = yes
+			modifier:block_marrying_lowborn = no
+			NOT = { has_trait = eunuch }
+			custom_tooltip = {
+				text = marry_lowborn_close_relative_tt
+				scope:actor.ruler_or_heir_if_regent ?= {
+					is_close_relative = root
+				}
+			}
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = estate
+		source = actor
+		target_flag = estate
+		name = "marry_lowborn_choose_estate"
+		column = {
+			data = name
+		}
+		visible = {
+			scope:actor = {
+				country_has_estate = root.estate_type
+			}
+			estate_type = {
+				NOR = {
+					this = estate_type:crown_estate
+					this = estate_type:nobles_estate
+					this = estate_type:clergy_estate
+					#this = estate_type:dhimmi_estate
+				}
+			}
+		}
+		enabled = {
+		}
+	}
+
+	ai_will_do = {
+	
+		add = {
+			if= {
+				limit = {
+					scope:recipient ?= {
+						has_available_marriage_slot = no
+					}
+				}
+				value = -1000
+			}
+		}
+		
+	
+		# Old rulers must get married
+		add = {
+			if = {
+				limit = {
+					scope:recipient = {
+						is_ruler = yes
+					}
+					scope:actor = {
+						legitimacy > 80
+					}
+				}
+				value = scope:recipient.age_in_years
+				subtract = 30
+				multiply = 10
+			}
+		}
+		# Add randomness so they don't all marry on their birthday (or at game start)
+		# This makes it more organic, and gives a few years to try to find diplomatic marriages first
+		add = {
+			value = scope:recipient.random_integer
+			modulo = 1000 # This gives approximately 1% chance first year, 2% second year, etc. 
+			multiply = -10
+		}
+	}
+	
+	effect = {
+		scope:actor = {
+			custom_tooltip = "DEBUTANTE_WILL_MARRY"
+			hidden_effect = {
+				create_character = {
+					religion = scope:recipient.religion
+					age = { 16 21 }
+					female = yes
+					estate = scope:estate.estate_type
+					
+					marry_character = scope:recipient 
+				}
+			}
+			if = {
+				limit = {
+					NOR = {
+						#has_policy = muslim_marriage #P:A Removed vanilla reference
+						has_policy = polygyny
+						has_policy = dishu_system
+						religion = religion:inti
+					}
+				}
+				if = {
+					limit = { 
+						scope:recipient = {
+							has_dynasty = yes
+							OR = {
+								is_ruler = yes
+								is_heir = yes
+							}
+						}
+					}
+					add_legitimacy = legitimacy_mild_penalty
+					add_prestige = prestige_extreme_penalty
+				}
+				else_if = {
+					limit = { 
+						scope:recipient = {
+							has_dynasty = yes
+						}
+					}
+					add_legitimacy = legitimacy_weak_penalty
+					add_prestige = prestige_mild_penalty
+				}
+				else_if = {
+					limit = { 
+						scope:recipient = {
+							has_estate = estate_type:nobles_estate
+						}
+					}
+					add_prestige = prestige_weak_penalty
+				}
+			}
+			else = {
+				add_legitimacy = legitimacy_weak_penalty
+				add_prestige = prestige_weak_penalty
+			}
+			add_estate_satisfaction = {
+				type = scope:estate.estate_type
+				value = estate_satisfaction_mild_bonus
+			}
+			add_estate_satisfaction = {
+				type = estate_type:nobles_estate
+				value = estate_satisfaction_mild_penalty
+			}
+		}
+	}
+	
+}	
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/character_interactions/move_children_to_court.txt
+REPLACE_OR_CREATE:move_child_to_court = { 
+	on_other_nation = yes
+	message = yes
+	
+	ai_tick = never
+	
+	potential = {
+		scope:actor = {
+			government_type = government_type:monarchy
+			has_ruler = yes
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = character
+		target_flag = recipient
+		name = "choose_character"
+		column = {
+			data = name
+		}
+		visible = {
+			father ?= scope:actor.ruler
+			owner != scope:actor
+			father.owner = scope:actor
+			is_adult = no
+			NOT = { has_character_modifier = away_from_the_court_modifier }
+		}
+	}
+
+	effect = {
+		scope:recipient = {
+			move_country = scope:actor 
+		}
+		scope:actor = {
+			add_prestige = prestige_mild_penalty
+		}
+	}
+
+	ai_will_do = {
+	}
+}	
+
+#P:A Vanilla 1.4.7 via REPLACE_OR_CREATE: in_game/common/character_interactions/seppuku.txt
+#P:A TODO Review this, probably wanna delete where they get referenced
+# Vanilla entries restored as disabled stubs. eu5.exe holds pointers to these keys and logs
+# pdx_db_ptr.h:46 "Failed to cache an item" without them; a missing one crashed the Geopolitics
+# panel on 2026-10-18. Everything here is unavailable, so none of it can appear in play.
+#P:A Restored vanilla entry from seppuku.txt
+REPLACE_OR_CREATE:seppuku = {
+	on_own_nation = yes
+	message = no
+	potential = {
+		always = no
+	}
+	allow = {
+		always = no
+	}
+	select_trigger = {
+		looking_for_a = character
+		source = actor
+		target_flag = recipient
+		name = "choose_character"
+		column = {
+			data = name
+		}
+		visible = {
+			always = no
+		}
+	}
+	effect = {
+	}
+}
+
+#P:A Vanilla 1.4.7 via REPLACE_OR_CREATE: in_game/common/character_interactions/D008_compose_strategikon.txt
+#P:A Restored vanilla entry from D008_compose_strategikon.txt
+REPLACE_OR_CREATE:compose_strategikon = {
+	on_own_nation = yes
+	message = no
+	potential = {
+		always = no
+	}
+	allow = {
+		always = no
+	}
+	select_trigger = {
+		looking_for_a = character
+		source = actor
+		target_flag = recipient
+		name = "choose_character"
+		column = {
+			data = name
+		}
+		visible = {
+			always = no
+		}
+	}
+	effect = {
+	}
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/character_interactions/pardon.txt
+REPLACE_OR_CREATE:pardon = {
+	on_own_nation = yes
+	message = yes
+	potential = {
+	}
+	ai_tick = daily
+	ai_tick_frequency = 180
+	allow = {
+	}
+	price = price:pardon_price
+	select_trigger = {
+		looking_for_a = character
+		source = actor
+		target_flag = recipient
+		name = "choose_character"
+		column = {
+			data = name
+		}
+		visible = {
+			is_alive = yes
+		}
+		enabled = {
+			has_character_modifier = arrested_character
+		}
+	}
+
+	effect = {
+		scope:recipient = {
+			remove_character_modifier = arrested_character
+		}
+	}
+
+	ai_will_do = {
+		add = {
+			value = scope:recipient.total_abilities
+			subtract = 150
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/character_interactions/prefection.txt
+REPLACE_OR_CREATE:prefection = { 
+	on_own_nation = yes
+	
+	message = yes
+	
+	
+	potential = {
+		scope:actor = {
+			government_type = government_type:monarchy
+			culture = culture:hungarian
+		}
+	}
+	
+	ai_tick = daily
+	ai_tick_frequency = 10
+	
+	allow = {
+		scope:actor = {
+			"estate_power(estate_type:crown_estate)" >= 0.5
+		}
+	}
+	
+	select_trigger = {
+		looking_for_a = character
+		source = actor
+		target_flag = recipient
+		name = "choose_character"
+		column = {
+			data = name
+		}
+		visible = {
+			is_alive = yes
+			is_female = yes
+		}
+		enabled = {
+			is_adult = yes
+			is_consort = no
+			OR = {
+				has_estate = estate_type:nobles_estate
+				has_estate = estate_type:crown_estate
+			}
+			not = { has_character_modifier = prefection_modifier }
+		}
+	}
+
+	effect = {
+		scope:actor = {
+			add_government_power = government_power_extreme_penalty
+			add_estate_satisfaction = { type = estate_type:nobles_estate value = estate_satisfaction_weak_penalty }
+		}
+		scope:recipient = { add_character_modifier = { modifier = prefection_modifier years = -1 mode = add_and_extend } }
+	}
+
+	ai_will_do = { # Values > 0 will make AI click the command, unless there's another interaction with higher ai_will_do
+		#scope:actor = country 
+		#scope:recipient = character
+
+		add = {
+			value = scope:recipient.total_abilities
+			subtract = 250
+		}
+
+		add = {
+			value = scope:actor.estate_satisfaction:nobles_estate
+			# remap to -1 to 0
+			subtract = 1
+
+			# intensity
+			multiply = 50
+		}
+
+		add = {
+			value = scope:actor.estate_satisfaction:nobles_estate
+			# remap to -1 to 0
+			subtract = 1
+
+			# intensity
+			multiply = 50
+		}
+
+		add = {
+			if = {
+				limit = {
+					scope:recipient = {
+						OR = {
+							is_general = yes
+							is_admiral = yes
+						}
+					}
+				}
+				value = 30
+			}
+		}
+
+		add = {
+			if = {
+				limit = {
+					scope:recipient = {
+						OR = {
+							has_trait_category = general
+							has_trait_category = admiral
+						}
+					}
+				}
+				value = 30
+			}
+		}
+	}
+}	
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/character_interactions/promote_to_head_of_cabinet.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:promote_to_head_of_cabinet = {
+
+	sound = PROMOTE_TO_HEAD_OF_CABINET
+
+	message = yes
+	on_own_nation = yes
+
+	price = price:head_of_cabinet_promotion
+
+	potential = {
+		scope:actor = {
+			#country
+		}
+	} 
+
+	ai_tick = daily
+	ai_tick_frequency = 120
+
+	allow = {
+		scope:actor = {
+			country_can_promote_head_of_cabinet = yes
+			NOT = {
+				any_cabinet_character = {
+					modifier:is_head_of_cabinet = yes
+				}
+			}
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = character
+		source = actor
+		target_flag = recipient
+		name = "choose_character"
+		column = {
+			data = name
+		}
+		visible = {
+			is_alive = yes
+			is_adult = yes
+			in_cabinet = yes
+			NOT = { has_character_modifier = head_of_the_cabinet_modifier }
+		}
+		enabled = {
+			custom_tooltip = {
+				text = promote_to_head_of_cabinet_timer
+				in_cabinet = yes
+			}
+			NOT = { has_character_modifier = head_of_the_cabinet_modifier }
+		}
+	}
+
+	effect = {
+		scope:actor = {
+			if = {
+				limit = {
+					NOT = {
+						scope:recipient = { has_variable = no_cost_for_promotion }
+					}
+				}
+				add_government_power = government_power_mild_penalty
+			}
+			promote_to_head_of_cabinet_effect = {
+				target = scope:recipient
+			}
+		}
+	}
+
+   ai_will_do = {
+		add = {
+			value = scope:recipient.total_abilities
+			subtract = 250
+		}
+		add = {
+			value = scope:actor.estate_satisfaction:nobles_estate
+			# remap to -1 to 0
+			subtract = 1
+			# intensity
+			multiply = 50
+		}
+
+		add = {
+			value = scope:actor.estate_satisfaction:nobles_estate
+			# remap to -1 to 0
+			subtract = 1
+			# intensity
+			multiply = 50
+		}
+
+		if = {
+			limit = { 
+				#scope:actor = { has_reform = government_reform:powerful_vizierships_reform } #P:A Removed vanilla reference
+				always = no #P:A Removed vanilla reference
+			}
+			add = 1000
+		}
+    }
+}

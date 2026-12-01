@@ -1,0 +1,8421 @@
+﻿#P:A Vanilla objects Project Alexander keeps, in its own version, over PA: Core. Each section names the vanilla file and the game version its text was last matched to, the base for the next patch's 3-way diff.
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/annul_casus_belli.txt
+REPLACE_OR_CREATE:annul_casus_belli =  {
+	type = diplomacy
+	category = CATEGORY_COVERT_ACTIONS
+
+	diplomatic_cost = steal_maps_cost # 40 spy network
+
+	potential = {
+		scope:actor = {
+			has_reform = government_reform:hermit_country_reform
+		}
+	}
+
+	allow = {
+		scope:actor = {
+			has_reform = government_reform:hermit_country_reform
+		}
+	}
+
+	block_when_at_war = yes
+	
+	select_trigger = {
+		looking_for_a = country
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+		}
+        enabled = {
+			has_casus_belli_on = scope:actor
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = casus_belli
+		target_flag = target
+		name = "annul_casus_belli_select_title"
+		none_available_msg_key = "annul_casus_belli_no_casus_belli"
+		column = {
+			data = name
+		}
+		visible = {
+			scope:recipient = {
+				has_casus_belli_of_type_on = {
+					target = scope:actor
+					type = ROOT
+				}
+			}
+		}
+		enabled = {
+			scope:recipient = {
+				has_casus_belli_of_type_on = {
+					target = scope:actor
+					type = ROOT
+				}
+			}
+		}
+	}
+	
+	effect = {
+		if = {
+			limit = { exists = scope:target }
+			scope:recipient = {
+				remove_casus_belli = {
+					target = scope:actor
+					type = scope:target
+				}
+			}
+			scope:actor = {
+				drop_antagonism_bomb = {
+					target = scope:recipient.capital
+					modifier = antagonism_casus_belli_annulled
+				}
+			}
+		}
+	}
+}	
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/appanage_request_levies.txt
+REPLACE_OR_CREATE:appanage_request_levies = { 
+	type = subject
+	category = CATEGORY_SUBJECT_ACTIONS
+
+	potential = {
+	}
+
+	allow = {
+	}
+
+	select_trigger = {
+		looking_for_a = country
+		interaction_source_list = {
+			scope:actor = {
+				every_subject = {
+					add_to_list = source
+				}
+			}
+		}
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			is_subject_type = appanage
+			is_subject_of = scope:actor
+		}
+        enabled = {
+			subject_loyalty >= MIN_SUBJECT_LOYALTY_FOR_ACTION
+			liberty_desire < MAX_SUBJECT_LIBERTY_DESIRE_FOR_ACTION
+			manpower_percentage >= 0.1
+			monthly_manpower > 0	
+			at_war = no			
+		}
+	}
+
+	effect = {
+		scope:actor = {		
+			reverse_add_opinion = {
+				target = scope:recipient
+				modifier = opinion_levies_requested_by_overlord
+			}	
+		}		
+        scope:recipient = {
+			add_manpower = {
+				value = scope:recipient.monthly_manpower
+				multiply = -12
+			}
+		}
+		scope:actor = {
+			add_manpower = {
+				value = scope:recipient.monthly_manpower
+				multiply = 12
+			}
+		}	
+	}
+	
+	ai_will_do = {
+		if = {
+			limit = {
+				scope:actor = {	
+					at_war = yes
+					lowest_war_score < 0
+					max_manpower > 0
+					manpower_percentage < 0.1
+				}
+			}
+
+			add = {
+				value = 10
+			}
+		}
+	}		
+}	
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/appanage_seize_court_resources.txt
+REPLACE_OR_CREATE:appanage_seize_court_resources = { 
+	type = subject
+	category = CATEGORY_SUBJECT_ACTIONS
+
+	potential = {
+	}
+
+	allow = {
+		scope:actor = {
+			custom_tooltip = {
+				text = is_not_benefitting_from_seize_court_resources
+				AND = {
+					NOT = { has_country_modifier = court_resources_seized_weak }
+					NOT = { has_country_modifier = court_resources_seized_mild }
+					NOT = { has_country_modifier = court_resources_seized_severe }
+					NOT = { has_country_modifier = court_resources_seized_extreme }
+				}
+			}
+		}	
+	}
+
+	select_trigger = {
+		looking_for_a = country
+		interaction_source_list = {
+			scope:actor = {
+				every_subject = {
+					add_to_list = source
+				}
+			}
+		}
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			is_subject_type = appanage
+			is_subject_of = scope:actor
+		}
+        enabled = {
+			subject_loyalty >= MIN_SUBJECT_LOYALTY_FOR_ACTION
+			liberty_desire < MAX_SUBJECT_LIBERTY_DESIRE_FOR_ACTION
+			NOT = { has_country_modifier = our_court_resources_seized }
+			any_owned_location = {
+				OR = {
+					integration_level = integrated
+					integration_level = core
+				}
+				count > 5				
+			}			
+		}
+	}
+
+	effect = {
+		scope:recipient = {
+			add_country_modifier = { modifier = our_court_resources_seized years = 10 mode = add_and_extend }  
+		}		
+		scope:actor = {		
+			reverse_add_opinion = {
+				target = scope:recipient
+				modifier = opinion_seized_our_courts_resources
+			}	
+		}		
+		if = {
+			limit = {
+				scope:recipient = { 
+					any_owned_location = {
+						OR = {
+							integration_level = integrated
+							integration_level = core
+						}
+						count > 5			
+					}	
+				}
+			}	
+			hidden_effect = {
+				scope:actor = {
+					add_country_modifier = { modifier = court_resources_seized_weak years = 10 mode = add_and_extend }  
+				}	
+			}	
+		}	
+		if = {
+			limit = {
+				scope:recipient = { 
+					any_owned_location = {
+						OR = {
+							integration_level = integrated
+							integration_level = core
+						}
+						count > 10	
+					}	
+				}
+			}	
+			hidden_effect = {
+				scope:actor = {
+					add_country_modifier = { modifier = court_resources_seized_mild years = 10 mode = add_and_extend } 
+					remove_country_modifier = court_resources_seized_weak				
+				}	
+			}	
+		}	
+		if = {
+			limit = {
+				scope:recipient = { 
+					any_owned_location = {
+						OR = {
+							integration_level = integrated
+							integration_level = core
+						}
+						count > 16							
+					}	
+				}
+			}	
+			hidden_effect = {
+				scope:actor = {
+					add_country_modifier = { modifier = court_resources_seized_severe years = 10 mode = add_and_extend }
+					remove_country_modifier = court_resources_seized_mild		
+				}
+			}	
+		}	
+		if = {
+			limit = {
+				scope:recipient = { 
+					any_owned_location = {
+						OR = {
+							integration_level = integrated
+							integration_level = core
+						}
+						count > 24							
+					}	
+				}
+			}
+			hidden_effect = {
+				scope:actor = {
+					add_country_modifier = { modifier = court_resources_seized_extreme years = 10 mode = add_and_extend } 
+					remove_country_modifier = court_resources_seized_severe					
+				}	
+			}	
+		}
+		scope:actor = {
+			custom_tooltip = seize_court_benefit_based_on_subject_integrated_provinces
+		}	
+	}
+	ai_will_do = {
+		add = -10
+	}	
+}	
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/ask_for_access_for_war_side.txt
+REPLACE_OR_CREATE:ask_for_access_for_war_side =  { 
+	type = diplomacy
+	category = CATEGORY_ACCESS_ACTIONS
+
+	potential = {
+	}
+	
+	allow = {
+		scope:actor = {
+			at_war = yes
+		}
+	}
+	
+	ai_tick = never #Handled in code
+	
+	select_trigger = {
+		looking_for_a = country
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+
+		}
+        enabled = {
+			scope:actor = {
+				NOT = {
+					is_at_war_with = scope:recipient
+				}
+			}
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = war
+		target_flag = war
+		interaction_source_list = {
+			scope:actor = {
+				every_current_war = {
+					add_to_list = source
+				}
+			}
+		}
+		name = "choose_war"
+		default_sort = select_target_acceptance_total
+		column = {
+			data = name
+		}
+		column = {
+			data = select_target_acceptance_total
+		}
+		visible = {
+		}
+        enabled = {
+			scope:actor = {
+				is_war_leader_of = root
+			}
+			NOT = {
+				is_in_war = scope:recipient
+			}
+			trigger_if = {
+				limit = {
+					is_an_attacker = scope:actor
+				}
+				NOT = {
+					attackers_have_access_in = scope:recipient
+				}
+			}
+			trigger_else = {
+				NOT = {
+					defenders_have_access_in = scope:recipient
+				}
+			}
+		}
+	}
+
+
+	effect = {
+		custom_tooltip = {
+			text = add_access_for_our_side_in_recipient
+			scope:war = {
+				if = {
+					limit = {
+						is_an_attacker = scope:actor
+					}
+					add_access_for_attackers = scope:recipient
+				}
+				else = {
+					add_access_for_defenders = scope:recipient
+				}
+			}
+		}
+	}
+	reject_effect = {
+	}
+
+	price = price:buy_military_access
+	payee = scope:recipient
+
+	diplo_chance = {
+        base = -10
+        giving_defensive_support = 5
+        receiving_defensive_support = 10
+        same_international_organization = 10
+        trust_in_actor = 1
+        negative_opinion = -0.5
+        positive_opinion = 0.1
+        royal_ties = 0.5
+	}
+
+	accept = {
+		if = {
+			limit = { exists = scope:war }
+			add = {
+				desc = "OPINION_OF_OTHER_WAR_LEADER"
+				value = {
+					scope:war = {
+						if = {
+							limit = {
+								is_an_attacker = scope:actor
+							}
+							scope:recipient = {
+								add = "opinion(scope:war.defender_leader)"
+							}
+						}
+						else = {
+							scope:recipient = {
+								add = "opinion(scope:war.attacker_leader)"
+							}
+						}
+					}
+				}
+				multiply = -0.2
+			}
+		}
+	}
+
+	ai_will_do = {
+		value = -1
+	}
+}	
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/ask_for_money.txt
+REPLACE_OR_CREATE:ask_for_money = {
+	type = diplomacy
+
+	category = CATEGORY_ECONOMY_ACTIONS
+
+	diplomatic_cost = ask_for_money_cost
+	
+	ai_tick = daily
+	ai_tick_frequency = 360
+
+	potential = {
+	}
+
+	cooldown = { 
+		type = ask_for_money
+		years = 10
+	}
+
+	allow = {
+	}
+	
+	select_trigger = {
+		looking_for_a = country
+		target_flag = recipient
+		ai_interaction_source_list = {
+			scope:actor = {
+				every_friendly_or_high_opinion_country = {
+					add_to_list = source
+				}
+			}
+		}
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			not = {	#Military Orders have their own diplo action with a more flavorful name and more money to gain
+				scope:recipient = {
+					giving_scripted_relation = {
+						type = relation_type:military_sponsorship
+						target = scope:actor
+					}
+				}
+			}
+		}
+        enabled = {
+			gold >= {
+				value = scope:actor.country_tax_base
+				min = scope:recipient.country_tax_base
+			}
+		}
+	}
+
+	ai_will_do = {
+		if = {
+			limit = {
+				scope:actor = {	
+					monthly_balance < 0
+				}
+			}
+			add = {
+				value = 10
+			}
+		}
+	}
+	
+	effect = {
+        scope:recipient = {
+			add_gold = {
+				value = scope:recipient.country_tax_base
+				max = {
+					value = scope:actor.country_tax_base
+					multiply = 4
+				}
+				multiply = -1
+			}
+		}
+		scope:actor = {
+			add_gold = {
+				value = scope:recipient.country_tax_base
+				max = {
+					value = scope:actor.country_tax_base
+					multiply = 4
+				}
+			}
+		}
+	}
+
+	diplo_chance = {
+		base = -15
+		in_debt = -100
+		opinion = 0.1
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/ask_join_war_for_favors.txt
+REPLACE_OR_CREATE:ask_join_war_for_favors = {
+	type = diplomacy
+	category = CATEGORY_INFLUENCE_ACTIONS
+
+	diplomatic_cost = ask_join_war_for_favors_cost
+	
+	potential = {
+		scope:actor = {
+			at_war = yes
+			any_current_war = {
+				not = { is_in_war = root }
+				or = {
+					attacker_leader = scope:actor
+					defender_leader = scope:actor
+				}
+			}
+		}
+	}
+
+	allow = {
+	}
+	
+	select_trigger = {
+		looking_for_a = country
+		target_flag = recipient
+		interaction_source_list = {
+			scope:actor = {
+				every_country_that_can_be_called_offensively = {
+					add_to_list = source
+				}
+				every_country_that_can_be_called_defensively = {
+					add_to_list = source
+				}
+			}
+		}
+		name = "choose_country"
+		show_why_not_enabled = yes
+		none_available_msg_key = "no_valid_countries"
+		column = {
+			data = name
+		}
+		visible = {
+		}
+        enabled = {
+			scope:actor = {
+				any_current_war = {
+					not = { is_in_war = root }
+					trigger_if = {
+						limit = {
+							attacker_leader = scope:actor
+						}
+						root = {
+							can_join_offensive_war_with = scope:actor
+						}
+					}
+					trigger_else_if = {
+						limit = {
+							defender_leader = scope:actor
+						}
+						root = {
+							can_join_defensive_war_with = scope:actor
+						}
+					}
+					trigger_else = {
+						always = no
+					}
+				}
+			}
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = war
+		target_flag = war
+		interaction_source_list = {
+			scope:actor = {
+				every_current_war = {
+					add_to_list = source
+				}
+			}
+		}
+		cache_interaction_source_list = yes
+		name = "choose_war_to_join"
+		column = {
+			data = name
+		}
+		visible = {
+		}
+        enabled = {
+			not = { is_in_war = scope:recipient }
+
+			trigger_if = {
+				limit = {
+					is_civil_war_for = scope:actor
+					scope:actor = { is_subject_or_below_of = scope:recipient }
+				}
+				war_length > MONTHS_BEFORE_OVERLORD_CAN_JOIN_CIVIL_WAR
+			}
+
+			trigger_if = {
+				limit = {
+					attacker_leader = scope:actor
+				}
+				can_join_as_attacker = scope:recipient
+				NOT = {
+					defender_leader = {
+						is_subject_or_below_of = scope:recipient
+					}
+				}
+				scope:recipient = {
+					can_join_offensive_war_with = scope:actor
+					NOT = {
+						has_truce_with = root.defender_leader
+					}
+				}
+			}
+			trigger_else_if = {
+				limit = {
+					defender_leader = scope:actor
+				}
+				can_join_as_defender = scope:recipient
+				NOT = {
+					attacker_leader = {
+						is_subject_or_below_of = scope:recipient
+					}
+				}
+				scope:recipient = {
+					can_join_defensive_war_with = scope:actor
+					NOT = {
+						has_truce_with = root.attacker_leader
+					}
+				}
+			}
+			trigger_else = {
+				always = no
+			}
+		}
+	}
+
+	ai_will_do = {
+		add = 10
+	}
+	
+	effect = {
+        scope:war = {
+			if = {
+				limit = {
+					attacker_leader = scope:actor
+				}
+				scope:recipient = {
+					join_war_as_attacker = {
+						war = prev
+						call_in_subjects = yes
+					}
+				}
+			}
+			else_if = {
+				limit = {
+					defender_leader = scope:actor
+				}
+				scope:recipient = {
+					join_war_as_defender = {
+						war = prev
+						call_in_subjects = yes
+					}
+				}
+			}
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/assassinate_character.txt
+REPLACE_OR_CREATE:assassinate_character = {
+	type = diplomacy
+	category = CATEGORY_COVERT_ACTIONS
+
+	ai_tick = never
+
+	potential = {
+	}
+
+	allow = {
+	}
+
+	select_trigger = {
+		looking_for_a = country
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+		}
+        enabled = {
+			num_characters > 0
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = character
+		source = recipient
+		target_flag = target
+		name = "assassinate_character_select_character"
+		none_available_msg_key = "assassinate_character_no_characters"
+		column = {
+			data = character_info
+		}
+		visible = {
+			scope:actor = {
+				NOR = {
+					AND = {
+						exists = ruler
+						ruler = ROOT
+					}
+					AND = {
+						exists = heir
+						heir = ROOT
+					}
+					AND = {
+						exists = consort
+						consort = ROOT
+					}
+					AND = {
+						exists = regent
+						regent = ROOT
+					}
+				}
+			}
+			modifier:blocked_from_character_interactions = no
+		}
+        enabled = {
+			scope:actor = {
+				custom_tooltip = {
+					text = assassinate_character_at
+					trigger_if = {
+						limit = {
+							scope:recipient = {
+								is_subject = yes
+								NOT = { is_subject_of = scope:actor }
+							}
+						}
+						spy_network = { 
+							target = scope:recipient.overlord
+							value >= {
+								value = ROOT.assassinate_character_cost_multiplier
+								min = 0.25
+								multiply = 300
+								max = 100
+							}
+						}
+					}
+					trigger_else = {
+						spy_network = { 
+							target = scope:recipient 
+							value >= {
+								value = ROOT.assassinate_character_cost_multiplier
+								min = 0.25
+								multiply = 300
+								max = 100
+							}
+						}
+					}
+				}
+			}
+			has_exploration = no
+		}
+	}
+
+	effect = {
+		if = {
+			limit = { exists = scope:target }
+			scope:actor = {
+				if = {
+					limit = {
+						scope:recipient = {
+							is_subject = yes
+							NOT = { is_subject_of = scope:actor }
+						}
+					}
+					add_spy_network = {
+						target = scope:recipient.overlord
+						value = {
+							value = -300
+							multiply = scope:target.assassinate_character_cost_multiplier
+							min = -100
+						}
+					}
+				}
+				else = {
+					add_spy_network = {
+						target = scope:recipient
+						value = {
+							value = -300
+							multiply = scope:target.assassinate_character_cost_multiplier
+							min = -100
+						}
+					}
+				}
+				if = {
+					limit = {
+						scope:target = {
+							is_ruler = yes
+						}
+					}
+					add_country_modifier = { 
+						modifier = assassinated_ruler
+						years = 50
+						mode = add_and_extend
+					}
+				}
+				else_if = {
+					limit = {
+						scope:target = {
+							is_heir = yes
+						}
+					}
+					add_country_modifier = { 
+						modifier = assassinated_heir
+						years = 50
+						mode = add_and_extend
+					}
+				}
+				else = {
+					add_country_modifier = { 
+						modifier = assassinated_character
+						years = 50
+						mode = add_and_extend
+					}
+				}
+			}
+			kill_character = {
+				target = scope:target
+				reason = assassination
+				killer = scope:actor.ruler_or_regent
+			}
+		}
+		else = {
+			custom_tooltip = assassinate_character_tt
+			scope:actor = {
+				add_country_modifier = { 
+					modifier = assassinated_character
+					years = 50
+					mode = add_and_extend
+				}
+			}
+		}
+	}
+	
+	ai_will_do = {
+		#inertia
+		add = -10
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/break_others_alliance.txt
+REPLACE_OR_CREATE:break_others_alliance =  { 
+	type = diplomacy
+	category = CATEGORY_HOSTILE_ACTIONS
+
+	diplomatic_cost = break_others_alliance_cost
+	diplomatic_cost_modifier = {
+		if = {
+			limit = {
+				exists = scope:target
+				exists = scope:recipient
+			}
+			#so, how many favours are we going to owe them? Depends on the relations we're asking them to break
+			value = "scope:recipient.favors_needed_to_annul_relations_with(scope:target)"
+		}
+		else = {
+			value = 20 #default
+		}
+	}
+
+	allow = {
+	}
+	
+
+	select_trigger = {
+		looking_for_a = country
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			scope:actor ?= {
+				has_mutual_scripted_relation = {
+					type = relation_type:alliance
+					target = root
+				}
+			}
+		}
+        enabled = {
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = country
+		target_flag = target
+		interaction_source_list = {
+			scope:recipient = {
+				every_country_with_relation_that_can_be_annulled = {
+					add_to_list = source
+				}
+			}
+		}
+		name = "break_others_alliance_SELECT_TITLE"
+		none_available_msg_key = "break_others_alliance_no_countries"
+		column = {
+			data = name
+		}
+		column = {
+			data = population
+		}
+	}
+
+	effect = {
+		if = {
+			limit = {
+				exists = scope:recipient
+				exists = scope:target
+			}
+			scope:recipient = {	
+				annul_all_treaties_with = scope:target
+			}
+			scope:recipient = {
+				add_antagonism = {
+					target = scope:actor
+					modifier = antagonism_ordered_me_to_annul_treaties
+				}
+			}
+			scope:target = {
+				add_antagonism = {
+					target = scope:actor
+					modifier = antagonism_ordered_someone_to_annul_treaties_with_us
+				}
+			}
+		}
+	}
+}	
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/break_union.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:break_subject_union = { 
+	type = subject
+	category = CATEGORY_SUBJECT_ACTIONS
+
+	potential = {
+	}
+	allow = {
+	}
+	select_trigger = {
+		looking_for_a = country
+		interaction_source_list = {
+			scope:actor = {
+				every_subject = {
+					add_to_list = source
+				}
+			}
+		}
+		cache_targets = yes
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			exists = union
+			NOT = { in_union_with = scope:actor }
+			union = {
+				NOT = {
+					country_has_special_status = {
+						type = special_status:senior_partner
+						country = root
+					}
+				}
+			}
+		}
+        enabled = {
+			subject_loyalty >= MIN_SUBJECT_LOYALTY_FOR_ACTION
+			liberty_desire < MAX_SUBJECT_LIBERTY_DESIRE_FOR_ACTION
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = character
+		source = actor
+		target_flag = target
+		cache_targets = yes
+		name = "break_subject_union_SELECT_TITLE"
+		none_available_msg_key = "break_subject_union_no_characters"
+		column = {
+			data = character_ruler
+		}
+		visible = {
+			is_alive = yes
+			is_ruler = no
+			is_adult = yes
+			modifier:blocked_from_character_interactions = no
+		}
+	}
+	
+	effect = {
+		custom_tooltip = {
+			text = break_subject_union_tt
+			scope:recipient = {
+				every_union_partner = {
+					add_opinion = {
+						modifier = opinion_removed_member_from_union
+						target = scope:actor
+					}
+				}
+			}
+		}
+		if = {
+			limit = {
+				#scope:recipient.union = { international_organization_has_policy = policy:union_establish_seniority_policy } #P:A Removed vanilla reference
+				always = no #P:A Removed vanilla reference
+			}
+			custom_tooltip = {
+				text = break_subject_union_at
+				scope:recipient.union = {
+					every_country_with_special_status_of_type = {
+						type = senior_partner
+						add_casus_belli = {
+							type = casus_belli:cb_claim_throne
+							target = scope:recipient
+						}
+					}
+				}
+			}
+		}
+		else = {
+			custom_tooltip = {
+				text = break_subject_union_bt
+				scope:recipient.union = {
+					every_international_organization_member = {
+						limit = {
+							NOT = { this = scope:recipient }
+						}
+						add_casus_belli = {
+							type = casus_belli:cb_claim_throne
+							target = scope:recipient
+						}
+					}
+				}
+			}
+		}
+		scope:actor = {
+			drop_antagonism_bomb = {
+				value = {
+					value = scope:recipient.great_power_score
+					divide = 200
+				}
+				modifier = antagonism_broke_subject_union
+				target = scope:recipient.capital
+			}
+		}
+		if = {
+			limit = { exists = scope:target }
+			scope:target = { move_country = scope:recipient }
+			scope:recipient = { set_new_ruler = scope:target }
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/bribe_vote.txt
+REPLACE_OR_CREATE:bribe_voter_for_policy = {
+	type = diplomacy
+	category = CATEGORY_ECONOMY_ACTIONS
+
+	ai_limit_per_check = 1
+
+	ai_prerequisite = {
+		monthly_balance > 5
+		num_loans < 1
+		prestige > 10
+		
+		trigger_if = {
+			limit = {
+				prestige < 20
+			}
+			modifier:monthly_prestige > 0
+		}
+		trigger_else = {
+			modifier:monthly_prestige > -0.2
+		}
+	}
+
+	potential = {
+		hidden_trigger = {
+			scope:actor = {
+				any_international_organizations_member_of = {
+					resolution_is_active = resolution:policy_vote
+					has_variable = io_law_proposer
+					var:io_law_proposer ?= scope:actor
+				}
+			}
+		}
+	}
+
+	allow = {
+		scope:actor = {
+			monthly_balance > 1
+		}
+	}
+	
+	price = price:bribe_voter_for_policy
+	payee = scope:recipient
+	
+	#we'll supply this as one of the parameters so we won't be shown a UI
+	select_trigger = {
+		looking_for_a = country
+		source = actor
+		source_flags = same_international_organization
+		target_flag = recipient
+		name = "bribe_voter_for_policy_select_country"
+		none_available_msg_key = "bribe_voter_for_policy_no_countries"
+		column = {
+			data = name
+		}
+		column = {
+			data = population
+		}
+		visible = {
+		}
+		enabled = {
+			scope:actor = {
+				gold > root.monthly_income_total
+			}
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = international_organization
+		source = recipient
+		target_flag = organization
+		name = "choose_international_organization"
+		column = {
+			data = name
+		}
+		visible = {
+			resolution_is_active = resolution:policy_vote
+			has_variable = io_law_proposer
+			var:io_law_proposer ?= scope:actor
+		}
+		enabled = {
+			not = {
+				vote_is_locked = {
+					voter = scope:recipient
+					resolution = resolution:policy_vote
+				}
+			}
+		}
+	}
+
+	#we'll supply this as one of the parameters so we won't be shown a UI
+	select_trigger = {
+		looking_for_a = law
+		target_flag = law
+		name = "bribe_voter_for_policy_select_law"
+		none_available_msg_key = "bribe_voter_for_policy_no_laws"
+		column = {
+			data = name
+		}
+		visible = {
+			is_available_for_international_organization = scope:organization
+			scope:organization = {
+				"active_resolution(resolution:policy_vote)" ?= {
+					"resolution_target(target)" ?= root
+				}
+			}
+		}
+	}
+
+	#how we want them to vote
+	select_trigger = {
+		looking_for_a = policy
+		source = law
+		target_flag = policy
+		#allow null so we choose either a policy or "no thank you"
+		allow_null = {
+			scope:law = {
+				NOT = { has_tag = forbids_no_policy }
+			}
+		}
+		name = "bribe_voter_for_policy_select_policy"
+		none_available_msg_key = "bribe_voter_for_policy_no_policies"
+		column = {
+			data = name
+		}
+		visible = {
+			is_visible_for_international_organization = scope:organization
+		}
+		enabled = {
+			is_allowed_for_international_organization = scope:organization
+		}
+	}
+
+	#how much gold do we want to give to the target country
+	select_trigger = {
+		looking_for_a = value
+		target_flag = target_value
+		name = "bribe_voter_for_policy_select_gold_amount"
+		min = 1
+		max = scope:actor.gold
+		step = scope:recipient.monthly_income_total
+		default = {
+			value = scope:recipient.monthly_income_total
+			multiply = 6
+		}
+	}
+	
+	effect = {
+		if = {
+			limit = { exists = scope:recipient }
+			if = {
+				limit = { exists = scope:target_value }
+				scope:actor = {
+					add_gold = {
+						value = scope:target_value
+						multiply = -1
+					}
+				}
+				scope:recipient = {
+					add_gold = scope:target_value
+				}
+			}
+			if = {
+				limit = {
+					exists = scope:law
+					exists = scope:organization
+					is_set = scope:policy
+				}
+				scope:organization = {
+					set_vote = {
+						voter = scope:recipient
+						resolution = resolution:policy_vote
+						vote = scope:policy
+						lock_reason = {
+							key = VOTE_LOCK_REASON_BRIBED
+						}
+					}
+				}
+			}
+		}
+	}
+	reject_effect = {
+		if = {
+			limit = { exists = scope:recipient }
+			scope:actor = {
+				add_opinion = {
+					target = scope:recipient
+					modifier = opinion_rejected_bribe_voter_for_policy
+				}
+			}
+		}
+	}
+
+	ai_will_do = {
+		#count how many are voting for what we want - if it's just below but close, then we're more likely to bribe
+		add = {
+			desc = "BRIBE_BIAS_PROXIMITY_TO_GOAL"
+			value = 10
+            save_temporary_value_as = end_vote_counter
+			scope:organization = { 
+				every_international_organization_member = {
+					if = {
+						limit = {
+							"resolution_vote(this|scope:recipient|resolution:policy_vote)" ?= scope:policy
+						}
+						subtract = {
+							value = scope:end_vote_counter
+							value = 1
+						}
+					}
+					else = {
+						add = {
+							value = scope:end_vote_counter
+							value = 1
+						}
+					}
+				}
+			}
+			if = {
+				limit = { scope:end_vote_counter != 0 }
+				divide = scope:end_vote_counter
+			}
+		}
+		if = {
+			limit = {
+				exists = scope:target_value
+			}
+			#making sure the AI makes actually alluring offers
+			add = {
+				desc = "OFFERED_GOLD"
+				value = {
+					value = scope:target_value
+					divide = 4
+					subtract = {
+						value = scope:recipient.monthly_income_total
+						multiply = 12
+					}
+				}
+			}
+		}
+	}
+	diplo_chance = {
+		base = -50
+		in_debt = 5
+	}
+	accept = {
+		if = {
+			limit = {
+				scope:recipient = {
+					monthly_balance < 0
+				}
+			}
+			add = {
+				desc = "IN_DEFICIT"
+				value = 10
+			}
+		}
+		if = {
+			limit = {
+				scope:recipient = {
+					is_during_bankruptcy = yes
+				}
+			}
+			add = {
+				desc = "IS_BANKRUPT_TOOLTIP"
+				value = 1000
+			}
+		}
+		if = {
+			limit = {
+				exists = scope:law
+				exists = scope:organization
+				scope:organization = {
+					has_voted = {
+						voter = scope:recipient
+						resolution = resolution:policy_vote
+					}
+				}
+			}
+			subtract = {
+				desc = "OPINION_OF_CURRENT_RESOLUTION_PROPOSAL"
+				scope:organization = {
+					"active_resolution(resolution:policy_vote)" = {
+						"vote_in_active_resolution(resolution_proposer)" = {
+							save_temporary_scope_as = proposal_vote
+						}
+					}
+				}
+				value = "scope:recipient.resolution_opinion(scope:organization|resolution:policy_vote|scope:proposal_vote)"
+			}
+		}
+		if = {
+			limit = { exists = scope:target_value }
+			add = {
+				desc = "OFFERED_GOLD"
+				value = {
+					value = scope:target_value
+					divide = 4
+				}
+			}
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/change_ruler.txt
+REPLACE_OR_CREATE:change_ruler = { 
+	type = subject
+	category = CATEGORY_SUBJECT_ACTIONS
+	ai_tick = monthly
+	ai_tick_frequency = 12
+	potential = {
+		scope:actor = {
+			government_type = government_type:monarchy
+		}
+	}
+
+	allow = {
+		scope:actor = {
+			exists = ruler_or_heir_if_regent.dynasty
+			any_character = {
+				is_ruler = no
+				has_dynasty = yes
+				dynasty = scope:actor.ruler_or_heir_if_regent.dynasty
+			}
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = country
+		interaction_source_list = {
+			scope:actor = {
+				every_subject = {
+					add_to_list = source
+				}
+			}
+		}
+		cache_targets = yes
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			OR = {
+				government_type = government_type:monarchy
+				government_type = government_type:steppe_horde
+			}
+			NOT = { is_subject_type = appanage }
+		}
+        enabled = {
+			has_regent = yes
+			has_heir = no
+			subject_loyalty >= MIN_SUBJECT_LOYALTY_FOR_ACTION
+			liberty_desire < MAX_SUBJECT_LIBERTY_DESIRE_FOR_ACTION
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = character
+		source = actor
+		interaction_source_list = {
+			scope:actor = {
+				ruler_or_heir_if_regent = {
+					dynasty = {
+						every_character_in_dynasty = {
+							limit = {
+								owner = scope:actor
+							}
+							add_to_list = source
+						}
+					}
+				}
+			}
+		}
+		cache_interaction_source_list = yes
+		target_flag = target
+		name = "change_ruler_SELECT_TITLE"
+		none_available_msg_key = "change_ruler_no_characters"
+		column = {
+			data = character_ruler
+		}
+		visible = {
+			is_ruler = no
+			is_adult = yes
+			modifier:blocked_from_character_interactions = no
+			OR = {
+				scope:recipient = { allows_female_rulers = yes }
+				is_female = no
+			}
+			OR = {
+				scope:recipient = { allows_male_rulers = yes }
+				is_female = yes
+			}
+		}
+	}
+	
+	effect = {
+		if = {
+			limit = { exists = scope:target }
+			scope:target = { move_country = scope:recipient }
+			scope:recipient = { set_new_ruler = scope:target }
+		}
+	}
+	block_when_at_war = yes
+	ai_will_do = {
+		add = 10
+	}
+}	
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/change_subject_court_language.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:change_subject_court_language = { 
+	type = subject
+	category = CATEGORY_SUBJECT_ACTIONS
+
+	potential = {
+	}
+
+	allow = {
+	}	
+	
+	select_trigger = {
+		looking_for_a = country
+		interaction_source_list = {
+			scope:actor = {
+				every_subject = {
+					add_to_list = source
+				}
+			}
+		}
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			NOT = { court_language = scope:actor.court_language }
+		}
+        enabled = {
+			trigger_if = {
+				limit = {
+					#OR = { #P:A Removed vanilla reference
+						#has_reform = government_reform:papacy_reform #P:A Removed vanilla reference
+						#has_reform = government_reform:kingdom_of_god_reform #P:A Removed vanilla reference
+					#}
+					court_language = language:latin_language
+					always = no #P:A Removed vanilla reference
+				}
+				always = no
+			}
+			subject_loyalty >= MIN_SUBJECT_LOYALTY_FOR_ACTION
+			liberty_desire < MAX_SUBJECT_LIBERTY_DESIRE_FOR_ACTION
+		}
+	}
+
+	effect = {
+		scope:recipient = {	
+			set_court_language = scope:actor.court_dialect
+			add_country_modifier = {
+				modifier = forced_us_to_use_their_court_language
+				years = 50
+				mode = add_and_extend
+			}
+		}
+		
+	}
+	
+}	
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/change_subject_policy.txt
+REPLACE_OR_CREATE:change_subject_policy = { 
+	type = subject
+	category = CATEGORY_SUBJECT_ACTIONS
+
+	potential = {
+	}
+
+	allow = {
+	}	
+	
+	select_trigger = {
+		looking_for_a = country
+		interaction_source_list = {
+			scope:actor = {
+				every_subject = {
+					add_to_list = source
+				}
+			}
+		}
+		target_flag = recipient
+		name = "choose_country"
+		none_available_msg_key = "no_countries_available"
+		column = {
+			data = name
+		}
+		visible = {
+			any_possible_policy = {
+				is_fully_implemented_in = scope:actor
+			}
+		}
+		enabled = {
+			subject_loyalty >= MIN_SUBJECT_LOYALTY_FOR_ACTION
+			liberty_desire < MAX_SUBJECT_LIBERTY_DESIRE_FOR_ACTION
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = policy
+		interaction_source_list = {
+			scope:actor = {
+				every_current_policy = {
+					add_to_list = source
+				}
+			}
+		}
+		target_flag = target
+		name = "enact_policy_select_policy"
+		none_available_msg_key = "no_valid_policies"
+		column = {
+			data = name
+		}
+		visible = {
+			scope:recipient = {
+				any_possible_policy = {
+					this = root
+				}
+			}
+		}
+		enabled = {
+		}
+	}
+
+	effect = {
+		scope:recipient = {	
+			if = {
+				limit = { exists = scope:target }
+				add_policy = scope:target
+			}
+			else = {
+				custom_tooltip = {
+					text = change_subject_policy_of_our_choice_tt
+				}
+			}
+			add_country_modifier = {
+				modifier = forced_us_to_use_their_policy
+				years = 50
+				mode = add_and_extend
+			}
+		}
+		
+	}
+	
+}	
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/country_interactions/default_on_creditor.txt
+#P:A TODO Review imported vanilla file (1.4.7)
+REPLACE_OR_CREATE:default_on_creditor = {
+	type = diplomacy
+	category = CATEGORY_ECONOMY_ACTIONS
+
+	potential = {
+		scope:actor = {
+			num_loans > 0
+			is_during_bankruptcy = no
+			NOT = { has_country_modifier = recently_defaulted }
+		}
+	}
+
+	allow = {
+		scope:actor = {
+			num_loans >= 1
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = country
+		interaction_source_list = {
+			scope:actor = {
+				every_country_borrowed_from = {
+					add_to_list = source
+				}
+			}
+		}
+		target_flag = recipient
+		name = "default_on_creditor_choose_creditor"
+		none_available_msg_key = "default_on_creditor_no_creditors"
+		default_sort = will
+		column = {
+			data = country_diplomacy_info_loan
+		}
+	}
+
+	effect = {
+		# 1. Wipe every loan from this creditor.
+		scope:actor = {
+			every_loan = {
+				limit = { owner ?= scope:recipient }
+				cancel_loan = this
+			}
+		}
+
+		# 2. Targeted creditor gets the CB plus a heavy opinion hit.
+		scope:recipient = {
+			add_casus_belli = {
+				type = casus_belli:cb_recover_defaulted_debt
+				target = scope:actor
+			}
+			add_opinion = {
+				target = scope:actor
+				modifier = opinion_was_defaulted_on
+			}
+		}
+
+		# 3. Ripple: every OTHER creditor takes a smaller opinion hit.
+		scope:actor = {
+			every_country_borrowed_from = {
+				limit = { NOT = { this = scope:recipient } }
+				add_opinion = {
+					target = scope:actor
+					modifier = opinion_others_were_defaulted_on
+				}
+			}
+		}
+
+		# 4. Apply the recently_defaulted country modifier (60 months).
+		#    Doubles as the country-wide cooldown gate in the potential block above.
+		scope:actor = {
+			add_country_modifier = {
+				modifier = recently_defaulted
+				years = 5
+			}
+			change_creditworthiness = -0.25
+		}
+	}
+
+	ai_will_do = {
+		add = {
+			desc = "BASE"
+			value = -1000
+		}
+
+		# Hard gate: never if already recently defaulted, bankrupt, or with very few loans.
+		if = {
+			limit = {
+				scope:actor = {
+					OR = {
+						is_during_bankruptcy = yes
+						has_country_modifier = recently_defaulted
+						num_loans < 3
+					}
+				}
+			}
+			add = {
+				desc = "HARD_GATE"
+				value = -100000
+			}
+		}
+
+		# Debt pressure on this specific creditor.
+		if = {
+			limit = {
+				scope:actor = {
+					any_loan = {
+						owner ?= scope:recipient
+						count >= 3
+					}
+				}
+			}
+			add = {
+				desc = "MANY_LOANS_FROM_CREDITOR"
+				value = 500
+			}
+		}
+
+		# Lesser-evil escape hatch: facing real cash trouble.
+		if = {
+			limit = {
+				scope:actor = { gold < 0 }
+			}
+			add = {
+				desc = "FACING_BANKRUPTCY"
+				value = 1500
+			}
+		}
+
+		# Pre-existing hostility makes default cheap.
+		if = {
+			limit = {
+				scope:actor = {
+					opinion = { target = scope:recipient value <= -50 }
+				}
+			}
+			add = {
+				desc = "BAD_RELATIONS"
+				value = 200
+			}
+		}
+		if = {
+			limit = { scope:recipient = { is_rival_of = scope:actor } }
+			add = {
+				desc = "CREDITOR_IS_RIVAL"
+				value = 300
+			}
+		}
+
+		# Restraint: don't default on someone strong enough to crush you.
+		if = {
+			limit = {
+				scope:recipient = {
+					army_size > {
+						value = scope:actor.army_size
+						multiply = 2
+					}
+				}
+			}
+			multiply = 0.2
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/demand_additional_tribute.txt
+REPLACE_OR_CREATE:demand_additional_tribute = {
+	type = subject
+	category = CATEGORY_SUBJECT_ACTIONS
+
+	diplomatic_cost = demand_additional_tribute_cost
+	
+	potential = {
+		scope:actor = { 
+			country_type = location
+		}
+	}
+
+	allow = {
+	}
+	
+	select_trigger = {
+		looking_for_a = country
+		interaction_source_list = {
+			scope:actor = {
+				every_subject = {
+					add_to_list = source
+				}
+			}
+		}
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			country_type = location
+			is_subject_type = tributary
+		}
+        enabled = {
+			subject_loyalty >= MIN_SUBJECT_LOYALTY_FOR_ACTION
+			liberty_desire < MAX_SUBJECT_LIBERTY_DESIRE_FOR_ACTION
+			NOT = { has_country_modifier = additional_tribute }
+		}
+	}
+
+	effect = {
+		scope:recipient = {
+			add_country_modifier = { modifier = additional_tribute years = 10 mode = add_and_extend }
+			add_liberty_desire = liberty_desire_severe_plus
+			add_opinion = { target = scope:actor modifier = opinion_demanded_additional_tribute }
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/demand_silver_tribute.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:demand_silver_tribute = { 
+	type = subject
+	category = CATEGORY_SUBJECT_ACTIONS
+
+	potential = {
+		#exists = international_organization:middle_kingdom #P:A Removed vanilla reference
+		#scope:actor = { is_leader_of_international_organization = international_organization:middle_kingdom } #P:A Removed vanilla reference
+		#international_organization:middle_kingdom = {  #P:A Removed vanilla reference
+			#leader_country ?= {
+				#modifier:allow_tribute_in_silver = yes
+			#}
+		#}
+		always = no #P:A Removed vanilla reference
+	}
+
+	allow = {
+	}
+	
+	select_trigger = {
+		looking_for_a = country
+		interaction_source_list = {
+			scope:actor = {
+				every_subject = {
+					add_to_list = source
+				}
+			}
+		}
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			#is_member_of_international_organization = international_organization:middle_kingdom  #P:A Removed vanilla reference
+			always = no #P:A Removed vanilla reference
+		}
+        enabled = {
+			NOT = {
+				capital.market = {
+					this = scope:actor.capital.market
+				}
+			}
+			gold >= {
+				value = monthly_income_trade_and_tax
+			}
+			opinion = {
+				target = scope:actor
+				value > 0
+			}
+			produced_in_country:silver > 0	
+			subject_loyalty >= MIN_SUBJECT_LOYALTY_FOR_ACTION
+			liberty_desire < MAX_SUBJECT_LIBERTY_DESIRE_FOR_ACTION
+		}
+	}
+
+	effect = {
+		scope:recipient = {	#Subject that receives this interaction
+			capital.market = {
+				add_goods_supply = {
+					goods = goods:silver
+					amount = {
+						subtract = {
+							value = scope:recipient.produced_in_country:silver
+						}
+						divide = {
+							value = 10
+						}
+						#max = -1
+					}
+				}
+			}
+		}		
+		scope:actor = {	#Emperor	
+			capital.market = {
+				add_goods_supply = {
+					goods = goods:silver
+					amount = {
+						add = {
+							value = scope:recipient.produced_in_country:silver
+						}
+						divide = {
+							value = 10
+						}
+						#min = 1
+					}
+				}
+			}
+			add_gold = {
+				value = scope:recipient.monthly_income_trade_and_tax
+			}
+			add_inflation = {
+				value = inflation_ultimate_penalty
+				multiply = {
+					desc = "SCOPE_RECEPIENT_SILVER_PRODUCTION"
+					value = scope:recipient.produced_in_country:silver
+					divide = 1000
+				}
+			}
+		}
+	}
+	ai_will_do = {
+		add = -10
+	}	
+}	
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/country_interactions/demand_war_leadership.txt
+#P:A TODO Review imported vanilla file (1.4.7)
+REPLACE_OR_CREATE:demand_war_leadership = {
+	type = diplomacy
+	category = CATEGORY_HOSTILE_ACTIONS
+
+	diplomatic_cost = demand_war_leadership_cost
+	diplomatic_cost_modifier = {
+		if = {
+			limit = {
+				scope:recipient = {
+					is_subject_of = scope:actor
+				}
+			}
+			value = 0
+		}
+		else = {
+			value = 1
+		}
+	}
+
+	potential = {
+		scope:actor = {
+			at_war = yes
+		}
+	}
+
+	allow = {
+	}
+
+	select_trigger = {
+		looking_for_a = country
+		target_flag = recipient
+		interaction_source_list = {
+			scope:actor = {
+				every_current_war = {
+					limit = {
+						not = {
+							attacker_leader = scope:actor
+							defender_leader = scope:actor
+						}
+					}
+					attacker_leader = { add_to_list = source }
+					defender_leader = { add_to_list = source }
+				}
+			}
+		}
+		name = "choose_country"
+		show_why_not_enabled = yes
+		default_sort = will
+		column = { data = country_diplomacy_info_military }
+		visible = { }
+		enabled = {
+			great_power_score < {
+				value = scope:actor.great_power_score
+			}
+			any_current_war = {
+				is_in_war = scope:actor
+				or = {
+					attacker_leader = root
+					defender_leader = root
+				}
+				not = {
+					attacker_leader = scope:actor
+					defender_leader = scope:actor
+				}
+				not = { is_civil_war_for = root }
+				trigger_if = {
+					limit = { is_an_attacker = scope:actor }
+					attacker_leader = root
+				}
+				trigger_else = {
+					defender_leader = root
+				}
+			}
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = war
+		target_flag = war
+		interaction_source_list = {
+			scope:actor = {
+				every_current_war = {
+					limit = {
+						is_in_war = scope:recipient
+						or = {
+							attacker_leader = scope:recipient
+							defender_leader = scope:recipient
+						}
+						not = {
+							attacker_leader = scope:actor
+							defender_leader = scope:actor
+						}
+						not = { is_civil_war_for = scope:recipient }
+					}
+					add_to_list = source
+				}
+			}
+		}
+		cache_interaction_source_list = yes
+		name = "choose_war_to_take_leadership"
+		column = { data = name }
+		visible = { }
+		enabled = { }
+	}
+
+	ai_will_do = {
+		if = {
+			limit = {
+				or = {
+					scope:recipient = {
+						is_subject_of = scope:actor
+					}
+					scope:war = {
+						or = {
+							attacker_leader = { is_rival_of = scope:actor }
+							defender_leader = { is_rival_of = scope:actor }
+						}
+					}
+				}
+
+			}
+			add = {
+				desc = "TARGET_ACCEPTANCE"
+				value = "scope:actor.country_interaction_acceptance(country_interaction:demand_war_leadership|scope:recipient)"
+			}
+		}
+	}
+
+	diplo_chance = {
+		base = -30
+		opinion = 0.4
+	}
+
+	accept = {
+		subtract = {
+			desc = "DIPLOREASON_LOSING_WAR_LEADERSHIP"
+			value = 30
+		}
+		add = {
+			desc = "DIPLOREASON_FAVOR_COMPENSATION"
+			value = 15
+		}
+		add = {
+			desc = "DIPLOREASON_POWER_DIFFERENCE"
+			value = "scope:actor.great_power_score"
+			subtract = "scope:recipient.great_power_score"
+			multiply = 0.05
+			max = 30
+		}
+	}
+
+	reject_effect = {
+		scope:recipient = {
+			add_opinion = {
+				target = scope:actor
+				modifier = opinion_refused_war_leadership_demand
+			}
+		}
+	}
+
+	effect = {
+		scope:actor = {
+			set_war_leader = { war = scope:war }
+		}
+		scope:recipient = {
+			add_favors = {
+				target = scope:actor
+				value = 15
+			}
+			add_trust_equilibrium = {
+				target = scope:actor
+				modifier = trust_ceded_war_leadership
+			}
+			add_opinion = {
+				target = scope:actor
+				modifier = opinion_ceded_war_leadership
+			}
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/enforce_culture.txt
+REPLACE_OR_CREATE:enforce_culture = {
+
+	type = subject
+	category = CATEGORY_SUBJECT_ACTIONS
+
+	potential = {
+	}
+
+	allow = {
+	}
+
+	select_trigger = {
+		looking_for_a = country
+		interaction_source_list = {
+			scope:actor = {
+				every_subject = {
+					add_to_list = source
+				}
+			}
+		}
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			not = { culture = scope:actor.culture }
+		}
+        enabled = {
+			subject_loyalty >= MIN_SUBJECT_LOYALTY_FOR_ACTION
+			liberty_desire < MAX_SUBJECT_LIBERTY_DESIRE_FOR_ACTION
+		}
+	}
+
+	effect = {
+        enforce_culture_effect = {
+            actor = scope:actor
+            target = scope:recipient
+        }
+		scope:recipient = {
+			add_liberty_desire = liberty_desire_ultimate_plus
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/enforce_religion.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:enforce_religion = {
+
+	type = subject
+	category = CATEGORY_SUBJECT_ACTIONS
+
+	potential = {
+	}
+
+	allow = {
+	}
+
+	select_trigger = {
+		looking_for_a = country
+		interaction_source_list = {
+			scope:actor = {
+				every_subject = {
+					add_to_list = source
+				}
+			}
+		}
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			not = { religion = scope:actor.religion }
+		}
+        enabled = {
+			subject_loyalty >= MIN_SUBJECT_LOYALTY_FOR_ACTION
+			liberty_desire < MAX_SUBJECT_LIBERTY_DESIRE_FOR_ACTION
+			trigger_if = {
+				limit = {
+					modifier:blocked_from_conversion = yes
+					#has_reform = government_reform:military_order_reform #P:A Removed vanilla reference
+					always = no #P:A Removed vanilla reference
+				}
+				#overlord = { has_reform = government_reform:military_order_reform } #P:A Removed vanilla reference
+				always = no #P:A Removed vanilla reference
+			}
+			trigger_else = {
+				modifier:blocked_from_conversion = no
+			}
+		}
+	}
+
+	effect = {
+        enforce_religion_effect = {
+            actor = scope:actor
+            target = scope:recipient
+        }
+		scope:recipient = {
+			add_liberty_desire = liberty_desire_ultimate_plus
+		}
+	}
+
+	ai_will_do = {
+		if = {
+			limit = {
+				scope:actor = {
+					at_war = no
+				}
+			}
+			add = {
+				value = 10
+			}
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/force_change_court_language.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:force_change_court_language =  { 
+	type = diplomacy
+	category = CATEGORY_INFLUENCE_ACTIONS
+
+	potential = {
+		scope:actor = {
+			modifier:allow_diplomacy_force_change_court_language = yes
+		}
+	}
+	
+	allow = {
+	}
+	
+	diplomatic_cost = force_change_court_language_cost
+
+	
+	ai_tick = daily
+	ai_tick_frequency = 180
+
+	select_trigger = {
+		looking_for_a = country
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			is_great_power = no
+			not = { court_dialect = scope:actor.court_dialect }
+			NOT = { has_cooldown = force_change_court_language }
+		}
+        enabled = {
+			trigger_if = {
+				limit = {
+					#OR = { #P:A Removed vanilla reference
+						#has_reform = government_reform:papacy_reform #P:A Removed vanilla reference
+						#has_reform = government_reform:kingdom_of_god_reform #P:A Removed vanilla reference
+					#}
+					court_language = language:latin_language
+					always = no #P:A Removed vanilla reference
+				}
+				always = no
+			}
+		}
+	}
+
+	effect = {
+		if = {
+			limit = {
+				exists = scope:recipient
+			}
+			scope:recipient = {
+				set_court_language = scope:actor.court_dialect
+				add_cooldown = {
+					type = force_change_court_language
+					years = 10
+				}
+			}
+		}
+	}
+	reject_effect = {
+		reject_hegemon_ultimatum_effect = { type = country_interaction:force_change_court_language }
+	}
+	accept = {
+		add = hegemon_demand_base_acceptance
+	}
+	ai_will_do = {
+		#no reason not to
+		add = 10
+		add = hegemon_demand_base_will_do
+	}
+}	
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/force_embargo.txt
+REPLACE_OR_CREATE:force_embargo =  { 
+	type = diplomacy
+	category = CATEGORY_ECONOMY_ACTIONS
+
+	potential = {
+		scope:actor = {
+			modifier:allow_diplomacy_force_embargo = yes
+		}
+	}
+	
+	allow = {
+	}
+	
+	ai_tick = daily
+	ai_tick_frequency = 180
+	
+	select_trigger = {
+		looking_for_a = country
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			num_of_ports > 0
+			is_great_power = no
+		}
+        enabled = {
+			has_markets = yes
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = country
+		target_flag = target
+		interaction_source_list = {
+			scope:actor = {
+				every_rival = {
+					add_to_list = source
+				}
+			}
+		}
+		name = "force_embargo_select_title"
+		none_available_msg_key = "force_embargo_no_countries"
+		column = {
+			data = name
+		}
+		column = {
+			data = population
+		}
+		visible = {
+			can_add_relation = {
+				first = scope:recipient
+				second = root
+				type = relation_type:embargo_nation
+			}
+		}
+		enabled = {
+			scope:recipient = {
+				NOT = { 
+					giving_scripted_relation = {
+						type = relation_type:embargo_nation
+						target = root
+					}
+				}
+			}
+		}
+	}
+	
+	
+	effect = {
+		if = {
+			limit = {
+				exists = scope:target
+				exists = scope:recipient
+			}
+			create_relation = { 
+				first = scope:recipient
+				second = scope:target 
+				type = relation_type:embargo_nation
+				years = 10
+			}
+
+			scope:target = {
+				add_opinion = { target = scope:actor modifier = opinion_forced_embargo_on_me }
+			}
+			scope:recipient = {
+				add_opinion = { target = scope:actor modifier = opinion_forced_me_to_embargo_someone }
+			}
+		}
+	}
+	reject_effect = {
+		reject_hegemon_ultimatum_effect = { type = country_interaction:force_embargo }
+	}
+	accept = {
+		add = hegemon_demand_base_acceptance
+	}
+	ai_will_do = {
+		add = {
+			value = -100 #base
+		}
+		add = hegemon_demand_base_will_do
+		#rivals? prepare to be embargoed.
+		add = {
+			desc = "game_concept_rival"
+			if = {
+				limit = {	
+					scope:target = { 
+						is_rival_of = scope:actor 
+					}
+				}
+				value = 100
+			}
+		}
+		#screw enemies
+		add = {
+			desc = "IS_WAR_ENEMY"
+			if = {
+				limit = {
+					scope:target = { 
+						is_at_war_with = scope:actor
+					}
+				}
+				value = 200
+			}
+		}
+		#leave allies alone
+		add = {
+			desc = "game_concept_ally"
+			if = {
+				limit = {	
+					scope:target = { 
+						is_allied_with = { target = scope:actor }
+					}
+				}
+				value = -100
+			}
+		}
+		#the less we like the target the better
+		subtract = {
+			desc = "game_concept_opinion"
+			scope:actor = {
+				value = "opinion(scope:target)"
+			}
+			multiply = 0.5
+		}
+		#if we distruct the target, screw 'em'
+		add = {
+			scope:actor = {
+				value = 100
+				subtract = "trust(scope:target)"
+				divide = 5
+			}
+		}
+		#if they trust us don't mess with them
+		add = {
+			scope:recipient = {
+				value = "trust(scope:actor)"
+				divide = 5
+			}
+		}
+	}
+}	
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/form_closer_bond_iroquois.txt
+REPLACE_OR_CREATE:form_closer_bond_iroquois = { 
+	type = diplomacy
+	category = CATEGORY_FRIENDLY_ACTIONS
+	
+	potential = {
+		scope:actor = {
+			has_variable = enabled_iroquois_unique_interactions
+		}	
+	}
+	
+	allow = {
+		scope:actor = {
+			num_of_diplomats >= 3
+		}	
+	}
+	
+	select_trigger = {
+		looking_for_a = country
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			OR = {
+				has_or_had_tag = KKA
+				has_or_had_tag = ONY
+				has_or_had_tag = ONO
+				has_or_had_tag = GYO
+				has_or_had_tag = ONN
+			}	
+			is_subject = no			
+		}
+        enabled = {
+			not = { is_at_war_with = scope:actor }
+			not = { is_rival_of = scope:actor }
+			NOT = { has_opinion = { modifier = opinion_formed_closer_bonds_iro target = scope:actor } }			
+		}
+	}
+
+	effect = {
+		scope:actor = {
+			add_diplomats = -3		
+			add_trust_equilibrium = {
+				modifier = trust_form_closer_bond_iro
+				target = scope:recipient
+			}
+			add_opinion = {
+				modifier = opinion_formed_closer_bonds_iro			
+				target = scope:recipient
+			}			
+		}
+		scope:recipient = {
+			add_trust_equilibrium = {
+				modifier = trust_form_closer_bond_iro
+				target = scope:actor
+			}
+			add_opinion = {
+				modifier = opinion_formed_closer_bonds_iro			
+				target = scope:actor
+			}				
+		}
+	}
+}	
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/formalize_italian_state_relations.txt
+REPLACE_OR_CREATE:formalize_relations = { 
+	type = diplomacy
+	category = CATEGORY_FRIENDLY_ACTIONS
+	
+	potential = {
+		scope:actor = {
+			has_or_had_tag = FRA
+			custom_tooltip = {
+				text = has_unlocks_formalize_relations_action
+				has_variable = enabled_formalized_relations
+			}
+		}	
+	}
+	
+	allow = {
+		scope:actor = {
+			num_of_diplomats >= 3
+		}	
+	}
+	
+	select_trigger = {
+		looking_for_a = country
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			NOT = { tag = PAP }
+			capital.region = region:italy_region
+			is_subject = no			
+		}
+        enabled = {
+			not = { is_at_war_with = scope:actor }
+			not = { is_rival_of = scope:actor }
+			NOT = { has_opinion = { modifier = opinion_formalized_relations_italian target = scope:actor } }			
+		}
+	}
+
+	effect = {
+		scope:actor = {
+			add_diplomats = -3		
+			add_trust_equilibrium = {
+				modifier = trust_fra_italian_formalize_relations
+				target = scope:recipient
+			}
+			add_opinion = {
+				modifier = opinion_formalized_relations_italian			
+				target = scope:recipient
+			}			
+		}
+		scope:recipient = {
+			add_trust_equilibrium = {
+				modifier = trust_fra_italian_formalize_relations
+				target = scope:actor
+			}
+			add_opinion = {
+				modifier = opinion_formalized_relations_italian			
+				target = scope:actor
+			}				
+		}
+	}
+}	
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/give_location_to_subject.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:give_location_to_subject = { 
+	type = subject
+	category = CATEGORY_SUBJECT_ACTIONS
+
+	ai_tick = never
+	
+	use_enroute = no
+
+	potential = {
+		scope:actor = {
+			num_locations > 1
+			at_war = no
+		}
+	}
+
+	allow = {
+	}
+
+	select_trigger = {
+		looking_for_a = country
+		interaction_source_list = {
+			scope:actor = {
+				every_subject = {
+					add_to_list = source
+				}
+			}
+		}
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			NOR = {
+				country_type = building
+				country_type = pop
+			}
+		}
+        enabled = {
+			trigger_if = {
+				limit = {
+					#is_subject_type = tusi #P:A Removed vanilla reference
+					always = no #P:A Removed vanilla reference
+				}
+				num_locations < 15
+			}
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = location
+		source = actor
+		target_flag = target
+		source_flags = only_actual_locations
+		name = "select_a_location_to_give"
+		none_available_msg_key = "give_location_to_subject_no_locations"
+		column = {
+			data = name
+		}
+		column = {
+			data = population
+		}
+		visible = {
+			is_capital = no
+			OR = {
+				any_coast_border_location = {
+					owner ?= scope:recipient
+				}
+				area = scope:recipient.capital.area
+			}
+		}
+	}
+	
+	
+	effect = {
+	
+		if = {
+			limit = {
+				exists = scope:target
+			}
+			scope:target = {	
+				change_location_owner = scope:recipient
+			}
+
+		}
+		else = {
+			custom_tooltip = select_a_location_to_give
+		}
+	}
+	
+}	
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/give_province_to_subject.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:give_province_to_subject = { 
+	type = subject
+	category = CATEGORY_SUBJECT_ACTIONS
+
+	use_enroute = no
+
+	ai_prerequisite = {
+		wants_to_give_away_any_province = yes
+	}
+	
+	potential = {
+		scope:actor = {
+			num_locations > 1
+			at_war = no
+		}
+	}
+	
+	allow = {
+	}
+	
+	select_trigger = {
+		looking_for_a = country
+		interaction_source_list = {
+			scope:actor = {
+				every_subject = {
+					add_to_list = source
+				}
+			}
+		}
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			NOR = {
+				country_type = building
+				country_type = pop
+			}
+
+		}
+        enabled = {
+			trigger_if = {
+				limit = {
+					#is_subject_type = tusi #P:A Removed vanilla reference
+					always = no #P:A Removed vanilla reference
+				}
+				num_locations < 10
+			}
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = province
+		source = actor
+		target_flag = target
+		source_flags = border_or_recipients_capital_area
+		source_flags_ai_override = provinces_ai_wants_to_give_away
+		name = "select_a_province_to_give"
+		none_available_msg_key = "give_province_to_subject_no_provinces"
+		column = {
+			data = name
+		}
+		column = {
+			data = population
+		}
+		visible = {
+			not = {
+				any_location_in_province = {
+					is_capital = yes
+					
+				}
+				
+			}			
+			OR = {
+				any_location_in_province = {
+					any_coast_border_location = {
+						owner ?= scope:recipient
+					}
+				}
+				area = scope:recipient.capital.area
+			}
+		}
+	}
+	
+	
+	effect = {
+		if = {
+			limit = {
+				exists = scope:target
+			}
+			scope:target = {
+				random_location_in_province = {
+					save_scope_as = random_location
+				}
+				change_province_owner = scope:recipient
+			}
+
+			scope:random_location = {
+				province = {
+					save_scope_as = new_province
+				}
+			}
+		}
+		else = {
+			custom_tooltip = select_a_province_to_give
+		}
+	
+	
+	}
+
+	ai_will_do = {
+		add = -1
+		if = {
+			limit = {
+				scope:target = { 
+					does_owner_want_to_give_away = yes
+					any_location_in_province = {
+						any_neighbor_location = {
+							owner ?= scope:recipient
+						}
+					}
+				}
+			}
+			add = 1000
+		}
+	}
+	
+}	
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/give_subject_location_to_other_subject.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:give_subject_location_to_other_subject = { 
+	type = subject
+	category = CATEGORY_SUBJECT_ACTIONS
+
+	ai_tick = never
+	
+	use_enroute = no
+
+	potential = {
+	}
+
+	allow = {
+	}
+
+	select_trigger = {
+		looking_for_a = country
+		interaction_source_list = {
+			scope:actor = {
+				every_subject = {
+					add_to_list = source
+				}
+			}
+		}
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			NOR = {
+				country_type = building
+				country_type = pop
+			}
+		}
+        enabled = {
+			num_locations > 1
+			at_war = no
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = country
+		interaction_source_list = {
+			scope:actor = {
+				every_subject = {
+					add_to_list = source
+				}
+			}
+		}
+		target_flag = country_that_gets_the_location
+		name = "select_a_subject_to_receive_a_location"
+		column = {
+			data = name
+		}
+		visible = {
+            is_neighbor_of = scope:recipient
+			NOR = {
+				country_type = building
+				country_type = pop
+			}
+		}
+        enabled = {
+			at_war = no
+			trigger_if = {
+				limit = {
+					#is_subject_type = tusi #P:A Removed vanilla reference
+					always = no #P:A Removed vanilla reference
+				}
+				num_locations < 15
+			}
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = location
+		source = recipient
+		target_flag = target_location
+		source_flags = only_actual_locations
+		name = "select_a_location_to_give_to_other_subject"
+		none_available_msg_key = "give_location_to_subject_no_locations"
+		column = {
+			data = name
+		}
+		column = {
+			data = population
+		}
+		visible = {
+			is_capital = no
+			OR = {
+				any_coast_border_location = {
+					owner ?= scope:country_that_gets_the_location
+				}
+				area = scope:country_that_gets_the_location.capital.area
+			}
+		}
+	}
+
+	effect = {
+        ##do this before you give the location away or you'll get the wrong number
+		if = {
+			limit = {
+                exists = scope:recipient
+			}
+			scope:recipient = {	
+				add_opinion = {
+                    target = scope:actor
+                    modifier = opinion_gave_away_our_lands
+                    scale = {
+                        value = 1
+                        divide = num_locations
+                    }
+                }
+			}
+		}
+        #now give the location away
+		if = {
+			limit = {
+                exists = scope:country_that_gets_the_location
+				exists = scope:target_location
+			}
+			scope:target_location = {	
+				change_location_owner = scope:country_that_gets_the_location
+			}
+		}
+		else = {
+			custom_tooltip = select_a_location_to_give_to_other_subject
+		}
+	}
+}	
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/country_interactions/gra_trade_prestige_silk.txt
+#P:A TODO Review imported vanilla file (1.4.7)
+REPLACE_OR_CREATE:gra_trade_prestige_silk = {
+	category = CATEGORY_ECONOMY_ACTIONS
+	type = diplomacy
+
+	ai_tick = daily
+	ai_tick_frequency = 360
+
+	ai_prerequisite = {
+		exists = scope:actor
+		scope:actor = {
+			gold < { value = monthly_income_total multiply = 6 }
+		}
+	}
+
+	potential = {
+		scope:actor = {
+			has_unlocked_country_interaction_trigger = {
+				type = gra_trade_prestige_silk
+			}
+			capital = {
+                is_market_center = yes
+            }
+		}
+	}
+
+	allow = {
+		scope:actor.capital.market ?= {
+			"stockpile_in_market(goods:silk)" > 0
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = country
+		target_flag = recipient
+		name = "choose_country"
+		default_sort = will
+		column = {
+			data = country_diplomacy_info_trade
+		}
+		visible = {
+			NOT = { this = scope:actor }
+            capital ?= {
+                is_market_center = yes
+				market ?= {
+					has_merchant = scope:actor
+				}
+            }
+		}
+		enabled = {
+			NOT = { is_enemy_of = scope:actor }
+            NOT = { is_at_war_with = scope:actor }
+			prestige < 100
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = value
+		target_flag = capacity
+		name = "create_export_select_desired_value"
+		min = 1
+		max = {
+			value = "scope:actor.capital.market.stockpile_in_market(goods:silk)"
+		}
+		step = {
+			value = "define:NMarket|MARKET_TRADE_CHANGE_PER_CLICK"
+		}
+		default = {
+			value = "scope:actor.capital.market.stockpile_in_market(goods:silk)"
+		}
+	}
+
+	effect = {
+		if = {
+			limit = {
+				exists = scope:capacity
+			}
+
+			scope:actor = {
+				capital.market = {
+					add_goods_supply = {
+						goods = goods:silk
+						amount = {
+							value = scope:capacity
+							multiply = -1
+						}
+					}
+				}
+
+				add_gold = {
+					value = {
+						value = scope:capacity
+						multiply = "goods:silk.price_in_market(scope:recipient.capital.market)"
+					}
+					multiply = "estate_power(estate_type:crown_estate)"
+					subtract = goods:silk.transport_cost
+				}
+
+				if = {
+					limit = {
+						country_has_estate = estate_type:nobles_estate
+					}
+					add_gold_to_estate = {
+						estate_type = estate_type:nobles_estate
+						value = {
+							add = {
+								value = scope:capacity
+								multiply = "goods:silk.price_in_market(scope:recipient.capital.market)"
+							}
+							multiply = "estate_power(estate_type:nobles_estate)"
+						}
+					}
+				}
+
+				if = {
+					limit = {
+						country_has_estate = estate_type:clergy_estate
+					}
+					add_gold_to_estate = {
+						estate_type = estate_type:clergy_estate
+						value = {
+							add = {
+								value = scope:capacity
+								multiply = "goods:silk.price_in_market(scope:recipient.capital.market)"
+							}
+							multiply = "estate_power(estate_type:clergy_estate)"
+						}
+					}
+				}
+
+				if = {
+					limit = {
+						country_has_estate = estate_type:burghers_estate
+					}
+					add_gold_to_estate = {
+						estate_type = estate_type:burghers_estate
+						value = {
+							add = {
+								value = scope:capacity
+								multiply = "goods:silk.price_in_market(scope:recipient.capital.market)"
+							}
+							multiply = "estate_power(estate_type:burghers_estate)"
+						}
+					}
+				}
+
+				if = {
+					limit = {
+						country_has_estate = estate_type:peasants_estate
+					}
+					add_gold_to_estate = {
+						estate_type = estate_type:peasants_estate
+						value = {
+							add = {
+								value = scope:capacity
+								multiply = "goods:silk.price_in_market(scope:recipient.capital.market)"
+							}
+							multiply = "estate_power(estate_type:peasants_estate)"
+						}
+					}
+				}
+
+				if = {
+					limit = {
+						country_has_estate = estate_type:dhimmi_estate
+					}
+					add_gold_to_estate = {
+						estate_type = estate_type:dhimmi_estate
+						value = {
+							add = {
+								value = scope:capacity
+								multiply = "goods:silk.price_in_market(scope:recipient.capital.market)"
+							}
+							multiply = "estate_power(estate_type:dhimmi_estate)"
+						}
+					}
+				}
+
+				if = {
+					limit = {
+						country_has_estate = estate_type:tribes_estate
+					}
+					add_gold_to_estate = {
+						estate_type = estate_type:tribes_estate
+						value = {
+							add = {
+								value = scope:capacity
+								multiply = "goods:silk.price_in_market(scope:recipient.capital.market)"
+							}
+							multiply = "estate_power(estate_type:tribes_estate)"
+						}
+					}
+				}
+
+
+				add_prestige = {
+					value = scope:capacity
+					divide = 4
+					max = 20
+				}
+			}
+
+
+			scope:recipient = {
+				capital.market = {
+					add_goods_supply = {
+						goods = goods:silk
+						amount = {
+							value = scope:capacity
+						}
+					}
+				}
+
+				add_gold = {
+					value = scope:capacity
+					multiply = "goods:silk.price_in_market(scope:recipient.capital.market)"
+					multiply = -1
+				}
+			}
+		}
+
+		else = {
+			custom_tooltip = gra_trade_silk_tooltip
+		}
+	}
+
+	ai_will_do = {
+		add = -100
+		# sell when treasury is below 6 months of income
+		if = {
+			limit = {
+				scope:actor = {
+					gold < { value = monthly_income_total multiply = 6 }
+				}
+			}
+			add = { value = 200 desc = "[gold|e]" }
+		}
+		if = {
+			limit = { scope:actor = { is_enemy_of = scope:recipient } }
+			multiply = 0
+		}
+	}
+
+	diplo_chance = {
+		base = -30
+		diplomatic_reputation = 3
+		recipient_is_rival = -100
+		opinion = 0.2
+		trust_in_actor = 0.5
+	}
+
+	accept = {
+		if = {
+			limit = { scope:recipient = { gold < { value = monthly_income_total multiply = 6 } } }
+			add = {
+				desc = "LOW_TREASURY"
+				value = -60
+			}
+		}
+		if = {
+			limit = { scope:recipient = { gold > { value = monthly_income_total multiply = 24 } } }
+			add = {
+				desc = "WEALTHY_BUYER"
+				value = 30
+			}
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/improve_cultural_view.txt
+REPLACE_OR_CREATE:improve_cultural_view = {
+	type = diplomacy
+	category = CATEGORY_FRIENDLY_ACTIONS
+
+	diplomatic_cost = improve_cultural_view_cost
+	
+	potential = {
+		scope:actor = {
+			culture = {
+				dominant_country ?= scope:actor
+			}
+		}
+	}
+
+    ai_tick = daily
+	ai_tick_frequency = 365
+
+
+	allow = {
+	}
+	
+	select_trigger = {
+		looking_for_a = country
+		target_flag = recipient
+		ai_interaction_source_list = {
+			scope:actor = {
+				every_friendly_or_high_opinion_country = {
+					add_to_list = source
+				}
+			}
+		}
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			culture = {
+				dominant_country ?= scope:recipient
+			}
+			#For a subject-overlord there is a subject interaction
+			NOT = {
+				is_subject_of = scope:actor
+			}
+		}
+        enabled = {
+			NOT = {
+				culture = {
+					cultural_view = {
+						target = scope:actor.culture
+						value = kindred
+					}
+				}
+			}
+		}
+	}
+
+	effect = {
+		scope:recipient = {
+			culture = {
+				change_cultural_view = {
+					target = scope:actor.culture
+					change = 1
+				}
+			}
+		}
+		if = {
+			limit = {
+				scope:actor = {
+					is_human = yes
+				}
+				ironman = yes
+			}
+			scope:actor = {
+				set_variable = {
+					name = unlock_achievement_hearts_and_minds
+					months = 1
+				}
+			}
+		}
+	}
+
+	ai_will_do = {
+		# opinion of the other culture
+		add = {
+			if = {
+				limit = {
+					scope:recipient = {
+						culture = {
+							cultural_view = {
+								target = scope:actor.culture
+								value = enemy
+							}
+						}
+					}
+				}
+				value = 45
+			}
+		}
+		add = {
+			if = {
+				limit = {
+					scope:recipient = {
+						culture = {
+							cultural_view = {
+								target = scope:actor.culture
+								value = negative
+							}
+						}
+					}
+				}
+				value = 25
+			}
+		}
+		add = {
+			if = {
+				limit = {
+					scope:recipient = {
+						culture = {
+							cultural_view = {
+								target = scope:actor.culture
+								value = neutral
+							}
+						}
+					}
+				}
+				value = 10
+			}
+		}
+	}
+	
+	diplo_chance = {
+		base = -10
+		opinion = 0.2
+	}
+
+	#
+	# Extra calculation offers
+	#
+	accept = {
+		add = {
+			desc = "game_concept_rival"
+			if = {
+				limit = {	
+					scope:recipient = { 
+						is_rival_of = scope:actor 
+					}
+				}
+				value = -100
+			}
+		}
+	}
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/country_interactions/improve_cultural_view_subject.txt
+REPLACE_OR_CREATE:improve_cultural_view_subject = {
+	type = subject
+	category = CATEGORY_SUBJECT_ACTIONS
+	
+	
+	potential = {
+		scope:actor = {
+			culture = {
+				dominant_country ?= scope:actor
+			}
+		}
+	}
+
+	allow = {
+	}
+	
+	ai_limit_per_check = 1 #Because it has the cooldown
+
+	cooldown = {
+		type = improve_cultural_view_subject
+		years = 50
+	}
+
+	select_trigger = {
+		looking_for_a = country
+		target_flag = recipient
+		source = actor
+		source_flags = subjects
+		name = "choose_country"
+		default_sort = will
+		column = {
+			data = country_diplomacy_info_subject
+		}
+		visible = {
+			culture = {
+				dominant_country ?= root
+			}
+		}
+        enabled = {
+			NOT = {
+				culture = {
+					cultural_view = {
+						target = scope:actor.culture
+						value = kindred
+					}
+				}
+			}
+			subject_loyalty >= MIN_SUBJECT_LOYALTY_FOR_ACTION
+			liberty_desire < MAX_SUBJECT_LIBERTY_DESIRE_FOR_ACTION
+		}
+	}
+
+	effect = {
+		scope:recipient = {
+			culture = {
+				change_cultural_view = {
+					target = scope:actor.culture
+					change = 1
+				}
+			}
+			add_liberty_desire = liberty_desire_mild_plus
+		}
+		if = {
+			limit = {
+				scope:actor = {
+					is_human = yes
+				}
+			}
+			scope:actor = {
+				set_variable = {
+					name = unlock_achievement_hearts_and_minds
+					months = 1
+				}
+			}
+		}
+	}
+
+	ai_will_do = {
+		# opinion of the other culture
+		add = {
+			if = {
+				limit = {
+					scope:recipient = {
+						culture = {
+							cultural_view = {
+								target = scope:actor.culture
+								value = enemy
+							}
+						}
+					}
+				}
+				value = 45
+			}
+		}
+		add = {
+			if = {
+				limit = {
+					scope:recipient = {
+						culture = {
+							cultural_view = {
+								target = scope:actor.culture
+								value = negative
+							}
+						}
+					}
+				}
+				value = 25
+			}
+		}
+		add = {
+			if = {
+				limit = {
+					scope:recipient = {
+						culture = {
+							cultural_view = {
+								target = scope:actor.culture
+								value = neutral
+							}
+						}
+					}
+				}
+				value = 10
+			}
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/influence_nation.txt
+REPLACE_OR_CREATE:influence_nation =  { 
+	type = diplomacy
+	category = CATEGORY_INFLUENCE_ACTIONS
+
+	potential = {
+		scope:actor = {
+			modifier:allow_diplomacy_influence_nation = yes
+		}
+	}
+	
+	allow = {
+	}
+	
+	ai_tick = daily
+	ai_tick_frequency = 180
+	
+	select_trigger = {
+		looking_for_a = country
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			is_great_power = no
+		}
+        enabled = {
+		}
+	}
+
+	effect = {
+		if = {
+			limit = {
+				exists = scope:recipient
+			}
+			scope:recipient = {
+				add_opinion = {
+					target = scope:actor
+					modifier = opinion_opinion_influenced
+				}
+				add_trust_equilibrium = {
+					target = scope:actor
+					modifier = trust_opinion_influenced
+				}
+				
+				add_favors = {
+					target = scope:actor
+					value = 5
+				}
+				add_country_modifier = {
+					modifier = excellent_diplomacy
+					years = 10
+					mode = replace
+				}
+			}
+		}
+	}
+
+	ai_will_do = {
+		if = {
+			limit = {
+				scope:actor = {
+					wants_opinion_with = scope:recipient
+				}
+			}
+			add = 10
+		}
+	}
+}	
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/intervene_in_subject_civil_war.txt
+REPLACE_OR_CREATE:intervene_in_subject_civil_war = {
+	type = diplomacy
+	category = CATEGORY_SUBJECT_ACTIONS
+
+	potential = {
+	}
+
+	allow = {
+	}	
+
+	select_trigger = {
+		looking_for_a = country
+		interaction_source_list = {
+			scope:actor = {
+				every_subject = {
+					limit = {
+						in_civil_war = yes
+					}
+					add_to_list = source
+				}
+				union ?= {
+					every_international_organization_member = {
+						limit = {
+							in_civil_war = yes
+							NOT = { this = scope:actor }
+						}
+						add_to_list = source
+					}
+				}
+			}
+		}
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			in_civil_war = yes
+			
+			OR = {
+				 in_union_with = scope:actor
+				 is_subject_of = scope:actor
+			}
+			
+		}
+        enabled = {
+			not = { is_at_war_with = scope:actor }
+			
+			trigger_if = {
+				limit = {
+					NOT = { in_union_with = scope:actor }
+				}
+				civil_war = {
+					war_length > MONTHS_BEFORE_OVERLORD_CAN_JOIN_CIVIL_WAR
+				}
+			}
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = country
+		interaction_source_list = {
+			scope:recipient = {
+				civil_war = {
+					attacker_leader = {
+						add_to_list = source
+					}
+					defender_leader = {
+						add_to_list = source
+					}
+				}
+			}
+		}
+		target_flag = side
+		name = "intervene_in_subject_civil_war_choose_side"
+		column = {
+			data = name
+		}
+		visible = {
+			not = { is_at_war_with = scope:actor }
+			scope:recipient = {
+				civil_war = {
+					OR = {
+						AND = {
+							is_a_defender = root
+							can_join_as_defender = scope:actor
+						}
+						AND = {
+							is_an_attacker = root
+							can_join_as_attacker = scope:actor
+						}
+					}
+				}
+			}			
+		}
+        enabled = {
+		}
+	}
+
+	effect = {
+		scope:actor = {		
+			reverse_add_opinion = {
+				target = scope:side
+				modifier = opinion_helped_in_civil_war
+			}	
+		}		
+		scope:recipient = {
+			civil_war = {
+				if = {
+					limit = {
+						attacker_leader = scope:side
+					}
+					scope:actor = {
+						join_war_as_attacker = {
+							war = prev
+							reason = intervene
+						}
+					}
+				}
+				else = {
+					scope:actor = {
+						join_war_as_defender = {
+							war = prev
+							reason = intervene
+						}
+					}
+				}
+			}
+		}
+	}
+
+	ai_will_do = {
+		add = {
+			desc = "IS_BANKRUPT_TOOLTIP"
+			if = {
+				limit = {	
+					scope:actor = { 
+						is_during_bankruptcy = yes
+					}
+				}
+				value = -1000
+			}
+		}
+		add = {
+			desc = "game_concept_opinion"
+			scope:actor = {
+				value = "opinion(scope:side)"
+				divide = 5
+			}
+		}
+		add = {
+			desc = "game_concept_trust"
+			scope:actor = {
+				value = "trust(scope:side)"
+				divide = 5
+			}
+		}
+		add = {
+			desc = "game_concept_war_exhaustion"
+			scope:actor = {
+				value = war_exhaustion
+				divide = -2
+			}
+		}
+		add = {
+			desc = "LENGTH_OF_WAR_TOOLTIP"
+			scope:recipient = {
+				civil_war = {
+					value = war_length_in_years
+					add = -4
+					multiply = 10
+				}
+			}
+		}
+		add = {
+			desc = "IS_AT_WAR"
+			if = {
+				limit = {	
+					scope:actor = { 
+						at_war = yes
+					}
+				}
+				value = -250
+			}
+		}
+		if = {
+			limit = {
+				exists = scope:side
+				scope:actor = { in_union_with = scope:side }
+			}
+			add = {
+				desc = "SAME_UNION"
+				value = 250
+			}
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/intervene_in_subject_war.txt
+REPLACE_OR_CREATE:intervene_in_subject_regular_war = {
+	type = diplomacy
+	category = CATEGORY_SUBJECT_ACTIONS
+
+	potential = {
+	}
+
+	allow = {
+		scope:actor = {
+			is_during_bankruptcy = no
+			has_regent = no
+		}
+	}	
+
+	select_trigger = {
+		looking_for_a = country
+		interaction_source_list = {
+			scope:actor = {
+				every_subject = {
+					add_to_list = source
+				}
+			}
+		}
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			at_war = yes
+			is_subject_of = scope:actor			
+		}
+		enabled = {
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = war
+		source = recipient
+		target_flag = target
+		interaction_source_list = {
+			scope:recipient = {
+				every_current_war = {
+					add_to_list = source
+				}
+			}
+		}
+		cache_interaction_source_list = yes
+		name = "choose_war_to_join"
+		column = {
+			data = name
+		}
+		visible = {
+		}
+		enabled = {
+			is_civil_war_for = scope:recipient
+
+			trigger_if = {
+				limit = {
+					attacker_leader = scope:recipient
+				}
+				can_join_as_attacker = scope:actor
+				NOT = {
+					defender_leader = {
+						is_subject_or_below_of = scope:actor
+					}
+				}
+				scope:actor = {
+					can_join_offensive_war_with = scope:recipient
+					NOT = {
+						has_truce_with = root.defender_leader
+					}
+				}
+			}
+			trigger_else_if = {
+				limit = {
+					defender_leader = scope:recipient
+				}
+				can_join_as_defender = scope:actor
+				NOT = {
+					attacker_leader = {
+						is_subject_or_below_of = scope:actor
+					}
+				}
+				scope:actor = {
+					can_join_defensive_war_with = scope:recipient
+					NOT = {
+						has_truce_with = root.attacker_leader
+					}
+				}
+			}
+			trigger_else = {
+				always = no
+			}
+		}
+	}
+
+	effect = {	
+		scope:target = {
+			if = {
+				limit = {
+					attacker_leader = scope:recipient
+				}
+				scope:actor = {
+					join_war_as_attacker = {
+						war = prev
+						reason = intervene
+					}
+				}
+			}
+			else = {
+				scope:actor = {
+					join_war_as_defender = {
+						war = prev
+						reason = intervene
+					}
+				}
+			}
+		}
+	}
+
+	ai_will_do = {
+		add = {
+			desc = "game_concept_opinion"
+			scope:actor = {
+				value = "opinion(scope:recipient)"
+				divide = 5
+			}
+		}
+		add = {
+			desc = "game_concept_trust"
+			scope:actor = {
+				value = "trust(scope:recipient)"
+				divide = 5
+			}
+		}
+		add = {
+			desc = "game_concept_war_exhaustion"
+			scope:actor = {
+				value = war_exhaustion
+				divide = -2
+			}
+		}
+		add = {
+			desc = "LENGTH_OF_WAR_TOOLTIP"
+			scope:target = {
+				value = war_length_in_years
+				add = -4
+				multiply = 10
+			}
+		}
+		add = {
+			desc = "IS_AT_WAR"
+			if = {
+				limit = {	
+					scope:actor = { 
+						at_war = yes
+					}
+				}
+				value = -250
+			}
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/intervene_in_union_civil_war.txt
+REPLACE_OR_CREATE:intervene_in_union_civil_war = {
+	type = union
+	category = CATEGORY_UNION_ACTIONS
+
+	# Short-circuit before iterating every union member in the source-list build.
+	# Hoisted from ai_will_do: bankruptcy was a -1000 kill, at-war was a -250 kill
+	# in practice given the rest of the score range.
+	ai_prerequisite = {
+		exists = union
+		union = {
+			any_international_organization_member = {
+				in_civil_war = yes
+				NOT = { this = root }
+			}
+		}
+		NOT = { is_during_bankruptcy = yes }
+		at_war = no
+	}
+
+	potential = {
+		scope:actor = {
+			exists = union
+		}
+	}
+
+	allow = {
+	}
+
+	select_trigger = {
+		looking_for_a = country
+		interaction_source_list = {
+			scope:actor = {
+				union = {
+					every_international_organization_member = {
+						limit = {
+							in_civil_war = yes
+							NOT = { this = scope:actor }
+						}
+						add_to_list = source
+					}
+				}
+			}
+		}
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			in_civil_war = yes
+			in_union_with = scope:actor			
+		}
+        enabled = {
+			not = { is_at_war_with = scope:actor }
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = country
+		interaction_source_list = {
+			scope:recipient = {
+				civil_war = {
+					attacker_leader = {
+						add_to_list = source
+					}
+					defender_leader = {
+						add_to_list = source
+					}
+				}
+			}
+		}
+		target_flag = side
+		name = "intervene_in_union_civil_war_choose_side"
+		column = {
+			data = name
+		}
+		visible = {
+			not = { is_at_war_with = scope:actor }
+			scope:recipient = {
+				civil_war = {
+					OR = {
+						AND = {
+							is_a_defender = root
+							can_join_as_defender = scope:actor
+						}
+						AND = {
+							is_an_attacker = root
+							can_join_as_attacker = scope:actor
+						}
+					}
+				}
+			}			
+		}
+        enabled = {
+		}
+	}
+
+	effect = {
+		scope:actor = {		
+			reverse_add_opinion = {
+				target = scope:side
+				modifier = opinion_helped_in_civil_war
+			}	
+		}		
+		scope:recipient = {
+			civil_war = {
+				if = {
+					limit = {
+						attacker_leader = scope:side
+					}
+					scope:actor = {
+						join_war_as_attacker = {
+							war = prev
+							reason = intervene
+						}
+					}
+				}
+				else = {
+					scope:actor = {
+						join_war_as_defender = {
+							war = prev
+							reason = intervene
+						}
+					}
+				}
+			}
+		}
+	}
+
+	ai_will_do = {
+		add = {
+			desc = "game_concept_opinion"
+			scope:actor = {
+				value = "opinion(scope:side)"
+				divide = 5
+			}
+		}
+		add = {
+			desc = "game_concept_trust"
+			scope:actor = {
+				value = "trust(scope:side)"
+				divide = 5
+			}
+		}
+		add = {
+			desc = "game_concept_war_exhaustion"
+			scope:actor = {
+				value = war_exhaustion
+				divide = -2
+			}
+		}
+		add = {
+			desc = "LENGTH_OF_WAR_TOOLTIP"
+			scope:recipient = {
+				civil_war = {
+					value = war_length_in_years
+					add = -4
+					multiply = 10
+				}
+			}
+		}
+		add = {
+			desc = "SAME_UNION"
+			value = 250
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/invite_artist.txt
+REPLACE_OR_CREATE:invite_artist = {
+	type = diplomacy
+
+	category = CATEGORY_FRIENDLY_ACTIONS
+	
+	ai_tick = daily
+	ai_tick_frequency = 360
+
+	potential = {
+	}
+
+	allow = {
+		scope:actor = {
+			num_artists < {
+				value = modifier:num_possible_artists
+				multiply = 2
+			}
+		}
+	}
+	
+	price = price:invite_artist
+	price_modifier = {
+		if = {
+			limit = {
+				exists = scope:target
+			}
+			value = scope:target.yearly_salary
+		}
+		else = {
+			value = 1
+		}
+	}
+	
+	select_trigger = {
+		looking_for_a = country
+		target_flag = recipient
+		ai_interaction_source_list = {
+			scope:actor = {
+				every_friendly_or_high_opinion_country ?= {
+					limit = {
+						num_artists > 0
+					}
+					add_to_list = source
+				}
+			}
+		}
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+		}
+        enabled = {
+			prestige < scope:actor.prestige
+			country_rank_level <= scope:actor.country_rank_level
+			country_tax_base < scope:actor.country_tax_base
+		}
+	}
+ 
+	select_trigger = {
+		looking_for_a = character
+		source = recipient
+		target_flag = target
+		name = "invite_artist_select_artist"
+		none_available_msg_key = "invite_artist_no_characters"
+		column = {
+			data = character_artist
+		}
+		visible = {
+			is_artist = yes
+			is_ruler = no
+			is_heir = no
+			is_consort = no
+			art_progress < 0.02
+			modifier:blocked_from_character_interactions = no
+		}
+	}
+
+	effect = {
+	
+		if = {
+			limit = {
+				scope:recipient ?= {
+					culture ?= {
+						scope:actor ?= {
+							culture ?= { this != scope:recipient.culture }
+						}
+					}
+				}
+				
+			}
+			scope:recipient = {
+				culture = {
+					add_cultural_influence = cultural_influence_mild_bonus
+				}
+			}
+		}
+		
+		if = {
+			limit = {
+				exists = scope:target
+			}
+			scope:target = {
+				move_country = scope:actor
+			}
+		}
+		if = {
+			limit = {
+				scope:actor = {
+					is_human = yes
+				}
+				ironman = yes
+			}
+			scope:actor = {
+				set_variable = {
+					name = unlock_achievement_patron_of_the_arts
+					months = 1
+				}
+			}
+		}
+	}
+	
+	ai_will_do = {
+		#inertia
+		add = -25
+
+		#how useful is it for this artist to be added?
+		add = scope:target.artist_skill
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/invite_royal_family.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:invite_royal_family = {
+	type = union
+	category = CATEGORY_UNION_ACTIONS
+	potential = {
+		scope:actor = {
+            is_member_of_international_organization_of_type = { type = union }
+            union ?= {
+                #international_organization_has_policy = policy:union_establish_seniority_policy #P:A Removed vanilla reference
+            	always = no #P:A Removed vanilla reference
+            }
+		}
+	}
+	allow = {
+		scope:actor = {
+            has_ruler = yes
+            union = {
+                country_has_special_status = {
+                    type = special_status:senior_partner
+                    country = scope:actor
+                }
+            }
+		}
+	}
+	
+	select_trigger = {
+		looking_for_a = country
+		target_flag = recipient
+		name = "choose_country"
+		column = { data = name }
+		visible = {
+            in_union_with = scope:actor
+		}
+        enabled = {}
+	}
+	select_trigger = {
+		looking_for_a = character
+		source = recipient
+		target_flag = target
+		name = "invite_royal_family_SELECT_TITLE"
+		none_available_msg_key = "invite_royal_family_no_characters"
+		column = { data = character_info }
+		visible = {
+			is_alive = yes
+			is_ruler = no
+			is_heir = no
+			is_consort = no
+			dynasty ?= scope:actor.ruler.dynasty
+            is_close_relative = scope:actor.ruler
+			modifier:blocked_from_character_interactions = no
+		}
+	}
+	
+	effect = {
+		if = {
+			limit = { exists = scope:target }
+            scope:target = { move_country = scope:actor }
+		}
+	}
+	
+	block_when_at_war = yes
+	diplo_chance = {
+		base = -10
+		rank = -2
+		opinion = 0.2
+		relative_strength = 200
+		border_distance = -0.1
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/invite_settlers.txt
+REPLACE_OR_CREATE:invite_settlers = {
+	type = diplomacy
+	category = CATEGORY_FRIENDLY_ACTIONS
+
+	ai_tick = never
+
+	potential = {
+		scope:actor = {
+			country_type = location
+		}
+	}
+
+	allow = {
+	}
+	
+	cooldown = {
+		type = invite_settlers
+		years = 2
+	}
+
+	diplomatic_cost = invite_settlers_cost
+
+	select_trigger = {
+		looking_for_a = country
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			scope:actor = {
+				culture = {
+					save_temporary_scope_as = actor_culture
+				}
+			}
+			culture = {
+				any_culture_group = {
+					scope:actor_culture = {
+						has_culture_group = prev
+					}
+				}
+			}
+		}
+        enabled = {
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = province
+		source = actor
+		target_flag = target
+		name = "invite_settlers_select_destination"
+		column = {
+			data = name
+		}
+		column = {
+			data = population
+		}
+		visible = {
+		}
+	}
+
+	effect = {
+		if = {
+			limit = {
+				exists = scope:target
+			}
+			add_migration = {
+				owner = scope:recipient
+				to_owner = scope:actor
+				from = scope:recipient.capital.province_definition
+				to = scope:target.province_definition
+				type = pop_type:peasants
+				amount = 0.010
+				months = 24
+			}
+		}
+	}
+	
+	ai_will_do = {
+		#inertia
+		add = -10
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/japanese_clans_covert_actions.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:scout_enemy_holdings =  { 
+	type = diplomacy
+	category = CATEGORY_COVERT_ACTIONS
+
+	diplomatic_cost = scout_enemy_holdings_cost
+	
+	block_when_at_war = no
+
+	cooldown = { 
+		type = scout_enemy_holdings
+		months = 12
+	}
+
+
+	potential = {
+		scope:actor = {
+			culture ?= { has_culture_group = culture_group:japanese_group }
+			trigger_if = {
+				limit = {
+					#situation:sengoku = { days_since_situation_start < 0 } #P:A Removed vanilla reference
+					always = no #P:A Removed vanilla reference
+				}
+				#this != c:JAP #P:A Removed vanilla reference
+			}
+		}
+	}
+
+	allow = {
+	}
+
+	select_trigger = {
+		looking_for_a = country
+		target_flag = recipient
+		name = "scout_enemy_holdings_SELECT_TITLE"
+		none_available_msg_key = "no_valid_countries"
+		column = {
+			data = name
+		}
+		column = {
+			data = population
+		}
+		visible = {
+			culture ?= { has_culture_group = culture_group:japanese_group }
+			trigger_if = {
+				limit = {
+					#situation:sengoku = { days_since_situation_start < 0 } #P:A Removed vanilla reference
+					always = no #P:A Removed vanilla reference
+				}
+				#this != c:JAP #P:A Removed vanilla reference
+			}
+		}
+	}
+
+	ai_will_do = {
+		if = {
+			limit = {
+				scope:actor = {
+					not = { is_at_war_with = scope:recipient }
+				}
+			}
+			add = -1000
+		}
+		else = {
+			add = 1
+		}
+	}
+
+	effect = {
+		scope:actor = { lift_fog_of_war = scope:recipient }
+	}
+}	
+
+REPLACE_OR_CREATE:sabotage_clans_buildings = {
+	type = diplomacy
+	category = CATEGORY_COVERT_ACTIONS
+
+	diplomatic_cost = sabotage_clans_buildings_cost
+
+	block_when_at_war = no
+
+	potential = {
+		scope:actor = {
+			culture ?= { has_culture_group = culture_group:japanese_group }
+			#NOT = { is_leader_of_international_organization = international_organization:japanese_shogunate } #P:A Removed vanilla reference
+		}
+	}
+
+	allow = {
+	}
+
+	select_trigger = {
+		looking_for_a = country
+		target_flag = recipient
+		name = "sabotage_clans_buildings_SELECT_TITLE"
+		none_available_msg_key = "no_valid_countries"
+		column = {
+			data = name
+		}
+		column = {
+			data = population
+		}
+		visible = {
+			culture ?= { has_culture_group = culture_group:japanese_group }
+			country_type = building
+		}
+		enabled = {
+			NOT = { has_country_modifier = buildings_sabotaged }
+		}
+	}
+
+	effect = {
+		scope:recipient = {
+			add_country_modifier = { modifier = buildings_sabotaged years = 2 }
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/lend_unit_to_ally.txt
+REPLACE_OR_CREATE:lend_unit_to_ally = {
+	type = diplomacy
+	category = CATEGORY_MILITARY_ACTIONS
+
+	ai_prerequisite = {
+		army_size > 0
+	}
+
+	potential = {
+		scope:actor = {
+			at_war = yes
+		}
+	}
+
+	allow = {
+	}
+
+	# Step 1: Pick the war ally to receive the unit
+	select_trigger = {
+		looking_for_a = country
+		target_flag = recipient
+		interaction_source_list = {
+			scope:actor = {
+				every_current_war = {
+					if = {
+						limit = { is_an_attacker = scope:actor }
+						attacker_leader = {
+							if = {
+								limit = { NOT = { this = scope:actor } }
+								add_to_list = source
+							}
+						}
+					}
+					if = {
+						limit = { is_a_defender = scope:actor }
+						defender_leader = {
+							if = {
+								limit = { NOT = { this = scope:actor } }
+								add_to_list = source
+							}
+						}
+					}
+				}
+			}
+		}
+		cache_interaction_source_list = yes
+		name = "choose_country"
+		column = { data = name }
+		visible = {
+			always = yes
+		}
+		enabled = {
+			NOT = { this = scope:actor }
+		}
+	}
+
+	# Step 2: Pick which army to lend (skipped when pre-set from unit panel)
+	select_trigger = {
+		looking_for_a = unit
+		source = actor
+		target_flag = lend_unit_target
+		name = "lend_unit_to_ally_choose_unit"
+		none_available_msg_key = "lend_unit_to_ally_no_units"
+		column = { data = name }
+		visible = {
+			is_army = yes
+			# Exclude units that already contain lent subunits (condottieri),
+			# and units made of mercenary subunits — lending those would destroy the
+			# original mercenary contract and the troops would come back as regulars.
+			# CAESAR-67774.
+			NOT = { any_sub_unit = { is_condottieri = yes } }
+			NOT = { any_sub_unit = { is_mercenary = yes } }
+			# Exclude levy-containing units — levy subunits are tied to the pops they were
+			# raised from and cannot transfer ownership; the lend silently no-ops on them.
+			# CAESAR-67972.
+			NOT = { any_sub_unit = { is_levy = yes } }
+		}
+	}
+
+	diplo_chance = {
+		base = 50
+		opinion = 0.3
+	}
+
+	accept = {
+		# Bonus when recipient is losing
+		add = {
+			desc = "DIPLOREASON_LOSING_WAR"
+			if = {
+				limit = {
+					scope:recipient = { lowest_war_score < -10 }
+				}
+				add = 25
+			}
+		}
+		# Penalty when recipient has enough troops
+		subtract = {
+			desc = "DIPLOREASON_SUFFICIENT_ARMY"
+			if = {
+				limit = {
+					scope:recipient = { lowest_war_score >= 10 }
+				}
+				add = 20
+			}
+		}
+		# Opinion contribution
+		add = {
+			desc = "DIPLOREASON_OPINION"
+			value = "scope:recipient.opinion(scope:actor)"
+			multiply = 0.3
+		}
+	}
+
+	effect = {
+		if = {
+			limit = {
+				exists = scope:lend_unit_target
+				exists = scope:recipient
+			}
+			scope:lend_unit_target = {
+				lend_unit_to_country = scope:recipient
+			}
+			scope:actor = {
+				add_opinion = {
+					target = scope:recipient
+					modifier = opinion_lent_unit
+				}
+			}
+		}
+	}
+
+	ai_will_do = {
+		value = 0
+
+		# Case 1: Minor coalition member lends to struggling war leader
+		if = {
+			limit = {
+				scope:actor = {
+					any_current_war = {
+						NOT = {
+							OR = {
+								attacker_leader = scope:actor
+								defender_leader = scope:actor
+							}
+						}
+						OR = {
+							AND = {
+								attacker_leader = scope:recipient
+								is_an_attacker = scope:actor
+							}
+							AND = {
+								defender_leader = scope:recipient
+								is_a_defender = scope:actor
+							}
+						}
+					}
+					relative_military_strength = {
+						target = scope:recipient
+						value < 0.5
+					}
+					scope:recipient = { lowest_war_score < 0 }
+					calc_true_if = {
+						any_unit = { is_army = yes }
+						amount >= 2
+					}
+				}
+			}
+			add = 60
+		}
+
+		# Case 2: Loyal small subject offers unit to overlord
+		if = {
+			limit = {
+				scope:actor = {
+					is_subject_of = scope:recipient
+					subject_loyalty >= MIN_SUBJECT_LOYALTY_FOR_ACTION
+					liberty_desire < 25
+					relative_military_strength = {
+						target = scope:recipient
+						value < 0.3
+					}
+					scope:recipient = { lowest_war_score < 0 }
+					calc_true_if = {
+						any_unit = { is_army = yes }
+						amount >= 2
+					}
+				}
+			}
+			add = 80
+		}
+
+		# Never lend if the actor is themselves under serious threat
+		if = {
+			limit = {
+				scope:actor = { lowest_war_score < -15 }
+			}
+			add = -1000
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/merge_colonies.txt
+REPLACE_OR_CREATE:merge_colonies = {
+	type = subject
+	category = CATEGORY_SUBJECT_ACTIONS
+
+	block_when_at_war = yes
+
+	price = price:merge_colonies_price
+
+	potential = {
+		scope:actor = {
+			is_colonial_overlord = yes
+			any_subject = {
+				count >= 2
+				is_colonial_subject = yes
+			}
+		}
+	}
+
+	allow = {
+		scope:actor = {
+			at_war = no
+		}
+	}
+
+	# Stage 1 — select the colony that will be absorbed (gets the accept/decline popup)
+	select_trigger = {
+		looking_for_a = country
+		interaction_source_list = {
+			scope:actor = {
+				every_subject = {
+					limit = {
+						is_colonial_subject = yes
+						NOR = {
+							country_type = building
+							country_type = pop
+						}
+					}
+					add_to_list = source
+				}
+			}
+		}
+		target_flag = recipient
+		name = "merge_colonies_select_absorbed"
+		none_available_msg_key = "merge_colonies_no_colonies"
+		cache_interaction_source_list = yes
+		column = {
+			data = name
+		}
+		column = {
+			data = population
+		}
+		visible = { is_colonial_subject = yes }
+		enabled = { at_war = no }
+	}
+
+	# Stage 2 — select the colony that will absorb the other
+	select_trigger = {
+		looking_for_a = country
+		interaction_source_list = {
+			scope:actor = {
+				every_subject = {
+					limit = {
+						is_colonial_subject = yes
+						NOR = {
+							country_type = building
+							country_type = pop
+						}
+					}
+					add_to_list = source
+				}
+			}
+		}
+		target_flag = colony_absorber
+		name = "merge_colonies_select_absorber"
+		none_available_msg_key = "merge_colonies_no_colonies"
+		column = {
+			data = name
+		}
+		column = {
+			data = population
+		}
+		visible = {
+			is_neighbor_of = scope:recipient
+			NOT = { this = scope:recipient }
+		}
+		enabled = { at_war = no }
+	}
+
+	effect = {
+		if = {
+			limit = {
+				exists = scope:colony_absorber
+				exists = scope:recipient
+			}
+			scope:colony_absorber = {
+				annex_country = {
+					country = scope:recipient
+					reason = Diplomatic
+				}
+			}
+		}
+		else = {
+			custom_tooltip = merge_colonies_select_both_tt
+		}
+	}
+
+	reject_effect = {
+		scope:recipient = {
+			add_liberty_desire = 10
+		}
+	}
+
+	diplo_chance = {
+		recipient_at_war = -100
+		at_war = -100
+	}
+
+	accept = {
+		add = {
+			desc = "DIPLOREASON_BASE"
+			value = -30
+		}
+		if = {
+			limit = {
+				exists = scope:colony_absorber
+				culture = scope:colony_absorber.culture
+			}
+			add = {
+				desc = "DIPLOREASON_SAME_CULTURE"
+				value = 20
+			}
+		}
+		if = {
+			limit = {
+				exists = scope:colony_absorber
+				culture != scope:colony_absorber.culture
+			}
+			add = {
+				desc = "DIPLOREASON_DIFF_CULTURE"
+				value = -20
+			}
+		}
+		if = {
+			limit = {
+				exists = scope:colony_absorber
+				religion = scope:colony_absorber.religion
+			}
+			add = {
+				desc = "DIPLOREASON_SAME_RELIGION"
+				value = 20
+			}
+		}
+		if = {
+			limit = {
+				exists = scope:colony_absorber
+				religion != scope:colony_absorber.religion
+			}
+			add = {
+				desc = "DIPLOREASON_DIFF_RELIGION"
+				value = -20
+			}
+		}
+		if = {
+			limit = { exists = scope:recipient }
+			add = {
+				desc = "game_concept_opinion"
+				value = "scope:recipient.opinion(scope:actor)"
+				multiply = 0.1
+			}
+		}
+		add = {
+			desc = "DIPLOREASON_TRUST"
+			value = "scope:recipient.trust(scope:actor)"
+			divide = 5
+		}
+		if = {
+			limit = { scope:recipient = { is_during_bankruptcy = yes } }
+			add = {
+				desc = "IS_BANKRUPT_TOOLTIP"
+				value = 1000
+			}
+		}
+		if = {
+			limit = { scope:recipient = { has_any_active_disaster = yes } }
+			add = {
+				desc = "DIPLOREASON_RECIPIENT_IS_IN_A_DISASTER"
+				value = 100
+			}
+		}
+		add = {
+			desc = "DIPLOREASON_RECIPIENT_WAR_EXHAUSTION"
+			value = "scope:recipient.war_exhaustion"
+			multiply = 20
+		}
+		if = {
+			limit = {
+				scope:recipient = { stability < 0 }
+			}
+			add = {
+				desc = "DIPLOREASON_RECIPIENT_STABILITY"
+				value = "scope:recipient.stability"
+				multiply = -2
+			}
+		}
+		if = {
+			limit = {
+				scope:recipient = { government_power < 50 }
+			}
+			add = {
+				desc = "DIPLOREASON_RECIPIENT_GOVERNMENT_POWER"
+				value = 20
+			}
+		}
+	}
+
+	ai_tick = never
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/move_subject_capital.txt
+REPLACE_OR_CREATE:move_subject_capital = {
+	type = subject
+	category = CATEGORY_SUBJECT_ACTIONS
+
+	ai_tick = never
+	
+	potential = {
+		scope:actor = {
+			num_subjects > 0
+		}
+	}
+
+	allow = {
+		scope:actor = {
+			at_war = no
+		}
+	}
+
+	price = price:capital_movement
+	payer = scope:recipient
+
+	select_trigger = {
+		looking_for_a = country
+		interaction_source_list = {
+			scope:actor = {
+				every_subject = {
+					add_to_list = source
+				}
+			}
+		}
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			NOR = {
+				country_type = building
+				country_type = pop
+			}
+			num_locations > 1
+		}
+		enabled = {
+			at_war = no
+			subject_loyalty >= MIN_SUBJECT_LOYALTY_FOR_ACTION
+			liberty_desire < MAX_SUBJECT_LIBERTY_DESIRE_FOR_ACTION
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = location
+		source = recipient
+		target_flag = target
+		source_flags = only_actual_locations
+		name = "move_subject_capital_select_location"
+		none_available_msg_key = "move_subject_capital_no_locations"
+		column = {
+			data = name
+		}
+		column = {
+			data = population
+		}
+		visible = {
+			is_capital = no
+		}
+	}
+
+	effect = {
+		if = {
+			limit = {
+				exists = scope:target
+			}
+			scope:recipient = {
+				set_capital = scope:target
+				add_liberty_desire = {
+					value = liberty_desire_mild_plus
+				}
+			}
+		}
+		else = {
+			custom_tooltip = move_subject_capital_select_location_tt
+		}
+	}
+
+	accept = {
+		#AI subjects should always accept
+		add = {
+			desc = "DIPLOREASON_OUR_SUBJECT"
+			value = 1000
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/negotiate_succession_law.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:negotiate_succession_law = {
+	category = CATEGORY_UNION_ACTIONS
+	type = union
+	ai_tick = monthly
+	ai_tick_frequency = 24
+
+	automation_tick = never
+	automation_tick_frequency = 12
+	potential = {
+		scope:actor = {
+			exists = succession_law
+			exists = union
+			government_type = government_type:monarchy
+            union ?= {
+				has_variable = union_senior_partner
+				#international_organization_has_policy = policy:union_establish_seniority_policy #P:A Removed vanilla reference
+				country_is_senior_partner = { country = scope:actor }
+            	always = no #P:A Removed vanilla reference
+            }
+		}
+	}
+	allow = {
+		scope:actor = {
+			succession_law = {
+				NOT = { is_locked_for = scope:actor }
+			}
+            union = {
+                modifier:enabled_negotiate_succession_law = yes
+            }
+		}
+	}
+	
+	select_trigger = {
+		looking_for_a = country
+		target_flag = recipient
+		name = "choose_country"
+		column = { data = name }
+		visible = {
+            in_union_with = scope:actor
+		}
+        enabled = {
+			trigger_if = {
+				limit = {
+					has_heir = yes
+					scope:actor = { has_heir = yes }
+				}
+				heir != scope:actor.heir
+			}
+			trigger_else = {
+				has_heir = no
+			}
+			OR = {
+				custom_tooltip = {
+					text = negotiate_succession_law_at
+					AND = {
+						can_adopt_compatible_religion_law = { country = scope:actor }
+						NOT = { has_compatible_heir_religion_law_with = { country = scope:actor } }
+					}
+				}
+				custom_tooltip = {
+					text = negotiate_succession_law_ct
+					scope:actor.succession_law = { NOT = { has_tag = cannot_be_transferred } }
+					succession_law = {
+						this != scope:actor.succession_law
+						NOT = { is_locked_for = root }
+					}
+				}
+			}
+		}
+	}
+	
+	effect = {
+		if = {
+			limit = { exists = scope:recipient }
+			scope:actor = {
+				if = {
+					limit = {
+						succession_law = { NOT = { has_tag = cannot_be_transferred } }
+						scope:recipient = {
+							succession_law = {
+								this != scope:actor.succession_law
+								NOT = { is_locked_for = prev }
+							}
+						}
+					}
+					succession_law = {
+						save_scope_as = target_heir_selection
+					}
+				}
+			}
+			scope:recipient = {
+				if = {
+					limit = { exists = scope:target_heir_selection }
+					change_heir_selection = scope:target_heir_selection
+				}
+				else = {
+					custom_tooltip = negotiate_succession_law_dt
+				}
+				if = {
+					limit = {
+						AND = {
+							can_adopt_compatible_religion_law = { country = scope:actor }
+							NOT = { has_compatible_heir_religion_law_with = { country = scope:actor } }
+						}
+					}
+					adopt_compatible_heir_religion_law = { country = scope:actor }
+				}
+				add_opinion = {
+					target = scope:actor
+					modifier = opinion_enforced_succession_law_changes
+				}
+			}
+		}
+		else = {
+			custom_tooltip = negotiate_succession_law_tt
+			custom_tooltip = negotiate_succession_law_bt
+		}
+	}
+	reject_effect = {
+		scope:actor = {
+			add_prestige = prestige_mild_penalty
+		}
+	}
+	
+	block_when_at_war = yes
+
+	ai_will_do = {
+		add = {
+			desc = "TARGET_ACCEPTANCE"
+			value = "scope:actor.country_interaction_acceptance(country_interaction:negotiate_succession_law|scope:recipient)"
+		}
+	}
+
+	accept = {
+		subtract = {
+			desc = "DIPLOREASON_BASE"
+			value = 50
+		}
+		add = {
+			desc = "THEIR_OPINION_TOOLTIP"
+			value = "scope:recipient.opinion(scope:actor)"
+			if = {
+				limit = {
+					scope:recipient = {
+						"opinion(scope:actor)" > 0
+					}
+				}
+				divide = 10
+			}
+			else = {
+				divide = 5
+			}
+		}
+		if = {
+			limit = { scope:recipient = { government_type = government_type:theocracy } }
+			subtract = {
+				desc = "is_theocracy"
+				value = 100
+			}
+		}
+		if = {
+			limit = { scope:recipient = { government_type = government_type:republic } }
+			subtract = {
+				desc = "is_republic"
+				value = 50
+			}
+		}
+		add = {
+			desc = "[diplomatic_reputation|e]"
+			value = scope:actor.modifier:diplomatic_reputation
+			multiply = 3
+		}
+		add = {
+			desc = "DIPLOREASON_TRUST"
+			value = "scope:recipient.trust(scope:actor)"
+			divide = 5
+		}
+		if = {
+			limit = { exists = scope:actor.union }
+			add = {
+				desc = "DIPLOREASON_YEARS_IN_UNION"
+				value = "scope:recipient.years_in_international_organization(scope:actor.union)"
+				divide = 4
+			}
+		}
+	}
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/country_interactions/offer_war_leadership.txt
+#P:A TODO Review imported vanilla file (1.4.7)
+REPLACE_OR_CREATE:offer_war_leadership = {
+	type = diplomacy
+	category = CATEGORY_INFLUENCE_ACTIONS
+
+	diplomatic_cost = offer_war_leadership_cost
+	diplomatic_cost_modifier = {
+		if = {
+			limit = {
+				scope:recipient = {
+					is_subject_of = scope:actor
+				}
+			}
+			value = 0
+		}
+		else = {
+			value = 1
+		}
+	}
+
+	cooldown = {
+		type = offer_war_leadership
+		months = 6
+		target = recipient
+	}
+
+	potential = {
+		scope:actor = {
+			at_war = yes
+			any_current_war = {
+				or = {
+					attacker_leader = scope:actor
+					defender_leader = scope:actor
+				}
+				not = { is_civil_war_for = scope:actor }
+			}
+		}
+	}
+
+	allow = {
+	}
+
+	select_trigger = {
+		looking_for_a = war
+		target_flag = war
+		interaction_source_list = {
+			scope:actor = {
+				every_current_war = {
+					limit = {
+						or = {
+							attacker_leader = scope:actor
+							defender_leader = scope:actor
+						}
+						not = { is_civil_war_for = scope:actor }
+					}
+					add_to_list = source
+				}
+			}
+		}
+		cache_interaction_source_list = yes
+		name = "choose_war_to_transfer_leadership"
+		column = { data = name }
+		visible = { }
+		enabled = {
+			trigger_if = {
+				limit = { exists = scope:recipient }
+				trigger_if = {
+					limit = { scope:war = { attacker_leader = scope:actor } }
+					scope:recipient = { not = { has_truce_with = scope:war.defender_leader } }
+				}
+				trigger_else_if = {
+					limit = { scope:war = { defender_leader = scope:actor } }
+					scope:recipient = { not = { has_truce_with = scope:war.attacker_leader } }
+				}
+				trigger_else = {
+					always = yes
+				}
+			}
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = country
+		target_flag = recipient
+		interaction_source_list = {
+			scope:actor = {
+				every_country_that_can_be_called_offensively = {
+					add_to_list = source
+				}
+				every_country_that_can_be_called_defensively = {
+					add_to_list = source
+				}
+			}
+		}
+		name = "choose_country"
+		show_why_not_enabled = yes
+		none_available_msg_key = "no_valid_war_leader_candidates"
+		column = { data = name }
+		visible = { }
+		enabled = {
+			scope:actor = {
+				great_power_score < {
+					value = root.great_power_score
+				}
+			}
+			# scope:war is only bound once a war has been chosen in the first
+			# stage; the diplomacy actions list pre-checks this recipient stage
+			# with scope:war unset, so all war-dependent checks must be guarded
+			# behind exists = scope:war to avoid silently greying out the action.
+			trigger_if = {
+				limit = { exists = scope:war }
+				scope:war = {
+					not = { is_in_war = root }
+				}
+				trigger_if = {
+					limit = { scope:war = { attacker_leader = scope:actor } }
+					root = { can_join_offensive_war_with = scope:actor }
+					not = {
+						scope:war = { defender_leader = { is_subject_or_below_of = root } }
+					}
+					# Recipient would join the attacker side; block if they hold a
+					# truce with the defending leader so accepting cannot bypass the
+					# trucebreak penalty gained by a prior separate peace (CAESAR-69033).
+					root = { not = { has_truce_with = scope:war.defender_leader } }
+				}
+				trigger_else_if = {
+					limit = { scope:war = { defender_leader = scope:actor } }
+					root = { can_join_defensive_war_with = scope:actor }
+					not = {
+						scope:war = { attacker_leader = { is_subject_or_below_of = root } }
+					}
+					# Recipient would join the defender side; block if they hold a
+					# truce with the attacking leader (see CAESAR-69033).
+					root = { not = { has_truce_with = scope:war.attacker_leader } }
+				}
+				trigger_else = {
+					# Actor leads neither side of the chosen war, so no
+					# join-side restriction applies.
+					always = yes
+				}
+			}
+		}
+	}
+
+	ai_will_do = {
+		add = -1
+	}
+
+	diplo_chance = {
+		base = 60
+		levy_availability = -100
+		low_manpower = -20
+		negative_stability = -0.2
+		war_exhaustion = -2
+		in_debt = -5
+		recipient_civil_war = -100
+		recipient_at_war = -100
+		opinion = 0.3
+		lacks_border = -10
+		border_distance = -0.1
+	}
+
+	accept = {
+		add = {
+			desc = "DIPLOREASON_GAINING_WAR_LEADERSHIP"
+			value = 20
+		}
+		if = {
+			limit = { exists = scope:war }
+			if = {
+				limit = { scope:war = { attacker_leader = scope:actor } }
+				if = {
+					limit = { exists = scope:war.defender_leader }
+					subtract = {
+						desc = "DIPLOREASON_TARGET_OPINION"
+						value = "opinion(scope:war.defender_leader)"
+						multiply = 0.5
+					}
+					subtract = {
+						desc = "DIPLOREASON_BORDER_DISTANCE"
+						value = "border_distance_to(scope:war.defender_leader)"
+						multiply = 0.1
+					}
+				}
+			}
+			else = {
+				if = {
+					limit = { exists = scope:war.attacker_leader }
+					subtract = {
+						desc = "DIPLOREASON_TARGET_OPINION"
+						value = "opinion(scope:war.attacker_leader)"
+						multiply = 0.5
+					}
+					subtract = {
+						desc = "DIPLOREASON_BORDER_DISTANCE"
+						value = "border_distance_to(scope:war.attacker_leader)"
+						multiply = 0.1
+					}
+				}
+			}
+		}
+	}
+
+	effect = {
+		if = {
+			limit = {
+				exists = scope:war
+				exists = scope:recipient
+			}
+			scope:war = {
+				if = {
+					limit = { attacker_leader = scope:actor }
+					scope:recipient = {
+						join_war_as_attacker = {
+							war = prev
+							call_in_subjects = yes
+						}
+					}
+				}
+				else_if = {
+					limit = { defender_leader = scope:actor }
+					scope:recipient = {
+						join_war_as_defender = {
+							war = prev
+							call_in_subjects = yes
+						}
+					}
+				}
+			}
+			scope:recipient = {
+				set_war_leader = { war = scope:war }
+			}
+		}
+	}
+
+	reject_effect = {
+	}
+}
+
+#P:A Vanilla 1.4.7 via REPLACE_OR_CREATE: in_game/common/country_interactions/hre.txt
+#P:A TODO Probably wanna delete where they are getting referenced
+# Vanilla entries restored as disabled stubs. eu5.exe holds pointers to these keys and logs
+# pdx_db_ptr.h:46 "Failed to cache an item" without them; a missing one crashed the Geopolitics
+# panel on 2026-10-18. Everything here is unavailable, so none of it can appear in play.
+#P:A Restored vanilla entry from hre.txt
+REPLACE_OR_CREATE:bestow_free_city_status = {
+	type = diplomacy
+	show_message = no
+	ai_tick = never
+	automation_tick = never
+	potential = {
+		always = no
+	}
+	allow = {
+		always = no
+	}
+	select_trigger = {
+		looking_for_a = country
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			always = no
+		}
+	}
+	effect = {
+	}
+}
+
+#P:A Restored vanilla entry from hre.txt
+REPLACE_OR_CREATE:demand_unlawful_territory = {
+	type = diplomacy
+	show_message = no
+	ai_tick = never
+	automation_tick = never
+	potential = {
+		always = no
+	}
+	allow = {
+		always = no
+	}
+	select_trigger = {
+		looking_for_a = country
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			always = no
+		}
+	}
+	effect = {
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/pay_off_debt.txt
+REPLACE_OR_CREATE:pay_off_debt = { 
+	type = subject
+	category = CATEGORY_SUBJECT_ACTIONS
+
+	potential = {
+	}
+
+	allow = {
+	}
+
+	select_trigger = {
+		looking_for_a = country
+		interaction_source_list = {
+			scope:actor = {
+				every_subject = {
+					add_to_list = source
+				}
+			}
+		}
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+		}
+        enabled = {
+			num_loans > 0
+			total_debt < scope:actor.gold
+		}
+	}
+
+	effect = {
+
+		scope:recipient = {
+
+			add_liberty_desire = {
+				value = num_loans
+				multiply = -1
+			}
+		}
+	
+		scope:recipient = {
+			pay_off_loans = { 
+				fraction = 1.0
+				payer = scope:actor
+			}
+		}
+	}
+	
+}	
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/place_relative_on_throne.txt
+REPLACE_OR_CREATE:place_relative_on_throne = {
+	type = union
+	category = CATEGORY_UNION_ACTIONS
+
+	potential = {
+		scope:actor = {
+			exists = union
+			has_ruler = yes
+			ruler ?= {
+				has_dynasty = yes
+			}
+		}
+	}
+
+	allow = {
+	}
+
+	ai_tick = never
+	ai_tick_frequency = 120
+
+	select_trigger = {
+		looking_for_a = country
+		interaction_source_list = {
+			scope:actor = {
+				every_union_partner = {
+					add_to_list = source
+				}
+			}
+		}
+		cache_targets = yes
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			has_ruler = yes
+			ruler ?= scope:actor.ruler
+		}
+        enabled = {
+			OR = {
+				opinion = {
+					target = scope:actor
+					value >= 100
+				}
+				government_power <= 50
+			}
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = character
+		source = actor
+		target_flag = target
+		name = "place_relative_on_throne_SELECT_TITLE"
+		none_available_msg_key = "place_relative_on_throne_no_characters"
+		column = { data = character_info }
+		visible = {
+			is_alive = yes
+			is_adult = yes
+			has_dynasty = yes
+			dynasty ?= scope:actor.ruler_or_heir_if_regent.dynasty
+		}
+		enabled = {
+			custom_tooltip = {
+				text = is_neither_ruler_nor_heir_tt
+				is_ruler = no
+				is_heir = no
+			}
+			custom_tooltip = {
+				text = is_eligible_heir_tt
+				is_eligible_heir = scope:recipient
+				has_religion_of_country_heir_law = { country = scope:recipient }
+			}
+		}
+	}
+	effect = {
+		if = {
+			limit = {
+				exists = scope:target
+			}
+			scope:recipient = {
+				set_new_ruler = scope:target
+			}
+		}
+	}
+
+	ai_will_do = {
+		subtract = {
+			desc = "DOES_NOT_BENEFITS_US"
+			value = -1000
+		}
+	}
+
+	diplo_chance = {
+		base = -50
+        diplomatic_reputation = 3
+		opinion = 0.2
+		trust_in_actor = 0.5
+	}
+	accept = {
+		if = {
+			limit = {
+				scope:recipient = {
+					has_ruler = yes
+				}
+				exists = scope:target
+			}
+			add = {
+				desc = "DIPLOREASON_TOTAL_ABILITY_COMPARED_TO_RULER"
+				value = scope:target.total_abilities
+				subtract = scope:recipient.ruler.total_abilities
+			}
+		}
+		add = {
+			desc = "DIPLOREASON_GOVERNMENT_POWER"
+			value = scope:recipient.government_power
+			subtract = 50
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/press_sailors.txt
+REPLACE_OR_CREATE:press_sailors = { 
+	type = subject
+	category = CATEGORY_SUBJECT_ACTIONS
+
+	potential = {
+		#max_sailors > 1
+	}
+
+	allow = {
+	}
+
+	select_trigger = {
+		looking_for_a = country
+		interaction_source_list = {
+			scope:actor = {
+				every_subject = {
+					add_to_list = source
+				}
+			}
+		}
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+		}
+        enabled = {
+			subject_loyalty >= MIN_SUBJECT_LOYALTY_FOR_ACTION
+			liberty_desire < MAX_SUBJECT_LIBERTY_DESIRE_FOR_ACTION
+			monthly_sailors > 0
+		}
+	}
+
+	effect = {
+
+		scope:recipient = {
+			add_sailors = {
+				value = scope:recipient.monthly_sailors
+				multiply = -6
+			}
+			add_liberty_desire = liberty_desire_mild_plus
+		}
+	
+		scope:actor = {
+			add_sailors = {
+				value = scope:recipient.monthly_sailors
+				multiply = 6
+			}
+		}
+	}
+	
+}	
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/propose_ruler.txt
+REPLACE_OR_CREATE:propose_ruler =  { 
+	type = diplomacy
+	category = CATEGORY_INFLUENCE_ACTIONS
+
+	potential = {
+		scope:actor = {
+			government_type = government_type:monarchy
+		}
+	}
+
+	allow = {
+		scope:actor = {
+			exists = ruler_or_heir_if_regent.dynasty
+			any_character = {
+				is_ruler = no
+				has_dynasty = yes
+				dynasty = scope:actor.ruler_or_heir_if_regent.dynasty
+				religion = scope:actor.religion
+			}
+		}
+	}
+	
+	select_trigger = {
+		looking_for_a = country
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			government_type = government_type:monarchy
+			not = { is_subject_of = scope:actor }
+		}
+        enabled = {
+			has_regent = yes
+			has_heir = no
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = character
+		source = actor
+		target_flag = target
+		name = "propose_ruler_SELECT_TITLE"
+		none_available_msg_key = "propose_ruler_no_characters"
+		column = {
+			data = character_ruler
+		}
+		visible = {
+			is_alive = yes
+			is_ruler = no
+			is_heir = no
+			has_dynasty = yes
+			dynasty = scope:actor.ruler_or_heir_if_regent.dynasty
+			is_adult = yes
+			religion = scope:actor.religion
+			modifier:blocked_from_character_interactions = no
+		}
+	}
+	
+	effect = {
+		if = {
+			limit = { exists = scope:target }
+			scope:target = { move_country = scope:recipient }
+			scope:recipient = { set_new_ruler = scope:target }
+		}
+	}
+	
+	block_when_at_war = yes
+	
+	ai_will_do = {
+		add = {
+			desc = "TARGET_ACCEPTANCE"
+			value = "scope:actor.country_interaction_acceptance(country_interaction:propose_ruler|scope:recipient)"
+		}
+	}
+	accept = {
+		subtract = {
+			desc = "VOTE_BASE_VALUE"
+			value = 400
+		}
+		add = {
+			desc = "THEIR_OPINION_TOOLTIP"
+			value = "scope:recipient.opinion(scope:actor)"
+			if = {
+				limit = {
+					scope:recipient = {
+						"opinion(scope:actor)" > 0
+					}
+				}
+				divide = 10
+			}
+			else = {
+				divide = 5
+			}
+		}
+		add = {
+			desc = "[diplomatic_reputation|e]"
+			value = scope:actor.modifier:diplomatic_reputation
+			multiply = 3
+		}
+		add = {
+			desc = "DIPLOREASON_TRUST"
+			value = "scope:recipient.trust(scope:actor)"
+			divide = 5
+		}
+		if = {
+			limit = { exists = scope:target }
+			add = {
+				desc = "DIPLOREASON_TARGET_CHARACTER_TOTAL_ABILITIES"
+				value = scope:target.total_abilities
+			}
+			if = {
+				limit = { scope:target.culture = scope:recipient.culture }
+				add = {
+					desc = "DIPLOREASON_TARGET_CHARACTER_CULTURE"
+					value = 50
+				}
+			}
+			if = {
+				limit = { scope:target.religion = scope:recipient.religion }
+				add = {
+					desc = "DIPLOREASON_TARGET_CHARACTER_RELIGION"
+					value = 50
+				}
+			}
+			if = {
+				limit = { scope:target = { is_heir_of = scope:actor } }
+				subtract = {
+					desc = "DIPLOREASON_WOULD_CREATE_UNION_WITH_US"
+					value = 200
+				}
+			}
+		}
+	}
+}	
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/renegotiate_loan.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:renegotiate_loan = { 
+	type = diplomacy
+	category = CATEGORY_ECONOMY_ACTIONS
+
+	diplomatic_cost = renegotiate_loan_cost
+
+	potential = {
+		scope:actor = {
+			#has_reform = government_reform:banking_country #P:A Removed vanilla reference
+			always = no #P:A Removed vanilla reference
+		}
+	}
+
+	allow = {
+	}
+
+	select_trigger = {
+		looking_for_a = country
+		interaction_source_list = {
+			scope:actor = {
+				every_country_lent_to = {
+					add_to_list = source
+				}
+			}
+		}
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+		}
+        enabled = {
+			opinion = {
+				target = scope:actor
+				value < 100
+			}
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = loan
+		interaction_source_list = {
+			scope:actor = {
+				every_loan_lent_to_country = {
+					limit = {
+						borrower = scope:recipient
+					}
+					add_to_list = source
+				}
+			}
+		}
+		target_flag = loan
+		name = "renegotiate_loan_choose_loan"
+		none_available_msg_key = "renegotiate_loan_no_loans"
+		column = {
+			data = loan_name_as_lender
+		}
+		visible = {
+		}
+        enabled = {
+			loan_interest < {
+				value = scope:actor.estate_loan_interest
+				multiply = 1.5
+			}
+		}
+	}
+
+	effect = {
+		if = {
+			limit = {
+				exists = scope:loan
+			}
+			scope:loan = {
+				change_loan_interest = 0.01
+			}
+			scope:recipient = {	
+				add_opinion = {
+					target = scope:actor
+					modifier = opinion_increased_loan_interest
+				}
+			}
+		}
+	}
+
+	ai_will_do = {
+		add = 1
+	}	
+}	
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/request_loan.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:request_loan = { 
+	type = diplomacy
+	category = CATEGORY_ECONOMY_ACTIONS
+
+	ai_tick = never
+	
+	potential = {
+	}
+
+	allow = {
+	}
+
+	diplo_chance = {
+		base = 5
+		rank = 0
+		opinion = 0.2
+		relative_strength = 0
+		border_distance = 0
+		trust_in_actor = 0.2
+	}
+
+	select_trigger = {
+		looking_for_a = country
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			capital = { is_discovered_by = scope:actor }
+			within_diplomatic_range = scope:actor
+			#has_reform = government_reform:banking_country #P:A Removed vanilla reference
+			always = no #P:A Removed vanilla reference
+		}
+        enabled = {
+			gold > monthly_income_total
+		}
+	}
+
+	effect = {
+	
+		scope:recipient ?= {	
+			give_loan = {
+				target = scope:actor
+				amount = {
+					value = scope:recipient.monthly_income_total
+					max = {
+						value = scope:actor.monthly_income_trade_and_tax
+						multiply = 2
+					}
+				}
+				interest = scope:actor.modifier:bank_interest
+				months = 60
+			}
+		}
+	}
+	ai_will_do = -10
+}	
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/request_work_of_art_purchase.txt
+REPLACE_OR_CREATE:request_work_of_art_purchase = {
+	category = CATEGORY_ECONOMY_ACTIONS
+	type = diplomacy
+
+	ai_tick = daily
+	ai_tick_frequency = 360
+
+	ai_prerequisite = {
+		exists = scope:actor
+		scope:actor = { gold >= { value = monthly_income_total multiply = 18 } }
+	}
+
+	price = price:request_work_of_art_purchase
+	price_modifier = {
+		if = {
+			limit = { exists = scope:target }
+			add = {
+				desc = "ART_SALE_VALUE"
+				value = scope:target.art_price
+			}
+		}
+		else = {
+			value = 1
+		}
+	}
+	payer = scope:actor
+	payee = scope:recipient
+
+	potential = {
+	}
+
+	allow = {
+	}
+
+	select_trigger = {
+		looking_for_a = country
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			NOT = { this = scope:actor }
+			has_sellable_art = yes
+		}
+		enabled = {
+			NOT = { is_enemy_of = scope:actor }
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = work_of_art
+		source = recipient
+		cache_targets = yes
+		target_flag = target
+		name = "request_woa_purchase_select_art"
+		none_available_msg_key = "request_woa_purchase_no_art"
+		column = {
+			data = name
+		}
+		visible = {
+			art_is_priceless = no
+		}
+	}
+
+	effect = {
+		custom_tooltip = {
+			text = request_work_of_art_purchase_move_art_tt
+			hidden_effect = {
+				scope:target = {
+					move_art_and_owner = { location = scope:actor.capital country = scope:actor }
+				}
+			}
+		}
+	}
+
+	ai_will_do = {
+		add = -100
+		# AI buys when wealthy and quality is high
+		if = {
+			limit = {
+				scope:actor = { gold >= { value = monthly_income_total multiply = 18 } }
+				scope:target = { art_quality >= 60 }
+			}
+			add = 50
+		}
+		if = {
+			limit = { scope:actor = { is_enemy_of = scope:recipient } }
+			multiply = 0
+		}
+	}
+
+	diplo_chance = {
+		base = -30
+	}
+
+	accept = {
+		add = {
+			desc = "OUR_OPINION_TOOLTIP"
+			value = "scope:recipient.opinion(scope:actor)"
+			divide = 3
+		}
+		if = {
+			limit = { scope:recipient = { gold < { value = monthly_income_total multiply = 6 } } }
+			add = {
+				desc = "LOW_TREASURY"
+				value = 60
+			}
+		}
+		if = {
+			limit = { scope:target ?= { art_quality >= 70 } }
+			add = {
+				desc = "HIGH_QUALITY_ART"
+				value = -50
+			}
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/sabotage_reputation.txt
+REPLACE_OR_CREATE:sabotage_reputation =  { 
+	type = diplomacy
+	category = CATEGORY_COVERT_ACTIONS
+
+	diplomatic_cost = sabotage_reputation_cost
+	
+	block_when_at_war = no
+
+	allow = {
+	}
+
+	select_trigger = {
+		looking_for_a = country
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+		}
+        enabled = {
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = country
+		target_flag = target
+		name = "sabotage_reputation_SELECT_TITLE"
+		none_available_msg_key = "sabotage_reputation_no_countries"
+		column = {
+			data = name
+		}
+		column = {
+			data = population
+		}
+		visible = {
+			country_exists = this
+			not = { this = scope:recipient }
+			scope:recipient = { has_discovered = prev.capital }
+			scope:actor = { has_discovered = prev.capital }
+			NOT = {	
+				has_opinion = { 
+					modifier = opinion_sabotage_reputation 
+					target = scope:recipient
+				}
+			}
+		}
+	}
+
+	effect = {
+		if = {
+			limit = {
+				exists = scope:target
+			}
+			scope:target = { add_opinion = { target = scope:recipient modifier = opinion_sabotage_reputation } }
+		}
+		else = {
+			custom_tooltip = sabotage_reputation_tt
+		}
+	}
+}	
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/seize_location_from_subject.txt
+REPLACE_OR_CREATE:seize_location_from_subject = { 
+	type = subject
+	category = CATEGORY_SUBJECT_ACTIONS
+	
+	ai_tick = never
+	
+	potential = {
+		scope:actor = { country_type = location }
+	}
+
+	allow = {
+	}
+	
+	select_trigger = {
+		looking_for_a = country
+		interaction_source_list = {
+			scope:actor = {
+				every_subject = {
+					add_to_list = source
+				}
+			}
+		}
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			country_type = location
+		}
+        enabled = {
+			subject_loyalty >= MIN_SUBJECT_LOYALTY_FOR_ACTION
+			liberty_desire < MAX_SUBJECT_LIBERTY_DESIRE_FOR_ACTION
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = location
+		source = recipient
+		target_flag = target
+		source_flags = only_actual_locations
+		name = "seize_location_from_subject_select_title"
+		none_available_msg_key = "seize_location_from_subject_no_locations"
+		column = {
+			data = name
+		}
+		column = {
+			data = population
+		}
+		visible = {
+			any_coast_border_location = {
+				owner ?= scope:actor
+			}
+			is_capital = no
+		}
+	}
+	
+	
+	effect = {
+	
+		if = {
+			limit = {
+				exists = scope:target
+			}
+			scope:target = {	
+				change_location_owner_forcefully = scope:actor
+			}
+
+		}
+		else = {
+			custom_tooltip = select_a_location_to_take
+		}
+		
+		scope:recipient = {
+			add_liberty_desire = {
+				value = liberty_desire_mild_plus
+				multiply = {
+					value = 1
+					add = { 
+						value = scope:target.development
+						multiply = 0.1
+					}
+					add = { 
+						value = scope:target.population
+						multiply = 0.05
+					}
+					add = { 
+						value = scope:target.total_building_levels
+						multiply = 0.1
+					}
+					
+				}
+			}
+		}
+	}
+	
+}	
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/sell_work_of_art.txt
+REPLACE_OR_CREATE:sell_work_of_art = {
+	category = CATEGORY_ECONOMY_ACTIONS
+	type = diplomacy
+
+	ai_tick = daily
+	ai_tick_frequency = 360
+
+	ai_prerequisite = {
+		exists = scope:actor
+		scope:actor = {
+			gold < { value = monthly_income_total multiply = 6 }
+		}
+	}
+
+	price = price:sell_work_of_art
+	price_modifier = {
+		if = {
+			limit = { exists = scope:target }
+			add = {
+				desc = "ART_SALE_VALUE"
+				value = scope:target.art_price
+			}
+		}
+		else = {
+			value = 1
+		}
+	}
+	payer = scope:recipient
+	payee = scope:actor
+
+	potential = {
+		scope:actor = {
+			has_sellable_art = yes
+		}
+	}
+
+	allow = {
+	}
+
+	select_trigger = {
+		looking_for_a = country
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			NOT = { this = scope:actor }
+		}
+		enabled = {
+			NOT = { is_enemy_of = scope:actor }
+			prestige >= scope:actor.prestige
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = work_of_art
+		source = actor
+		cache_targets = yes
+		target_flag = target
+		name = "sell_work_of_art_select_art"
+		none_available_msg_key = "sell_work_of_art_no_art"
+		column = {
+			data = name
+		}
+		visible = {
+			art_is_priceless = no
+		}
+	}
+
+	effect = {
+		custom_tooltip = {
+			text = sell_work_of_art_move_art_tt
+			hidden_effect = {
+				scope:target = {
+					move_art_and_owner = { location = scope:recipient.capital country = scope:recipient }
+				}
+			}
+		}
+	}
+
+	ai_will_do = {
+		add = -100
+		# sell when treasury is below 6 months of income
+		if = {
+			limit = {
+				scope:actor = {
+					gold < { value = monthly_income_total multiply = 6 }
+				}
+			}
+			add = 100
+		}
+		if = {
+			limit = { scope:actor = { is_enemy_of = scope:recipient } }
+			multiply = 0
+		}
+	}
+
+	diplo_chance = {
+		base = -30
+	}
+
+	accept = {
+		add = {
+			desc = "OUR_OPINION_TOOLTIP"
+			value = "scope:recipient.opinion(scope:actor)"
+			divide = 3
+		}
+		if = {
+			limit = { scope:recipient = { gold < { value = monthly_income_total multiply = 6 } } }
+			add = {
+				desc = "LOW_TREASURY"
+				value = -60
+			}
+		}
+		if = {
+			limit = { scope:recipient = { gold > { value = monthly_income_total multiply = 24 } } }
+			add = {
+				desc = "WEALTHY_BUYER"
+				value = 30
+			}
+		}
+		if = {
+			limit = { scope:target ?= { art_quality >= 70 } }
+			add = {
+				desc = "HIGH_QUALITY_ART"
+				value = 30
+			}
+		}
+		if = {
+			limit = { scope:target ?= { art_quality < 40 } }
+			add = {
+				desc = "LOW_QUALITY_ART"
+				value = -50
+			}
+		}
+		if = {
+			limit = { scope:recipient = { is_rival_of = scope:actor } }
+			add = {
+				desc = "game_concept_rival"
+				value = -100
+			}
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/share_maps.txt
+REPLACE_OR_CREATE:share_maps =  { 
+	type = diplomacy
+	category = CATEGORY_FRIENDLY_ACTIONS
+
+	allow = {
+		scope:actor = {
+			can_share_maps_with = scope:recipient
+		}
+	}
+
+	block_when_at_war = no	
+
+	ai_tick = daily
+	ai_tick_frequency = 120
+	
+	select_trigger = {
+		looking_for_a = country
+		target_flag = recipient
+		ai_interaction_source_list = {
+			scope:actor = {
+				every_friendly_or_high_opinion_country = { 
+					add_to_list = source
+				}
+			}
+		}
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+		}
+        enabled = {
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = area
+		target_flag = target
+		name = "share_maps_select_title"
+		none_available_msg_key = "steal_maps_no_areas"
+		column = {
+			data = name
+		}
+		visible = {
+			scope:actor = { has_discovered_area = prev }
+			NOT = { scope:recipient = { has_discovered_area = prev } }
+			
+			any_neighbor_area = {
+				scope:recipient = { 
+					has_discovered_area = prev
+				}
+			}
+		}
+	}
+
+	effect = {
+		if = {
+			limit = {
+				exists = scope:target
+			}
+			scope:recipient = {
+				discover_area = scope:target
+			}
+		}
+	}
+
+	ai_will_do = {
+		#in the same war?
+		scope:actor = {
+			every_current_war = {
+				if = {
+					limit = {
+						is_in_war = scope:recipient
+					}
+					add = {
+						value = 5
+					}
+				}
+			}
+		}
+		if = {
+			limit = {
+				exists = scope:target
+			}
+			scope:target = {
+				every_province_in_area = {
+					owner = {
+						if = {
+							limit = {
+								is_at_war_with = scope:recipient
+							}
+							add = 10
+						}
+					}
+				}
+			}
+		}
+	}
+
+	accept = {
+		#why would you not.
+		value = 1000
+	}
+}	
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/siphon_income.txt
+REPLACE_OR_CREATE:siphon_income = { 
+	type = subject
+	category = CATEGORY_SUBJECT_ACTIONS
+
+	potential = {
+	}
+
+	allow = {
+	}
+
+	select_trigger = {
+		looking_for_a = country
+		interaction_source_list = {
+			scope:actor = {
+				every_subject = {
+					add_to_list = source
+				}
+			}
+		}
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			NOT = { is_subject_type = appanage }
+			OR = {
+				country_type = location
+				country_type = army
+				country_type = building
+			}
+		}
+        enabled = {
+			subject_loyalty >= MIN_SUBJECT_LOYALTY_FOR_ACTION
+			liberty_desire < MAX_SUBJECT_LIBERTY_DESIRE_FOR_ACTION
+			
+			
+			gold >= {
+				value = monthly_income_trade_and_tax
+				multiply = 4
+			}
+		}
+	}
+
+	effect = {
+		if = {
+			limit = {
+				scope:recipient = { is_subject_type = state_bank }
+			}
+			scope:actor = {
+				add_gold = {
+					value = scope:recipient.gold
+					multiply = 0.1
+				}
+			}
+			scope:recipient = {
+				add_gold = {
+					value = scope:recipient.gold
+					multiply = -0.1
+				}
+				add_liberty_desire = liberty_desire_severe_plus
+			}
+
+		}
+		else = {
+			scope:recipient = {
+				add_gold = {
+					value = scope:recipient.monthly_income_trade_and_tax
+					multiply = -3
+				}
+				add_liberty_desire = liberty_desire_severe_plus
+			}
+			scope:actor = {
+				add_gold = {
+					value = scope:recipient.monthly_income_trade_and_tax
+					multiply = 3
+				}
+			}
+		}
+	}
+	
+}	
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/start_war_in_colony.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:start_war_in_colony =  { 
+	category = CATEGORY_SUBJECT_ACTIONS
+	type = subject
+	
+	potential = {
+		scope:actor = { 
+			country_type = location
+		}
+	}
+	
+	allow = {
+	}
+
+	ai_tick = never
+
+	select_trigger = {
+		looking_for_a = country
+		interaction_source_list = {
+			scope:actor = {
+				every_subject = {
+					add_to_list = source
+				}
+			}
+		}
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			country_type = location
+			#is_subject_type = colonial_nation #P:A Removed vanilla reference
+			always = no #P:A Removed vanilla reference
+		}
+        enabled = {
+			at_war = no
+			subject_loyalty >= MIN_SUBJECT_LOYALTY_FOR_ACTION
+			liberty_desire < MAX_SUBJECT_LIBERTY_DESIRE_FOR_ACTION
+		}
+	}
+
+	# scope:target will be the nation to go to war with
+	select_trigger = {
+		looking_for_a = country
+		target_flag = target
+		interaction_source_list = {
+			scope:recipient = {
+				every_neighbor_country = {
+					limit = {
+						is_rebel_country = no
+					}
+					add_to_list = source
+				}
+			}
+		}
+		name = "start_war_in_colony_SELECT_COUNTRY_TITLE"
+		none_available_msg_key = "start_war_in_colony_no_countries"
+		column = {
+			data = name
+		}
+		column = {
+			data = population
+		}
+		visible = {
+			scope:recipient = {
+				not = { 
+					has_truce_with = root
+				}
+			}
+			OR = {
+				#is_subject_type = colonial_nation #P:A Removed vanilla reference
+				power_projection < scope:recipient.power_projection
+			}
+		}
+	}
+	
+	effect = {
+		if = {
+			limit = {
+				exists = scope:target
+			}
+			scope:recipient = {
+				declare_war_with_cb = {
+					target = scope:target
+					type = casus_belli:cb_colony_war
+				}
+			}
+		}
+	}
+}	
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/steal_maps.txt
+REPLACE_OR_CREATE:steal_maps =  { 
+	type = diplomacy
+	category = CATEGORY_COVERT_ACTIONS
+
+	diplomatic_cost = steal_maps_cost
+
+	allow = {
+	}
+
+	block_when_at_war = no	
+	
+	select_trigger = {
+		looking_for_a = country
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+		}
+        enabled = {
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = area
+		target_flag = target
+		name = "steal_maps_select_title"
+		none_available_msg_key = "steal_maps_no_areas"
+		column = {
+			data = name
+		}
+		visible = {
+			scope:recipient = { has_discovered_area = prev }
+			NOT = { scope:actor = { has_discovered_area = prev } }
+		}
+		enabled = {
+			any_neighbor_area = {
+				scope:actor = { has_discovered_area = prev }
+			}
+		}
+	}
+	
+	effect = {
+		if = {
+			limit = { exists = scope:target }
+			scope:actor = {
+				discover_area = scope:target
+
+				drop_antagonism_bomb = {
+					target = scope:target.capital
+					modifier = antagonism_maps_stolen
+				}
+			}
+		}
+	}
+}	
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/steal_technology.txt
+REPLACE_OR_CREATE:steal_technology =  { 
+	type = diplomacy
+	category = CATEGORY_COVERT_ACTIONS
+
+	diplomatic_cost = steal_technology_cost
+
+	allow = {
+	}
+
+	block_when_at_war = no
+
+	select_trigger = {
+		looking_for_a = country
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			num_of_advances_researched > scope:actor.num_of_advances_researched
+		}
+        enabled = {
+			research_progress > 20
+		}
+	}
+
+	effect = {
+		scope:actor = {
+			add_research_progress = {
+				value = scope:recipient.research_progress
+				multiply = 0.20
+			}
+		}
+		scope:recipient = {	
+			add_research_progress = {
+				value = research_progress
+				multiply = -0.10
+			}
+		}
+	}
+}	
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/subject_embargo.txt
+REPLACE_OR_CREATE:subject_embargo =  {
+	type = subject
+	category = CATEGORY_SUBJECT_ACTIONS
+
+	potential = {
+		always = yes
+	}
+	
+	allow = {
+	}
+	
+	ai_tick = daily
+	ai_tick_frequency = 180
+	
+	select_trigger = {
+		looking_for_a = country
+		interaction_source_list = {
+			scope:actor = {
+				every_subject = {
+					add_to_list = source
+				}
+			}
+		}
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+		}
+        enabled = {
+			subject_loyalty >= MIN_SUBJECT_LOYALTY_FOR_ACTION
+			liberty_desire < MAX_SUBJECT_LIBERTY_DESIRE_FOR_ACTION
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = country
+		target_flag = target
+		name = "subject_embargo_select_title"
+		none_available_msg_key = "subject_embargo_no_countries"
+		interaction_source_list = {
+			scope:actor = {
+				every_country = {
+					limit = { is_embargoed_by = prev }
+					add_to_list = source
+				}
+			}
+		}
+		cache_interaction_source_list = yes
+		column = {
+			data = name
+		}
+		column = {
+			data = population
+		}
+		enabled = {
+			scope:recipient = {
+				NOT = { 
+					giving_scripted_relation = {
+						type = relation_type:embargo_nation
+						target = root
+					}
+				}
+			}
+		}
+	}
+	
+	
+	effect = {
+		if = {
+			limit = {
+				exists = scope:target
+			}
+			create_relation = {
+				first = scope:recipient
+				second = scope:target
+				type = relation_type:embargo_nation
+			}
+
+		}
+		else = {
+			custom_tooltip = select_an_embargoed_country
+		}
+
+		# Also apply all current overlord embargos to the subject
+		every_country = {
+			limit = {
+				is_embargoed_by = scope:actor
+				NOT = { is_embargoed_by = scope:recipient }
+				NOT = { this = scope:recipient }
+				NOT = { this = scope:actor }
+				NOT = { this = scope:target }
+				NOT = { is_subject_of = scope:actor }
+				NOT = { is_allied_with = { target = scope:recipient } }
+			}
+			create_relation = {
+				first = scope:recipient
+				second = this
+				type = relation_type:embargo_nation
+			}
+		}
+	}
+}	
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/subject_enforce_peace.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:subject_enforce_peace =  { 
+	type = diplomacy
+	category = CATEGORY_SUBJECT_ACTIONS
+
+	potential = {
+	}
+	
+	allow = {
+	}
+	
+	select_trigger = {
+		looking_for_a = country
+		interaction_source_list = {
+			scope:actor = {
+				every_subject = {
+					add_to_list = source
+				}
+				union ?= {
+					if = {
+						limit = {
+							modifier:union_allowed_enforce_peace = yes
+							#international_organization_has_policy = policy:union_establish_seniority_policy #P:A Removed vanilla reference
+							country_has_special_status = {
+								type = special_status:senior_partner
+								country = scope:actor
+							}
+							always = no #P:A Removed vanilla reference
+						}
+						every_international_organization_member = {
+							limit = {
+								in_civil_war = yes
+								NOT = { this = scope:actor }
+							}
+							add_to_list = source
+						}
+					}
+				}
+			}
+		}
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			any_current_war = {
+				not = { is_in_war = scope:actor }
+			}
+			trigger_if = {
+				limit = { is_subject = yes }
+				is_subject_of = scope:actor
+				subject_type ?= { overlord_can_enforce_peace_on_subject = yes }
+			}
+			trigger_else = {
+				in_union_with = scope:actor
+				union ?= {
+					#international_organization_has_policy = policy:union_establish_seniority_policy #P:A Removed vanilla reference
+					always = no #P:A Removed vanilla reference
+				}
+			}
+		}
+        enabled = {
+			trigger_if = {
+				limit = {
+					is_subject = yes
+					is_subject_of = scope:actor
+				}
+				subject_loyalty >= MIN_SUBJECT_LOYALTY_FOR_ACTION
+				liberty_desire < MAX_SUBJECT_LIBERTY_DESIRE_FOR_ACTION
+			}
+			trigger_else = {
+				opinion = {
+					target = scope:actor
+					value >= MIN_SUBJECT_LOYALTY_FOR_ACTION
+				}
+			}
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = war
+		source = recipient
+		target_flag = target
+		name = "subject_enforce_peace_select_title"
+		none_available_msg_key = "subject_enforce_peace_no_wars"
+		column = {
+			data = name
+		}
+		visible = {
+			defender_leader != scope:recipient
+			NOT = {
+				any_war_participant = {
+					this = scope:actor
+				}
+			}
+		}
+	}
+	
+	
+	effect = {
+		if = {
+			limit = { exists = scope:target }
+			scope:recipient = {
+				leave_war = {
+					war = scope:target
+					actor = scope:actor
+				}
+			}
+		}
+		else = {
+			custom_tooltip = select_a_war_to_leave
+		}
+		scope:recipient = {
+			if = {
+				limit = { is_subject_of = scope:actor }
+				add_liberty_desire = liberty_desire_severe_plus
+			}
+			else = {
+				add_opinion = {
+					modifier = opinion_enforced_peace
+					target = scope:actor
+				}
+			}
+		}
+	}
+	reject_effect = {
+		scope:recipient = {
+			if = {
+				limit = { is_subject_of = scope:actor }
+				add_liberty_desire = liberty_desire_severe_plus
+			}
+			else = {
+				add_opinion = {
+					modifier = opinion_enforced_peace
+					target = scope:actor
+				}
+			}
+		}
+	}
+	accept = {
+		if = {
+			limit = {
+				scope:recipient = { is_subject_of = scope:actor }
+			}
+			#AI subjects shouold always accept
+			add = {
+				desc = "DIPLOREASON_OUR_SUBJECT"
+				value = 1000
+			}
+		}
+		else = {
+			subtract = {
+				desc = "DIPLOREASON_BASE"
+				value = 25
+			}
+			add = {
+				desc = "DIPLOREASON_DIPLOMATIC_REPUTATION"
+				value = "scope:actor.modifier:diplomatic_reputation"
+				multiply = 3
+			}
+			add = {
+				desc = "THEIR_OPINION_TOOLTIP"
+				value = "scope:recipient.opinion(scope:actor)"
+				divide = 4
+			}
+			if = {
+				limit = { exists = scope:target }
+				add = {
+					desc = "LENGTH_OF_WAR_TOOLTIP"
+					value = "scope:target.war_length_in_years"
+					multiply = 5
+				}
+				add = {
+					desc = "DIPLOREASON_WARSCORE"
+					value = "scope:recipient.war_score_in_war(scope:target)"
+					multiply = -1
+				}
+				if = {
+					limit = {
+						scope:target = {
+							any_defender = { this = scope:recipient }
+						}
+					}
+					subtract = {
+						desc = "DIPLOREASON_DEFENSIVE_WAR"
+						value = 75
+					}
+				}
+				else_if = {
+					limit = {
+						scope:target = {
+							attacker_leader ?= scope:recipient
+						}
+					}
+					subtract = {
+						desc = "DIPLOREASON_WAR_LEADER"
+						value = 50
+					}
+				}
+			}
+			add = {
+				desc = "DIPLOREASON_AVERAGE_ESTATE_SATISFACTION"
+				value = "scope:recipient.average_estate_satisfaction"
+				subtract = 0.3
+				multiply = 100
+			}
+		}
+	}
+	ai_will_do = {
+		value = -1000
+		#The AI is intended to never use this action as it is incredibly difficult to decide if the war your subject / junior partner is in is really unwinnable
+		#+ it would be very frustrating on the receiving end of this action
+	}
+}	
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/subject_return_land.txt
+REPLACE_OR_CREATE:subject_return_land = {
+	category = CATEGORY_SUBJECT_ACTIONS
+	type = subject
+
+	diplomatic_cost = subject_return_land_cost
+	
+	ai_tick = never
+
+	potential = {
+		scope:actor = { 
+			country_type = location
+		}
+	}
+
+	allow = {
+	}
+	
+	select_trigger = {
+		looking_for_a = country
+		interaction_source_list = {
+			scope:actor = {
+				every_subject = {
+					add_to_list = source
+				}
+			}
+		}
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			country_type = location
+		}
+        enabled = {
+			subject_loyalty >= MIN_SUBJECT_LOYALTY_FOR_ACTION
+			liberty_desire < MAX_SUBJECT_LIBERTY_DESIRE_FOR_ACTION
+		}
+	}
+
+	#first select trigger chooses a location from the subject that has a core from a different country. Result of this gets stored in scope:target
+	select_trigger = {
+		looking_for_a = location
+		source = recipient
+		target_flag = target
+		name = "subject_return_land_choose_0"
+		none_available_msg_key = "subject_return_land_no_locations"
+		column = {
+			data = name
+		}
+		column = {
+			data = population
+		}
+		visible = {
+			is_capital = no
+			has_owner = yes
+			owner ?= scope:recipient
+			any_core_in_location = {
+				not = { 
+					this = scope:recipient
+				}
+				is_subject = no
+				root = {
+					is_core_of = prev
+				}
+			}
+		}
+	}
+
+	#second select trigger chooses a country to give the location back to. Result of this gets stored in scope:target_1
+	select_trigger = {
+		looking_for_a = country
+		target_flag = target_1
+		name = "subject_return_land_choose_1"
+		none_available_msg_key = "subject_return_land_no_countries"
+		allow_self = yes
+		column = {
+			data = name
+		}
+		column = {
+			data = population
+		}
+		visible = {
+			not = { 
+				this = scope:recipient
+			}
+			is_subject = no
+			scope:target = {
+				is_core_of = root
+			}
+		}
+	}
+	
+	effect = {
+		if = {
+			limit = {
+				exists = scope:target
+			}
+			scope:target = {	
+				change_location_owner = scope:target_1
+			}
+			scope:recipient = {
+				add_liberty_desire = {
+					add = {
+						desc = "game_concept_development"
+						value = scope:target.development
+					}
+				}
+			}
+		}
+		else = {
+			custom_tooltip = select_a_location_to_take
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/surrender_civil_war.txt
+REPLACE_OR_CREATE:surrender_civil_war = {
+	type = diplomacy
+	block_when_at_war = no
+	category = CATEGORY_FRIENDLY_ACTIONS
+	
+	potential = {
+		scope:actor = {
+			in_civil_war = yes
+			NOT = { has_variable = will_not_surrender }
+		}
+	}
+
+	allow = {
+		scope:actor = {
+			"war_with_country(civil_war_opponent)" = {
+				war_length >= 12
+			}
+		}
+	}
+	
+	select_trigger = {
+		looking_for_a = country
+		target_flag = recipient
+		interaction_source_list = {
+			scope:actor = {
+				civil_war_opponent = {
+					add_to_list = source
+				}
+			}
+		}
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			this = scope:actor.civil_war_opponent
+		}
+        enabled = {
+			total_population > {
+				value = scope:actor.total_population
+				multiply = 2
+			}
+		}
+	}
+
+	ai_will_do = {
+		#just surrender if it's hopeless
+		add = {
+			if = {
+				limit = {
+					scope:actor = {
+						total_population < {
+							value = scope:recipient.total_population
+							add = total_population
+							multiply = 0.1
+						}
+					}
+				}
+				value = 1000
+			}
+		}
+
+		add = {
+			if = {
+				limit = {
+					scope:actor = {
+						any_current_war = {
+							scope:actor = { 
+								war_enthusiasm = { war = prev value <= 0 }
+							}
+							OR = {
+								attacker_leader = scope:recipient
+								defender_leader = scope:recipient
+							}
+						}
+					}
+				}
+				value = 1000
+			}
+		}
+	}
+	
+	effect = {
+        scope:recipient = {
+			annex_country = {
+				country = scope:actor
+				reason = CivilWar
+			}
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/take_colony_for_debt.txt
+REPLACE_OR_CREATE:take_colony_for_debt =  { 
+	category = CATEGORY_ECONOMY_ACTIONS
+	type = diplomacy
+	
+	potential = {
+	}
+	
+	select_trigger = {
+		looking_for_a = country
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			num_subjects > 0
+		}
+        enabled = {
+		}
+	}
+
+	# scope:target will be the colonial charter
+	select_trigger = {
+		looking_for_a = colonial_charter
+		source = recipient
+		target_flag = target
+		name = "take_colony_for_debt_SELECT_CHARTER_TITLE"
+		none_available_msg_key = "take_colony_for_debt_colonial_charters"
+		column = {
+			data = name
+		}
+		visible = {
+			always = yes
+		}
+	}
+	
+	# scope:target_1 will be the loan
+	select_trigger = {
+		looking_for_a = loan
+		source = recipient
+		target_flag = target_1
+		cache_targets = yes #this list of targets doesn't rely on the previous target so we only need to do it once
+		name = "take_colony_for_debt_SELECT_LOAN_TITLE"
+		none_available_msg_key = "take_colony_for_debt_no_loans"
+		column = {
+			data = name
+		}
+		visible = {
+			owner = scope:actor
+		}
+	}
+
+	allow = {
+		scope:recipient = {
+			has_colonial_charters = yes
+			num_loans > 0
+			any_loan = {
+				owner ?= scope:actor
+			}
+		}
+	}
+
+	effect = {
+		scope:target = {
+			change_colonial_charter_owner = scope:actor
+		}
+		cancel_loan = scope:target_1
+	}
+
+	#
+	# Extra calculation offers
+	#
+	accept = {
+		if = {
+			limit = {
+				exists = scope:target_1
+			}
+			add = {
+				desc = "game_concept_loan"
+				value = scope:target_1.remaining_debt
+				multiply = 0.01
+			}
+		}
+		if = {
+			limit = {
+				exists = scope:target
+			}
+			add = {
+				desc = "game_concept_colonial_charter"
+				value = scope:target.colonial_charter_value
+				multiply = -2
+			}
+		}
+	}
+	
+	diplo_chance = {
+		base = -10
+	}
+}	
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/take_over_loan.txt
+REPLACE_OR_CREATE:take_over_loan =  { 
+	category = CATEGORY_ECONOMY_ACTIONS
+	type = diplomacy
+	is_take_over_loan = yes
+	
+	potential = {
+	}
+
+	
+	allow = {
+	}
+
+	select_trigger = {
+		looking_for_a = country
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			num_loans > 0
+		}
+        enabled = {
+			any_loan = {
+				NOT = { exists = owner }
+				months_left > 40
+				loan_interest > scope:actor.modifier:bank_interest
+				scope:actor.gold > remaining_debt
+			}
+		}
+	}
+
+	effect = {
+		scope:recipient = {
+			ordered_loan = {
+				limit = {
+					NOT = { exists = owner }
+					months_left > 40
+					loan_interest > scope:actor.modifier:bank_interest
+					scope:actor.gold > remaining_debt
+				}
+				order_by = remaining_debt
+				max = 1
+				
+				custom_description = {
+					text = pay_off_their_debt
+					value = remaining_debt
+					scope:actor = {
+						add_gold = {
+							value = prev.remaining_debt
+							multiply = -1
+						}
+					}
+				}
+
+				change_loan_owner = scope:actor
+			}
+		}	
+	}
+
+	ai_will_do = {
+		#Ignore smaller countries for performance
+		add = -20
+		add = scope:recipient.country_tax_base
+	}
+}	
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/take_over_seniority.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:take_over_seniority = {
+	category = CATEGORY_HOSTILE_ACTIONS
+	type = diplomacy
+	ai_tick = monthly
+	ai_tick_frequency = 3
+
+	automation_tick = never
+	automation_tick_frequency = 12
+	potential = {
+		scope:actor = {
+			exists = union
+			union ?= {
+				has_variable = union_senior_partner
+				#international_organization_has_policy = policy:union_establish_seniority_policy #P:A Removed vanilla reference
+				NOT = { country_is_senior_partner = { country = scope:actor } }
+				always = no #P:A Removed vanilla reference
+			}
+		}
+	}
+	allow = {
+		scope:actor = {
+			union ?= {
+				is_active_parliament = no
+			}
+		}
+	}
+	cooldown = {
+		type = take_over_seniority
+		years = 25
+	}
+	select_trigger = {
+		looking_for_a = country
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			in_union_with = scope:actor
+			union = {
+				country_is_senior_partner = { country = root }
+			}
+		}
+        enabled = {
+			scope:actor = {
+				great_power_score >= {
+					value = root.great_power_score
+					multiply = 1.25
+				}
+			}
+		}
+	}
+	effect = {
+		scope:actor = {
+			set_senior_partner = yes
+		}
+		scope:recipient = {
+			add_opinion = {
+				target = scope:actor
+				modifier = opinion_eclipsed_in_union
+			}
+		}
+	}
+	ai_will_do = {
+		add = 15
+		add = {
+			desc = "[diplomatic_reputation|e]"
+			value = scope:recipient.modifier:diplomatic_reputation
+			multiply = -3
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/transfer_occupation.txt
+REPLACE_OR_CREATE:transfer_occupation = {
+	type = diplomacy
+	category = CATEGORY_FRIENDLY_ACTIONS
+
+	ai_tick = never
+	use_enroute = no
+
+	potential = {
+		scope:actor = {
+			at_war = yes
+		}
+	}
+
+	allow = {
+		scope:recipient = {
+			NOT = { is_at_war_with = scope:actor }
+			any_current_war = {
+				is_in_war = scope:actor
+			}
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = country
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			NOT = { is_at_war_with = scope:actor }
+			any_current_war = {
+				is_in_war = scope:actor
+			}
+		}
+		enabled = {
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = location
+		target_flag = target
+
+		interaction_source_list = {
+			scope:actor = {
+				every_controlled_location = {
+					add_to_list = source
+				}
+			}
+		}
+
+		target_flag = target
+		name = "transfer_occupation_select_title"
+		none_available_msg_key = "transfer_occupation_no_locations"
+		column = {
+			data = name
+		}
+		column = {
+			data = population
+		}
+		visible = {
+			controller = scope:actor
+
+			owner = {
+				is_at_war_with = scope:actor
+				is_at_war_with = scope:recipient
+			}
+		}
+	}
+
+	effect = {
+		if = {
+			limit = {
+				exists = scope:target
+			}
+			scope:target = {
+				transfer_location_occupation = scope:recipient
+			}
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/transfer_subject.txt
+REPLACE_OR_CREATE:transfer_subject =  { 
+	type = diplomacy
+	category = CATEGORY_ECONOMY_ACTIONS
+
+	potential = {
+		scope:actor = {
+            num_subjects > 0
+        }
+	}
+	
+	allow = {
+	}
+
+    price = price:transfer_subject_price
+    price_modifier = {
+        if = {
+            limit = {
+                exists = scope:sale_price
+            }
+            add = {
+                desc = "SALE_PRICE"
+                value = scope:sale_price
+            }
+        }
+        else = {
+            value = 0
+        }
+    }
+    payer = scope:recipient
+	payee = scope:actor
+
+	ai_tick = never
+	
+	select_trigger = {
+		looking_for_a = country
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+		}
+        enabled = {
+		}
+	}
+
+	select_trigger = {
+        bottom_widget = transfer_subject_select_price #show the price too
+        move_to_next_section_on_click = no #the button on the price will do that
+		looking_for_a = country
+		interaction_source_list = {
+			scope:actor = {
+				every_subject = {
+					add_to_list = source
+				}
+			}
+		}
+		target_flag = target
+		name = "transfer_subject_select_title"
+		none_available_msg_key = "transfer_subject_no_countries"
+		cache_interaction_source_list = yes
+		column = {
+			data = name
+		}
+		column = {
+			data = population
+		}
+		enabled = {
+            this != scope:recipient
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = value
+		target_flag = sale_price
+		name = "select_a_price"
+		min = 0
+		max = {
+			value = scope:recipient.gold 
+		}
+		step = {
+			value = scope:recipient.gold 
+            divide = 100
+		}
+		default = 0
+	}
+
+	effect = {
+		if = {
+			limit = {
+				exists = scope:target
+			}
+            scope:target = {
+                transfer_subject = scope:recipient
+            }
+		}
+		else = {
+			custom_tooltip = select_a_subject_to_transfer
+		}
+	}
+
+	ai_will_do = {
+        value = -10
+	}
+
+	diplo_chance = {
+        at_war = -100
+        recipient_at_war = -100
+        recipient_occupied_beseiged_locations = -20
+        recipient_is_rival = 10
+        in_debt = -2
+        price = -1
+        price_percentage_of_treasury_funds = -100
+        competing_power = 10
+        few_relations = 10
+        max_relations = -50
+        tax_base = 0.5
+	}
+
+	accept = {
+        #relation of recipient to subject
+        if = {
+            limit = {
+                exists = scope:target
+                exists = scope:recipient
+            }
+            scope:recipient = { 
+                #religion
+                if = {
+                    limit = {	
+                        religion = scope:target.religion
+                    }
+                    add = {
+                        desc = "DIPLOREASON_SAME_RELIGION"
+                        value = 10
+                    }
+                }
+                else_if = {
+                    limit = {	
+                        religion.group = scope:target.religion.group
+                    }
+                    add = {
+                        desc = "DIPLOREASON_SAME_RELIGION_GROUP"
+                        value = 5
+                    }
+                }
+                else = {
+                    add = {
+                        desc = "DIPLOREASON_DIFF_RELIGION"
+                        value = -10
+                    }
+                }
+
+                #culture
+                if = {
+                    limit = {	
+                        culture = scope:target.culture
+                    }
+                    add = {
+                        desc = "DIPLOREASON_SAME_CULTURE"
+                        value = 10
+                    }
+                }
+                else = {
+                    add = {
+                        desc = "DIPLOREASON_DIFF_CULTURE"
+                        value = -10
+                    }
+                }
+
+                #conquer desire
+                add = {
+                    desc = "CONQUER_DESIRE"
+                    value = "conquer_desire(scope:target)"
+                    multiply = 100
+                }
+
+                #distance
+                add = {
+                    desc = "DIPLOREASON_BORDER_DISTANCE"
+                    value = "border_distance_to(scope:target)"
+                    multiply = -0.2
+                }
+            }
+
+            #subject attributes
+            scope:target = {
+                add = {
+                    desc = "DIPLOREASON_TAX_BASE_WITH_SCOPE"
+                    value = country_tax_base
+                    multiply = 10
+                }
+            }
+        }
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/union_enforce_peace.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:union_enforce_peace =  { 
+	type = union
+	category = CATEGORY_UNION_ACTIONS
+
+	potential = {
+		scope:actor = {
+			exists = union
+			union ?= {
+				#international_organization_has_policy = policy:union_establish_seniority_policy #P:A Removed vanilla reference
+				always = no #P:A Removed vanilla reference
+			}
+		}
+	}
+	
+	allow = {
+	}
+	
+	select_trigger = {
+		looking_for_a = country
+		interaction_source_list = {
+			scope:actor = {
+				union = {
+					if = {
+						limit = {
+							modifier:union_allowed_enforce_peace = yes
+							#international_organization_has_policy = policy:union_establish_seniority_policy #P:A Removed vanilla reference
+							country_has_special_status = {
+								type = special_status:senior_partner
+								country = scope:actor
+							}
+							always = no #P:A Removed vanilla reference
+						}
+						every_international_organization_member = {
+							limit = {
+								NOT = { this = scope:actor }
+							}
+							add_to_list = source
+						}
+					}
+				}
+			}
+		}
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			any_current_war = {
+				not = { is_in_war = scope:actor }
+			}
+			in_union_with = scope:actor
+		}
+        enabled = {
+			opinion = {
+				target = scope:actor
+				value >= MIN_SUBJECT_LOYALTY_FOR_ACTION
+			}
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = war
+		source = recipient
+		target_flag = target
+		name = "union_enforce_peace_select_title"
+		none_available_msg_key = "union_enforce_peace_no_wars"
+		default_sort = select_target_acceptance_total
+		column = {
+			data = name
+		}
+		column = {
+			data = select_target_acceptance_total
+		}
+		visible = {
+			defender_leader != scope:recipient
+			NOT = {
+				any_war_participant = {
+					this = scope:actor
+				}
+			}
+		}
+	}
+	
+	
+	effect = {
+		if = {
+			limit = { exists = scope:target }
+			scope:recipient = {
+				leave_war = {
+					war = scope:target
+					actor = scope:actor
+				}
+			}
+		}
+		else = {
+			custom_tooltip = select_a_war_to_leave
+		}
+		scope:recipient = {
+			add_opinion = {
+				modifier = opinion_enforced_peace
+				target = scope:actor
+			}
+		}
+	}
+	reject_effect = {
+		scope:recipient = {
+			add_opinion = {
+				modifier = opinion_enforced_peace
+				target = scope:actor
+			}
+		}
+	}
+	accept = {
+		subtract = {
+			desc = "DIPLOREASON_BASE"
+			value = 25
+		}
+		add = {
+			desc = "DIPLOREASON_DIPLOMATIC_REPUTATION"
+			value = "scope:actor.modifier:diplomatic_reputation"
+			multiply = 3
+		}
+		add = {
+			desc = "THEIR_OPINION_TOOLTIP"
+			value = "scope:recipient.opinion(scope:actor)"
+			divide = 4
+		}
+		if = {
+			limit = { exists = scope:target }
+			add = {
+				desc = "LENGTH_OF_WAR_TOOLTIP"
+				value = "scope:target.war_length_in_years"
+				multiply = 5
+			}
+			add = {
+				desc = "DIPLOREASON_WARSCORE"
+				value = "scope:recipient.war_score_in_war(scope:target)"
+				multiply = -1
+			}
+			if = {
+				limit = {
+					scope:target = {
+						any_defender = { this = scope:recipient }
+					}
+				}
+				subtract = {
+					desc = "DIPLOREASON_DEFENSIVE_WAR"
+					value = 75
+				}
+			}
+			else_if = {
+				limit = {
+					scope:target = {
+						attacker_leader ?= scope:recipient
+					}
+				}
+				subtract = {
+					desc = "DIPLOREASON_WAR_LEADER"
+					value = 50
+				}
+			}
+		}
+		add = {
+			desc = "DIPLOREASON_AVERAGE_ESTATE_SATISFACTION"
+			value = "scope:recipient.average_estate_satisfaction"
+			subtract = 0.3
+			multiply = 100
+		}
+	}
+	ai_will_do = {
+		value = -1000
+		#The AI is intended to never use this action as it is incredibly difficult to decide if the war your junior partner is in is really unwinnable
+		#+ it would be very frustrating on the receiving end of this action
+	}
+}	
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/union_enforcements.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:union_enforce_religion = {
+	type = union
+	category = CATEGORY_UNION_ACTIONS
+	potential = {
+        scope:actor = {
+            union ?= {
+                modifier:enabled_union_enforcement_actions = yes
+            }
+        }
+	}
+	allow = {
+	}
+	select_trigger = {
+		looking_for_a = country
+		interaction_source_list = {
+			scope:actor = {
+				every_subject = {
+					add_to_list = source
+				}
+			}
+		}
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			not = { religion = scope:actor.religion }
+		}
+        enabled = {
+            opinion = {
+                target = scope:actor
+                value >= MIN_JUNIOR_PARTNER_OPINION_FOR_ACTIONS
+            }
+			trigger_if = {
+				limit = {
+					modifier:blocked_from_conversion = yes
+					#has_reform = government_reform:military_order_reform #P:A Removed vanilla reference
+					always = no #P:A Removed vanilla reference
+				}
+				#overlord = { has_reform = government_reform:military_order_reform } #P:A Removed vanilla reference
+				always = no #P:A Removed vanilla reference
+			}
+			trigger_else = {
+				modifier:blocked_from_conversion = no
+			}
+		}
+	}
+	effect = {
+        enforce_religion_effect = {
+            actor = scope:actor
+            target = scope:recipient
+        }
+		scope:recipient = {
+			add_opinion = {
+                target = scope:actor
+                modifier = opinion_enforced_religion
+            }
+		}
+	}
+    reject_effect = {
+		scope:recipient = {
+			add_opinion = {
+                target = scope:actor
+                modifier = opinion_tried_enforced_religion
+            }
+		}
+    }
+	
+	block_when_at_war = yes
+
+	ai_will_do = {
+		subtract = {
+			desc = "VOTE_BASE_VALUE"
+			value = 100
+		}
+		add = {
+			desc = "TARGET_ACCEPTANCE"
+			value = "scope:actor.country_interaction_acceptance(country_interaction:negotiate_succession_law|scope:recipient)"
+		}
+	}
+
+	accept = {
+        value = "scope:actor.country_interaction_acceptance(country_interaction:negotiate_succession_law|scope:recipient)"
+	}
+}
+
+REPLACE_OR_CREATE:union_enforce_culture = {
+	type = union
+	category = CATEGORY_UNION_ACTIONS
+	potential = {
+        scope:actor = {
+            union ?= {
+                modifier:enabled_union_enforcement_actions = yes
+            }
+        }
+	}
+	allow = {
+	}
+	select_trigger = {
+		looking_for_a = country
+		interaction_source_list = {
+			scope:actor = {
+				every_subject = {
+					add_to_list = source
+				}
+			}
+		}
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			not = { culture = scope:actor.culture }
+		}
+        enabled = {
+            opinion = {
+                target = scope:actor
+                value >= MIN_JUNIOR_PARTNER_OPINION_FOR_ACTIONS
+            }
+		}
+	}
+	effect = {
+        enforce_culture_effect = {
+            actor = scope:actor
+            target = scope:recipient
+        }
+		scope:recipient = {
+			add_opinion = {
+                target = scope:actor
+                modifier = opinion_enforced_culture
+            }
+		}
+	}
+    reject_effect = {
+		scope:recipient = {
+			add_opinion = {
+                target = scope:actor
+                modifier = opinion_tried_enforced_culture
+            }
+		}
+    }
+	
+	block_when_at_war = yes
+
+	ai_will_do = {
+		subtract = {
+			desc = "VOTE_BASE_VALUE"
+			value = 100
+		}
+		add = {
+			desc = "TARGET_ACCEPTANCE"
+			value = "scope:actor.country_interaction_acceptance(country_interaction:negotiate_succession_law|scope:recipient)"
+		}
+	}
+
+	accept = {
+        value = "scope:actor.country_interaction_acceptance(country_interaction:negotiate_succession_law|scope:recipient)"
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/country_interactions/violate_sovereignty.txt
+REPLACE_OR_CREATE:violate_sovereignty =  { 
+	type = diplomacy
+	category = CATEGORY_HOSTILE_ACTIONS
+
+	potential = {
+		scope:actor = {
+			modifier:allow_diplomacy_violate_sovereignty = yes
+		}
+	}
+	
+	allow = {
+	}
+	
+	ai_tick = daily
+	ai_tick_frequency = {
+		if = {
+			limit = {
+				at_war = yes
+			}
+			value = 5
+		}
+		else = {
+			value = 180
+		}
+	}
+	
+	select_trigger = {
+		looking_for_a = country
+		target_flag = recipient
+		name = "choose_country"
+		column = {
+			data = name
+		}
+		visible = {
+			is_great_power = no
+			NOT = { gives_food_access_to = scope:actor } 
+			NOT = { gives_military_access_to = scope:actor } 
+		}
+        enabled = {
+		}
+	}
+
+	effect = {
+		if = {
+			limit = {
+				exists = scope:recipient
+			}
+			scope:recipient = {
+				add_opinion = {
+					target = scope:actor
+					modifier = opinion_violated_sovereignty
+				}
+			}
+
+			create_relation = { 
+				first = scope:recipient
+				second = scope:actor 
+				type = relation_type:military_access
+				months = 6
+			}
+
+			create_relation = { 
+				first = scope:recipient
+				second = scope:actor 
+				type = relation_type:food_access
+				months = 6
+			}
+		}
+	}
+	reject_effect = {
+		reject_hegemon_ultimatum_effect = { type = country_interaction:violate_sovereignty }
+	}
+	accept = {
+		add = hegemon_demand_base_acceptance
+	}
+	ai_will_do = {
+		#base
+		value = -1000
+		add = hegemon_demand_base_will_do
+		add = {
+			if = {
+				limit = {
+					scope:actor = {
+						at_war = yes
+						wants_military_access_in = scope:recipient
+					}
+				}
+				value = 1100
+			}
+		}
+	}
+}	

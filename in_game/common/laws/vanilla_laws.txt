@@ -1,0 +1,3685 @@
+﻿#P:A Vanilla objects Project Alexander keeps, in its own version, over PA: Core. Each section names the vanilla file and the game version its text was last matched to, the base for the next patch's 3-way diff.
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/laws/40_personal_unions.txt
+#Foundation Law
+REPLACE_OR_CREATE:union_foundation_law = {
+	type = international_organization
+	law_category = foundation
+	potential = { 
+		international_organization_type = international_organization_type:union
+	}
+	allow = {
+		international_organization_lifetime >= 5
+		# NOT = { has_cooldown = union_recent_policy_change_cd }
+	}
+	locked = {
+		international_organization_has_law = law:union_foundation_law
+		international_organization_has_policy = policy:union_senior_succession_law
+	}
+	custom_tags = { forbids_no_policy union_core_law }
+	union_establish_seniority_policy = {
+		custom_tags = { union_centralizing }
+		allow = {
+			is_same_ruler_personal_union = yes
+		}
+		has_parliament = yes
+		propose_effect = {
+			scope:recipient ?= {
+				ordered_international_organization_member = {
+					order_by = country_economical_base
+					max = 1
+					check_range_bounds = no
+					save_scope_as = best_senior_partner_candidate
+				}
+				if = {
+					limit = { exists = scope:best_senior_partner_candidate }
+					set_variable = {
+						name = pre_selected_senior_partner
+						value = scope:best_senior_partner_candidate
+					}
+				}
+			}
+		}
+		on_activate = {
+			custom_tooltip = union_senior_partner_policy_at
+			on_union_policy_change_effect = yes
+			if = {
+				limit = { NOT = { has_variable = pre_selected_senior_partner } }
+				custom_tooltip = union_senior_partner_policy_tt
+			}
+			else = {
+				custom_tooltip = union_senior_partner_policy_specific_tt
+			}
+			set_parliament_type = parliament_type:union_royal_assembly
+			custom_tooltip = union_unlocks_independence_casus_belli_tt
+			custom_tooltip = union_unlocks_war_for_seniority_casus_belli_tt
+		}
+		wants_propose_policy = {
+			if = {
+				limit = {
+					is_most_likely_candidate_for_seniority = { union = scope:recipient }
+				}
+				add = {
+					desc = "POLICY_WOULD_BECOME_LEADER_OF_ORGANIZATION"
+					value = 1000
+				}
+			}
+			else = {
+				add = {
+					desc = "VOTE_BASE_VALUE"
+					value = -50
+				}
+			}
+		}
+		wants_this_policy_bias = {
+			add = {
+				desc = "VOTE_BASE_VALUE"
+				value = -50
+			}
+			if = {
+				limit = { is_most_likely_candidate_for_seniority = { union = scope:recipient } }
+				add = {
+					desc = "POLICY_WOULD_BECOME_LEADER_OF_ORGANIZATION"
+					value = 1000
+				}
+			}
+			else_if = {
+				limit = {
+					get_most_likely_candidate_for_seniority = { union = scope:recipient }
+					exists = scope:likely_senior_partner
+				}
+				add = {
+					desc = "POLICY_DIP_REP_OF_FUTURE_LEADER"
+					value = scope:likely_senior_partner.modifier:diplomatic_reputation
+					multiply = 3
+				}
+				add = {
+					desc = "POLICY_OPINION_OF_FUTURE_LEADER"
+					value = "root.opinion(scope:likely_senior_partner)"
+				}
+				if = {
+					limit = { scope:recipient.total_members > 1 }
+					add = {
+						desc = "POLICY_POWER_COMPARISON_OF_FUTURE_LEADER"
+						value = {
+							value = 0
+							scope:recipient = {
+								every_international_organization_member = {
+									limit = { NOT = { this = scope:likely_senior_partner } }
+									add = country_economical_base
+								}
+							}
+							divide = {
+								value = scope:recipient.total_members
+								subtract = 1
+							}
+							subtract = scope:likely_senior_partner.country_economical_base
+							multiply = -1
+						}
+					}
+				}
+			}
+		}
+		wants_keep_policy = {
+			if = {
+				limit = {
+					scope:recipient = {
+						country_is_senior_partner = { country = root }
+					}
+				}
+				add = {
+					desc = "VOTE_IS_SENIOR_PARTNER"
+					value = 1000
+				}
+			}
+			else = {
+				subtract = {
+					desc = "VOTE_IS_JUNIOR_PARTNER"
+					value = 25
+				}
+			}
+		}
+	}
+	union_maintain_federal_status_policy = {
+		custom_tags = { union_federalizing }
+		country_modifier = {
+			stability_investment = tiny_stability_investment
+		}
+		on_activate = {
+			on_union_policy_change_effect = yes
+		}
+		wants_propose_policy = {
+			#we give it -100 because the AI should not really care - Unions already start with that law, and it would be unenjoyable when there is a senior partner already established
+			subtract = {
+				desc = "VOTE_BASE_VALUE"
+				value = 100
+			}
+		}
+		wants_this_policy_bias = {
+			#AI is always in favor of not being anyone's puppet
+			add = {
+				desc = "POLICY_GUARANTEED_FREEDOM"
+				value = 50
+			}
+		}
+		wants_keep_policy = {
+			add = {
+				desc = "VOTE_CONSERVATIVE_CLIMATE"
+				value = 50
+			}
+		}
+	}
+}
+
+#Inheritance Law
+REPLACE_OR_CREATE:union_codified_inheritance_law = {
+	type = international_organization
+	law_category = centralization
+	potential = { 
+		international_organization_type = international_organization_type:union
+	}
+	allow = {
+		international_organization_lifetime >= 10
+		# NOT = { has_cooldown = union_recent_policy_change_cd }
+		international_organization_has_law = law:union_foundation_law
+	}
+	locked = {
+		international_organization_has_policy = policy:union_unified_treasury_policy
+	}
+	custom_tags = { forbids_no_policy union_core_law }
+
+	union_senior_succession_law = {
+		custom_tags = { union_centralizing }
+		allow = {
+			is_same_ruler_personal_union = yes
+			has_active_senior_partner = yes
+			international_organization_has_policy = policy:union_establish_seniority_policy
+		}
+		on_activate = {
+			on_union_policy_change_effect = yes
+			apply_same_inheritance_policy_effect = yes
+			change_union_integration_level = { value = 1 }
+		}
+		on_deactivate = {
+			change_union_integration_level = { value = -1 }
+		}
+		international_organization_modifier = {
+			union_integration_level = 1
+			enabled_negotiate_succession_law = yes
+		}
+		country_modifier = {
+			monthly_legitimacy = 0.05
+		}
+		country_modifier = {
+			potential_trigger = {
+				NOT = {
+					has_special_status_in_international_organization = {
+						type = special_status:senior_partner
+						international_organization = union
+					}
+				}
+			}
+			blocked_from_changing_heir_selection = yes
+		}
+		wants_propose_policy = {
+			if = {
+				limit = {
+					scope:recipient = {
+						country_is_senior_partner = { country = root }
+					}
+				}
+				add = {
+					desc = "VOTE_BASE_VALUE"
+					value = 50
+				}
+			}
+			else = {
+				add = {
+					desc = "VOTE_BASE_VALUE"
+					value = -50
+				}
+			}
+		}
+		wants_this_policy_bias = {
+			add = union_member_opinion_on_centralization
+		}
+		wants_keep_policy = {
+			if = {
+				limit = {
+					scope:recipient = {
+						country_is_senior_partner = { country = root }
+					}
+				}
+				add = {
+					desc = "VOTE_IS_SENIOR_PARTNER"
+					value = 1000
+				}
+			}
+			else = {
+				subtract = {
+					desc = "VOTE_IS_JUNIOR_PARTNER"
+					value = 25
+				}
+			}
+			add = {
+				desc = "VOTE_CONSERVATIVE_CLIMATE"
+				value = 50
+			}
+		}
+	}
+
+	union_sovereign_succession_law = {
+		custom_tags = { union_federalizing }
+		on_activate = {
+			on_union_policy_change_effect = yes
+		}
+		opinion_bonus = 10
+		trust_bonus = 2
+		wants_this_policy_bias = {
+			add = union_member_opinion_on_maintain
+		}
+		wants_keep_policy = {
+			add = {
+				desc = "VOTE_CONSERVATIVE_CLIMATE"
+				value = 50
+			}
+		}
+	}
+}
+
+#Economic Law
+REPLACE_OR_CREATE:union_economic_law = {
+	type = international_organization
+	law_category = centralization
+	custom_tags = { forbids_no_policy union_core_law }
+	potential = { 
+		international_organization_type = international_organization_type:union
+	}
+	allow = {
+		international_organization_lifetime >= 20
+		# NOT = { has_cooldown = union_recent_policy_change_cd }
+		international_organization_has_law = law:union_codified_inheritance_law
+	}
+	locked = {
+		international_organization_has_law = law:union_economic_law
+		international_organization_has_policy = policy:union_unified_external_diplomacy_policy
+	}
+
+	union_unified_treasury_policy = {
+		custom_tags = { union_centralizing }
+		allow = {
+			is_same_ruler_personal_union = yes
+			has_active_senior_partner = yes
+			international_organization_has_policy = policy:union_senior_succession_law
+		}
+		payments_implemented = { union_contribution }
+		on_activate = {
+			on_union_policy_change_effect = yes
+			change_union_integration_level = { value = 1 }
+		}
+		on_deactivate = {
+			change_union_integration_level = { value = -1 }
+		}
+		international_organization_modifier = {
+			union_integration_level = 1
+		}
+		country_modifier = {
+			country_cabinet_efficiency = 0.05
+		}
+		wants_propose_policy = {
+			if = {
+				limit = {
+					scope:recipient = {
+						country_is_senior_partner = { country = root }
+					}
+				}
+				add = {
+					desc = "VOTE_BASE_VALUE"
+					value = 50
+				}
+			}
+			else = {
+				add = {
+					desc = "VOTE_BASE_VALUE"
+					value = -50
+				}
+			}
+		}
+		wants_this_policy_bias = {
+			add = union_member_opinion_on_centralization
+		}
+		wants_keep_policy = {
+			if = {
+				limit = {
+					scope:recipient = {
+						country_is_senior_partner = { country = root }
+					}
+				}
+				add = {
+					desc = "VOTE_IS_SENIOR_PARTNER"
+					value = 1000
+				}
+			}
+			else = {
+				subtract = {
+					desc = "VOTE_IS_JUNIOR_PARTNER"
+					value = 25
+				}
+			}
+			add = {
+				desc = "VOTE_CONSERVATIVE_CLIMATE"
+				value = 50
+			}
+		}
+	}
+
+	union_cooperative_investment_policy = {
+		custom_tags = { union_federalizing }
+		on_activate = {
+			on_union_policy_change_effect = yes
+		}
+		can_build_buildings_in_members = yes
+		can_build_roads_in_members = yes
+		can_build_rgos_in_members = yes
+		wants_this_policy_bias = {
+			add = union_member_opinion_on_maintain
+		}
+		wants_keep_policy = {
+			add = {
+				desc = "VOTE_CONSERVATIVE_CLIMATE"
+				value = 50
+			}
+		}
+	}
+}
+
+#Diplomatic Law
+REPLACE_OR_CREATE:union_diplomatic_law = {
+	type = international_organization
+	law_category = centralization
+	custom_tags = { forbids_no_policy union_core_law }
+	potential = { 
+		international_organization_type = international_organization_type:union
+	}
+	allow = {
+		international_organization_lifetime >= 30
+		# NOT = { has_cooldown = union_recent_policy_change_cd }
+		international_organization_has_law = law:union_economic_law
+	}
+	locked = {
+		international_organization_has_law = law:union_diplomatic_law
+		international_organization_has_policy = policy:union_aligned_legislature_policy
+	}
+
+	union_unified_external_diplomacy_policy = {
+		custom_tags = { union_centralizing }
+		allow = {
+			is_same_ruler_personal_union = yes
+			has_active_senior_partner = yes
+			international_organization_has_policy = policy:union_unified_treasury_policy
+		}
+		on_activate = {
+			on_union_policy_change_effect = yes
+			change_union_integration_level = { value = 1 }
+		}
+		on_deactivate = {
+			hidden_effect = {
+				#P:A Removed vanilla reference
+				#remove_law_from_international_organization = law:religious_authority_law
+			}
+			change_union_integration_level = { value = -1 }
+		}
+		international_organization_modifier = {
+			union_integration_level = 1
+			union_allowed_enforce_peace = yes
+			union_unlock_rein_in_junior_diplomacy = yes
+		}
+		has_limited_diplomacy = {
+			custom_tooltip = {
+				text = union_unified_external_diplomacy_policy_limited_diplomacy_tt
+				trigger_if = {
+					limit = {
+						exists = scope:war
+					}
+					#only if there is a senior partner IN THIS WAR and you are not it
+					scope:recipient = {
+						has_active_senior_partner = yes
+					}
+					NOT = {
+						has_special_status_in_international_organization = {
+							type = special_status:senior_partner
+							international_organization = scope:recipient
+						}
+					}
+					get_senior_partner = { union = scope:recipient }
+					exists = scope:senior_partner_scope
+					scope:war = {
+						is_in_war = scope:senior_partner_scope
+					}
+				}
+				trigger_else = {
+					#only if there is a senior partner and you are not it
+					scope:recipient = {
+						has_active_senior_partner = yes
+					}
+					NOT = {
+						has_special_status_in_international_organization = {
+							type = special_status:senior_partner
+							international_organization = scope:recipient
+						}
+					}
+				}
+			}
+		}
+		country_modifier = {
+			potential_trigger = {
+				has_special_status_in_international_organization = {
+					type = special_status:senior_partner
+					international_organization = union
+				}
+			}
+			diplomatic_reputation = 1
+		}
+		country_modifier = {
+			potential_trigger = {
+				NOT = {
+					has_special_status_in_international_organization = {
+						type = special_status:senior_partner
+						international_organization = union
+					}
+				}
+			}
+			war_no_cb_cost_modifier = 0.25
+			aggressiveness_modifier = -0.75
+			carefulness_modifier = 0.5
+		}
+		wants_propose_policy = {
+			if = {
+				limit = {
+					scope:recipient = {
+						country_is_senior_partner = { country = root }
+					}
+				}
+				add = {
+					desc = "VOTE_BASE_VALUE"
+					value = 50
+				}
+			}
+			else = {
+				add = {
+					desc = "VOTE_BASE_VALUE"
+					value = -50
+				}
+			}
+		}
+		wants_this_policy_bias = {
+			add = union_member_opinion_on_centralization
+		}
+		wants_keep_policy = {
+			if = {
+				limit = {
+					scope:recipient = {
+						country_is_senior_partner = { country = root }
+					}
+				}
+				add = {
+					desc = "VOTE_IS_SENIOR_PARTNER"
+					value = 1000
+				}
+			}
+			else = {
+				subtract = {
+					desc = "VOTE_IS_JUNIOR_PARTNER"
+					value = 25
+				}
+			}
+			add = {
+				desc = "VOTE_CONSERVATIVE_CLIMATE"
+				value = 50
+			}
+		}
+	}
+	union_organized_diplomats_policy = {
+		custom_tags = { union_federalizing }
+		on_activate = {
+			on_union_policy_change_effect = yes
+		}
+		on_deactivate = {
+			hidden_effect = {
+				#P:A Removed vanilla reference
+				#remove_law_from_international_organization = law:religious_authority_law
+			}
+		}
+		country_modifier = {
+			diplomatic_capacity_modifier = 0.1
+			monthly_diplomats = 0.1
+			max_diplomats = 1
+		}
+		wants_this_policy_bias = {
+			add = union_member_opinion_on_maintain
+		}
+		wants_keep_policy = {
+			add = {
+				desc = "VOTE_CONSERVATIVE_CLIMATE"
+				value = 50
+			}
+		}
+	}
+}
+
+#Legislative Law
+REPLACE_OR_CREATE:union_legislature_law = {
+	type = international_organization
+	law_category = centralization
+	custom_tags = { forbids_no_policy union_core_law }
+	potential = { 
+		international_organization_type = international_organization_type:union
+	}
+	allow = {
+		international_organization_lifetime >= 40
+		# NOT = { has_cooldown = union_recent_policy_change_cd }
+		international_organization_has_law = law:union_diplomatic_law
+	}
+	locked = {
+		international_organization_has_law = law:union_legislature_law
+		international_organization_has_law = law:union_unification_of_crowns_law
+		NOT = { international_organization_has_policy = policy:union_federal_union_policy }
+	}
+
+	union_aligned_legislature_policy = {
+		custom_tags = { union_centralizing }
+		allow = {
+			is_same_ruler_personal_union = yes
+			has_active_senior_partner = yes
+			international_organization_has_policy = policy:union_unified_external_diplomacy_policy
+		}
+		on_activate = {
+			on_union_policy_change_effect = yes
+			apply_same_laws_policy_effect = yes
+			change_union_integration_level = { value = 1 }
+		}
+		on_deactivate = {
+			hidden_effect = {
+				#P:A Removed vanilla reference
+				#remove_law_from_international_organization = law:legislative_authority_law
+			}
+			change_union_integration_level = { value = -1 }
+		}
+		international_organization_modifier = {
+			union_integration_level = 1
+			enabled_union_enforcement_actions = yes
+		}
+		country_modifier = {
+			legislative_efficiency = 0.1
+		}
+		wants_propose_policy = {
+			if = {
+				limit = {
+					scope:recipient = {
+						country_is_senior_partner = { country = root }
+					}
+				}
+				add = {
+					desc = "VOTE_BASE_VALUE"
+					value = 50
+				}
+			}
+			else = {
+				add = {
+					desc = "VOTE_BASE_VALUE"
+					value = -50
+				}
+			}
+		}
+		wants_this_policy_bias = {
+			add = union_member_opinion_on_centralization
+		}
+		wants_keep_policy = {
+			if = {
+				limit = {
+					scope:recipient = {
+						country_is_senior_partner = { country = root }
+					}
+				}
+				add = {
+					desc = "VOTE_IS_SENIOR_PARTNER"
+					value = 1000
+				}
+			}
+			else = {
+				subtract = {
+					desc = "VOTE_IS_JUNIOR_PARTNER"
+					value = 25
+				}
+			}
+			add = {
+				desc = "VOTE_CONSERVATIVE_CLIMATE"
+				value = 50
+			}
+		}
+	}
+	union_federal_legislature_policy = {
+		custom_tags = { union_federalizing }
+		on_activate = {
+			on_union_policy_change_effect = yes
+		}
+		on_deactivate = {
+			hidden_effect = {
+				#P:A Removed vanilla reference
+				#remove_law_from_international_organization = law:legislative_authority_law
+			}
+		}
+		country_modifier = {
+			country_cabinet_efficiency = 0.1
+		}
+		wants_this_policy_bias = {
+			add = union_member_opinion_on_maintain
+		}
+		wants_keep_policy = {
+			add = {
+				desc = "VOTE_CONSERVATIVE_CLIMATE"
+				value = 50
+			}
+		}
+	}
+}
+
+#Unification Law
+# Note: update define_values.txt and 11_union_issue.txt when adding more centralization laws
+REPLACE_OR_CREATE:union_unification_of_crowns_law = {
+	type = international_organization
+	law_category = centralization
+	custom_tags = { forbids_no_policy union_core_law }
+	potential = { 
+		international_organization_type = international_organization_type:union
+	}
+	allow = {
+		international_organization_lifetime >= 50
+		# NOT = { has_cooldown = union_recent_policy_change_cd }
+		international_organization_has_law = law:union_legislature_law
+	}
+	locked = {
+	}
+
+	union_crown_unification_policy = {
+		custom_tags = { union_centralizing }
+		allow = {
+			is_same_ruler_personal_union = yes
+			has_active_senior_partner = yes
+			international_organization_has_policy = policy:union_aligned_legislature_policy
+		}
+		on_activate = {
+			on_union_policy_change_effect = yes
+			change_union_integration_level = { value = 1 }
+		}
+		on_deactivate = {
+			hidden_effect = {
+				remove_law_from_international_organization = law:union_pace_of_unification_law
+				#P:A Removed vanilla reference
+				#remove_law_from_international_organization = law:crown_settlement_law
+			}
+			change_union_integration_level = { value = -1 }
+		}
+		allow_member_annexation = yes
+		international_organization_modifier = {
+			enable_annexation_of_members = yes
+			union_integration_level = 1
+		}
+		annexation_speed = 1
+		wants_propose_policy = {
+			if = {
+				limit = {
+					scope:recipient = {
+						country_is_senior_partner = { country = root }
+					}
+				}
+				add = {
+					desc = "VOTE_BASE_VALUE"
+					value = 50
+				}
+			}
+			else = {
+				add = {
+					desc = "VOTE_BASE_VALUE"
+					value = -50
+				}
+			}
+		}
+		wants_this_policy_bias = {
+			add = union_member_opinion_on_centralization
+			subtract = 25
+		}
+		wants_keep_policy = {
+			add = {
+				desc = "VOTE_CONSERVATIVE_CLIMATE"
+				value = 50
+			}
+		}
+	}
+
+	union_federal_union_policy = {
+		custom_tags = { union_federalizing }
+		on_activate = {
+			on_union_policy_change_effect = yes
+		}
+		on_deactivate = {
+			hidden_effect = {
+				#P:A Removed vanilla reference
+				#remove_law_from_international_organization = law:crown_settlement_law
+			}
+		}
+		opinion_bonus = 25
+		trust_bonus = 5
+		wants_this_policy_bias = {
+			add = union_member_opinion_on_maintain
+		}
+		wants_keep_policy = {
+			if = {
+				limit = {
+					scope:recipient = {
+						NOT = { country_is_senior_partner = { country = root } }
+					}
+				}
+				add = {
+					desc = "VOTE_IS_JUNIOR_PARTNER"
+					value = 25
+				}
+			}
+			add = {
+				desc = "VOTE_CONSERVATIVE_CLIMATE"
+				value = 50
+			}
+		}
+	}
+}
+
+#Unification Pace Law
+REPLACE_OR_CREATE:union_pace_of_unification_law = {
+	type = international_organization
+	law_category = common_laws
+	potential = {
+		international_organization_type = international_organization_type:union
+		international_organization_has_policy = policy:union_crown_unification_policy
+	}
+	allow = {
+	}
+	locked = {
+	}
+
+	union_swift_crown_unification_policy = {
+		allow = {
+			is_same_ruler_personal_union = yes
+			has_active_senior_partner = yes
+		}
+		on_activate = {
+			on_union_policy_change_effect = yes
+			change_union_integration_level = { value = 1 }
+		}
+		on_deactivate = {
+			change_union_integration_level = { value = -1 }
+		}
+		annexation_speed = 1.5
+		international_organization_modifier = {
+			union_integration_level = 1
+			enable_annexation_of_members = yes
+			years_to_annex_members = -10
+		}
+		wants_this_policy_bias = {
+			add = union_member_opinion_on_centralization
+			subtract = 50
+		}
+		wants_keep_policy = {
+			add = {
+				desc = "VOTE_CONSERVATIVE_CLIMATE"
+				value = 50
+			}
+		}
+	}
+	union_rapid_crown_unification_policy = {
+		allow = {
+			is_same_ruler_personal_union = yes
+			has_active_senior_partner = yes
+			OR = {
+				international_organization_has_policy = policy:union_swift_crown_unification_policy
+				international_organization_has_policy = policy:union_rapid_crown_unification_policy
+			}
+		}
+		on_activate = {
+			on_union_policy_change_effect = yes
+			change_union_integration_level = { value = 2 }
+		}
+		on_deactivate = {
+			change_union_integration_level = { value = -2 }
+		}
+		annexation_speed = 2
+		international_organization_modifier = {
+			union_integration_level = 2
+			enable_annexation_of_members = yes
+			years_to_annex_members = -20
+		}
+		wants_this_policy_bias = {
+			add = union_member_opinion_on_centralization
+			subtract = 100
+		}
+		wants_keep_policy = {
+			add = {
+				desc = "VOTE_CONSERVATIVE_CLIMATE"
+				value = 50
+			}
+		}
+	}
+}
+
+#Military Law
+REPLACE_OR_CREATE:union_mutual_offense_law = {
+	type = international_organization
+	law_category = common_laws
+	potential = { 
+		international_organization_type = international_organization_type:union
+	}
+	allow = {
+		international_organization_lifetime >= 25
+		# NOT = { has_cooldown = union_recent_policy_change_cd }
+	}
+	locked = {
+	}
+
+	union_assured_offense_policy = {
+		allow = { policy_is_voting_target = { policy = policy:union_assured_offense_policy } }
+		on_activate = {
+			on_union_policy_change_effect = yes
+		}
+		join_offensive_wars_always = {
+			custom_tooltip = {
+				text = would_not_break_truces_tt
+				trigger_if = {
+					limit = {
+						exists = scope:target
+						exists = scope:recipient
+					}
+					scope:recipient = { NOT = { has_truce_with = scope:target } }
+				}
+				trigger_else = { always = yes }
+			}
+			custom_tooltip = {
+				text = would_no_stability_hit_from_high_opinion_tt
+				trigger_if = {
+					limit = {
+						exists = scope:target
+						exists = scope:recipient
+					}
+					scope:recipient = {
+						opinion = {
+							target = scope:target
+							value < define:NDiplomacy|OPINION_GOOD_RELATIONS
+						}
+					}
+				}
+				trigger_else = { always = yes }
+			}
+		}
+		wants_propose_policy = {
+			if = {
+				limit = {
+					scope:recipient = {
+						NOT = { country_is_senior_partner = { country = root } }
+					}
+				}
+				subtract = {
+					desc = "DIPLOREASON_IS_NOT_LEADER_COUNTRY"
+					value = 1000
+				}
+			}
+			else = {
+				add = {
+					desc = "BIAS_FROM_RULER_TRAITS"
+					value = modifier:bias_for_militarist_policies
+				}
+			}
+		}
+		wants_this_policy_bias = {
+			add = {
+				desc = "VOTE_BASE_VALUE"
+				value = -100
+			}
+            add = {
+                desc = "NEEDS_ALLIES_AGAINST_DIFFICULT_CONQUEST_TARGETS"
+                # Check if the country needs allies at all
+                value = country_needs_offensive_friends
+				multiply = 1.4
+                max = 30
+                min = 0.5
+            }
+			add = io_wants_offensive_war_policy
+		}
+		wants_keep_policy = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = 20
+			}
+		}
+	}
+
+	union_automatic_offense_policy = {
+		allow = { policy_is_voting_target = { policy = policy:union_automatic_offense_policy } }
+		on_activate = {
+			on_union_policy_change_effect = yes
+		}
+		join_offensive_wars_auto_call = {
+			custom_tooltip = {
+				text = would_not_break_truces_tt
+				trigger_if = {
+					limit = {
+						exists = scope:target
+						exists = scope:recipient
+					}
+					scope:recipient = { NOT = { has_truce_with = scope:target } }
+				}
+				trigger_else = { always = yes }
+			}
+			custom_tooltip = {
+				text = would_no_stability_hit_from_high_opinion_tt
+				trigger_if = {
+					limit = {
+						exists = scope:target
+						exists = scope:recipient
+					}
+					scope:recipient = {
+						opinion = {
+							target = scope:target
+							value < define:NDiplomacy|OPINION_GOOD_RELATIONS
+						}
+					}
+				}
+				trigger_else = { always = yes }
+			}
+		}
+		wants_propose_policy = {
+			if = {
+				limit = {
+					scope:recipient = {
+						NOT = { country_is_senior_partner = { country = root } }
+					}
+				}
+				subtract = {
+					desc = "DIPLOREASON_IS_NOT_LEADER_COUNTRY"
+					value = 1000
+				}
+			}
+			else = {
+				subtract = {
+					desc = "DIPLOREASON_BASE"
+					value = 20
+				}
+				add = {
+					desc = "BIAS_FROM_RULER_TRAITS"
+					value = modifier:bias_for_militarist_policies
+				}
+			}
+			if = {
+				limit = {
+					scope:recipient = {
+						international_organization_has_policy = policy:union_possible_offense_policy
+					}
+				}
+				subtract = {
+					desc = "WE_ALREADY_HAVE_A_BETTER_POLICY"
+					value = 1000
+				}
+			}
+		}
+		wants_this_policy_bias = {
+			add = {
+				desc = "VOTE_BASE_VALUE"
+				value = -50
+			}
+            add = {
+                desc = "NEEDS_ALLIES_AGAINST_DIFFICULT_CONQUEST_TARGETS"
+                # Check if the country needs allies at all
+                value = country_needs_offensive_friends
+				multiply = 1.2
+                max = 30
+                min = 0.5
+            }
+			add = io_wants_offensive_war_policy
+		}
+		wants_keep_policy = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = 20
+			}
+		}
+	}
+
+	union_possible_offense_policy = {
+		allow = { policy_is_voting_target = { policy = policy:union_possible_offense_policy } }
+		on_activate = {
+			on_union_policy_change_effect = yes
+		}
+		join_offensive_wars_can_call = {
+			custom_tooltip = {
+				text = would_not_break_truces_tt
+				trigger_if = {
+					limit = {
+						exists = scope:target
+						exists = scope:recipient
+					}
+					scope:recipient = { NOT = { has_truce_with = scope:target } }
+				}
+				trigger_else = { always = yes }
+			}
+			custom_tooltip = {
+				text = would_no_stability_hit_from_high_opinion_tt
+				trigger_if = {
+					limit = {
+						exists = scope:target
+						exists = scope:recipient
+					}
+					scope:recipient = {
+						opinion = {
+							target = scope:target
+							value < define:NDiplomacy|OPINION_GOOD_RELATIONS
+						}
+					}
+				}
+				trigger_else = { always = yes }
+			}
+		}
+		wants_propose_policy = {
+			if = {
+				limit = {
+					scope:recipient = {
+						NOT = { country_is_senior_partner = { country = root } }
+					}
+				}
+				subtract = {
+					desc = "DIPLOREASON_IS_NOT_LEADER_COUNTRY"
+					value = 1000
+				}
+			}
+			else = {
+				add = {
+					desc = "BIAS_FROM_RULER_TRAITS"
+					value = modifier:bias_for_militarist_policies
+				}
+			}
+			if = {
+				limit = {
+					scope:recipient = {
+						OR = {
+							international_organization_has_policy = policy:union_automatic_offense_policy
+							international_organization_has_policy = policy:union_assured_offense_policy
+						}
+					}
+				}
+				subtract = {
+					desc = "WE_ALREADY_HAVE_A_BETTER_POLICY"
+					value = 1000
+				}
+			}
+		}
+		wants_this_policy_bias = {
+			add = {
+				desc = "VOTE_BASE_VALUE"
+				value = -25
+			}
+            add = {
+                desc = "NEEDS_ALLIES_AGAINST_DIFFICULT_CONQUEST_TARGETS"
+                # Check if the country needs allies at all
+                value = country_needs_offensive_friends
+                max = 30
+                min = 0.5
+            }
+			add = io_wants_offensive_war_policy
+		}
+		wants_keep_policy = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = 20
+			}
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/laws/00_religious.txt
+REPLACE_OR_CREATE:slave_conversion = {
+	law_category = religious
+	potential = {
+
+	}
+
+	allow_slave_religion = {
+		country_modifier = {
+			global_slaves_goods_output_modifier = 0.1
+			global_slaves_max_literacy = 1
+			global_slaves_food_consumption = 0.02
+			global_slave_pop_satisfaction = 0.05
+			clergy_estate_target_satisfaction = small_permanent_target_satisfaction_penalty
+			monthly_towards_humanist = societal_value_monthly_move
+		}
+		estate_preferences = {
+			peasants_estate
+		}
+		years = 2
+	}
+
+	force_slave_conversion = {
+		country_modifier = {
+			allow_slave_conversion = yes
+			unemployed_slave_promotion = 0.001
+			monthly_slave_rebel_growth = 0.0005
+
+			monthly_towards_spiritualist = societal_value_monthly_move
+		}
+		estate_preferences = {
+			clergy_estate
+		}
+		years = 2
+	}
+
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/laws/00_republic.txt
+REPLACE_OR_CREATE:republican_foundation_law = {
+	law_category = administrative
+
+	law_gov_group = republic 
+
+	potential = {
+		government_type = government_type:republic
+	}
+
+	republicanism_policy = {
+		country_modifier = {
+			monthly_republican_tradition = 0.1
+		}
+		estate_preferences = {
+			burghers_estate
+		}
+		years = 2
+	}
+	authoritarianism_policy = {
+		country_modifier = {
+			global_monthly_control = 0.002
+		}
+		estate_preferences = {
+			nobles_estate	
+		}
+		years = 2
+	}
+	political_dynasties_policy = {
+		country_modifier = {
+			diplomatic_capacity = 1
+			nobles_estate_target_satisfaction = medium_permanent_target_satisfaction
+			global_nobles_estate_power = 0.1
+		}
+		estate_preferences = {
+			nobles_estate
+		}
+		years = 2
+	}
+	meritocratic_rule_policy = {
+		country_modifier = {
+			global_merchant_capacity_modifier = 0.05
+			burghers_estate_target_satisfaction = medium_permanent_target_satisfaction
+			global_burghers_estate_power = 0.1
+		}
+		estate_preferences = {
+			burghers_estate
+		}
+		years = 2
+	}
+	virtues_of_politeia_policy = {
+		country_modifier = {
+			global_estate_target_satisfaction = small_permanent_target_satisfaction
+			peasants_estate_target_satisfaction = medium_permanent_target_satisfaction
+			global_peasants_estate_power = 0.1
+			monthly_towards_free_subjects = societal_value_minor_monthly_move
+		}
+		estate_preferences = {
+			peasants_estate
+		}
+		years = 2
+	}
+	religious_values_policy = {
+		country_modifier = {
+			tolerance_own = 1
+			clergy_estate_target_satisfaction = medium_permanent_target_satisfaction
+			global_clergy_estate_power = 0.1
+		}
+		estate_preferences = {
+			clergy_estate
+		}
+		years = 2
+	}
+}
+
+REPLACE_OR_CREATE:republican_election_law = {
+	law_category = administrative
+
+	law_gov_group = republic 
+
+	potential = {
+		government_type = government_type:republic		
+	}
+	allow = { has_regular_elections = yes }
+	consolidated_power = {
+		country_modifier = {
+			election_term_in_months = 12
+		}
+		estate_preferences = {
+			nobles_estate
+			burghers_estate
+		}
+		years = 2
+	}
+	frequent_elections = {
+		country_modifier = {
+			election_term_in_months = -12
+		}
+		estate_preferences = {
+			clergy_estate
+		}
+		years = 2
+	}
+}
+
+REPLACE_OR_CREATE:republican_power_law = {
+	law_category = administrative
+
+	law_gov_group = republic 
+
+	potential = {
+		government_type = government_type:republic
+	}
+
+	broad_executive_power_policy = {
+		country_modifier = {
+			country_cabinet_efficiency = 0.2
+		}
+		estate_preferences = {
+			burghers_estate
+		}
+		years = 2
+	}
+	devolution_of_powers_policy = {
+		country_modifier = {
+			government_size = 1
+			monthly_towards_decentralization = societal_value_monthly_move
+		}
+		estate_preferences = {
+			clergy_estate
+		}
+		years = 2
+	}
+	supreme_magistrate_policy  = {
+		country_modifier = {
+			monthly_republican_tradition = -0.05
+			global_crown_estate_power = 0.2
+			monthly_towards_autocracy = societal_value_monthly_move
+		}
+		estate_preferences = {
+			crown_estate
+		}
+		years = 2
+	}
+	new_men_policy = {
+		country_modifier = {
+			change_heir_selection_cost_modifier = -0.25
+			set_cabinet_member_cost_modifier = -0.1
+			replace_cabinet_member_cost_modifier = -0.1
+		}
+		estate_preferences = {
+			peasants_estate
+		}
+		years = 2
+	}
+}
+
+REPLACE_OR_CREATE:principle_of_administration_law = {
+	law_category = administrative
+
+	law_gov_group = republic 
+
+	potential = {
+		government_type = government_type:republic
+	}
+
+	political_principle = {
+		country_modifier = {
+			monthly_towards_plutocracy = societal_value_monthly_move
+			global_distance_from_capital_speed_propagation = 0.1
+		}
+		estate_preferences = {
+			nobles_estate
+		}
+		years = 2
+	}
+	moral_principle = {
+		country_modifier = {
+			clergy_estate_target_satisfaction = medium_permanent_target_satisfaction
+			monthly_towards_conciliatory = societal_value_monthly_move
+		}
+		estate_preferences = {
+			clergy_estate
+		}
+		years = 2
+	}
+	protection_principle = {
+		country_modifier = {
+			global_defensive = 0.1
+			monthly_towards_inward = societal_value_monthly_move
+		}
+		estate_preferences = {
+			peasants_estate
+		}
+		years = 2
+	}
+	military_principle = {
+		country_modifier = {
+			global_separatism = -0.1
+			monthly_towards_belligerent = societal_value_monthly_move
+		}
+		estate_preferences = {
+			burghers_estate
+		}
+		years = 2
+	}
+	commercialist_principle = {
+		potential = {
+			country_type = building
+		}
+		country_modifier = {
+			trade_sea_efficiency = medium_trade_sea_efficiency_bonus
+		}
+		estate_preferences = {
+			burghers_estate
+		}
+		years = 2
+	}
+}
+
+REPLACE_OR_CREATE:republican_electorate_law = {
+	law_category = administrative
+
+	law_gov_group = republic 
+
+	potential = {
+		government_type = government_type:republic
+	}
+
+	landholders = {
+		country_modifier = {
+			nobles_estate_levy_size = 0.10
+			levy_combat_efficiency_modifier = 0.05
+			nobles_estate_target_satisfaction = small_permanent_target_satisfaction
+			global_nobles_estate_power = 0.25
+			monthly_towards_serfdom = societal_value_monthly_move
+		}
+		estate_preferences = {
+			nobles_estate
+		}
+		years = 2
+	}
+	citizenry = {
+		country_modifier = {
+			burghers_estate_levy_size = 0.10
+			levy_combat_efficiency_modifier = 0.05
+			burghers_estate_target_satisfaction = small_permanent_target_satisfaction
+			global_burghers_estate_power = 0.25
+		}
+		estate_preferences = {
+			burghers_estate
+		}
+		years = 2
+	}
+	dynastic_rule_policy = {
+		country_modifier = {
+			monthly_towards_aristocracy = societal_value_monthly_move
+			diplomatic_reputation = diplomatic_reputation_weak_bonus
+		}
+		estate_preferences = {
+			clergy_estate
+		}
+		years = 2
+	}
+	board_of_admirals_policy = {
+		allow = {
+			num_of_ports > 0
+		}
+		country_modifier = {
+			navy_tradition_decay = -0.001
+			monthly_towards_naval = societal_value_monthly_move
+		}
+		estate_preferences = {
+			burghers_estate
+		}
+		years = 2
+	}
+	military_rulership_policy = {
+		country_modifier = {
+			army_tradition_decay = -0.001
+			levy_combat_efficiency_modifier = 0.20
+			monthly_towards_land = societal_value_monthly_move
+		}
+		estate_preferences = {
+			nobles_estate
+		}
+		years = 2
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/laws/01_common.txt
+REPLACE_OR_CREATE:mining_law = {
+	law_category = socioeconomic
+
+	nobles_mining_law = {
+		country_modifier = {
+			global_rgo_build_time = -0.1
+			monthly_towards_traditional_economy = societal_value_minor_monthly_move
+			monthly_towards_aristocracy = societal_value_monthly_move
+			nobles_estate_target_satisfaction = small_permanent_target_satisfaction
+		}
+		estate_preferences = {
+			nobles_estate
+		}
+		years = 2
+	}
+	burghers_mining_law = {
+		country_modifier = {
+			expand_rgo_mining_cost_modifier = -0.1
+			monthly_towards_capital_economy = societal_value_minor_monthly_move
+			monthly_towards_plutocracy = societal_value_monthly_move
+			burghers_estate_target_satisfaction = small_permanent_target_satisfaction
+		}
+		estate_preferences = {
+			burghers_estate
+		}
+		years = 2
+	}
+	peasants_mining_law = {
+		country_modifier = {
+			monthly_towards_free_subjects = societal_value_monthly_move
+			peasants_estate_target_satisfaction = small_permanent_target_satisfaction
+		}
+		estate_preferences = {
+			peasants_estate
+		}
+		years = 2
+	}
+
+}
+
+REPLACE_OR_CREATE:coin_laws = {
+	law_category = socioeconomic
+
+	gold_and_silver_coins = {
+		country_modifier = {
+			
+			
+			goods_gold_used_for_minting = yes
+			silver_used_for_minting = yes
+			
+			minting_inflation_threshold = 0.03
+			minting_income_factor = 0.1
+		}
+		estate_preferences = {
+			crown_estate
+		}
+
+		ai_will_do = {
+			if = {
+				limit = {
+					root = {
+						capital.market = {
+							"goods_supply_in_market(goods:goods_gold)" > 0
+							"goods_supply_in_market(goods:silver)" > 0
+						}
+					}
+				}
+				add = {
+					desc = "has gold and silver"
+					value = 200
+				}
+			}
+		}
+
+		years = 2
+	}
+
+	gold_coins = {
+		country_modifier = {
+			goods_gold_used_for_minting = yes
+			goods_gold_impacts_inflation = 0.1
+			silver_impacts_inflation = -1.0
+
+			minting_inflation_threshold = 0.01
+			minting_income_factor = 0.1
+		}
+		estate_preferences = {
+			crown_estate
+		}
+
+		ai_will_do = {
+			if = {
+				limit = {
+					root = {
+						capital.market = {
+							"goods_supply_in_market(goods:goods_gold)" > 0
+						}
+					}
+				}
+				add = {
+					desc = "has gold"
+					value = 100
+				}
+			}
+		}
+
+		years = 2
+	}
+
+	silver_coins = {
+		country_modifier = {
+			silver_used_for_minting = yes
+			silver_impacts_inflation = 0.1
+			goods_gold_impacts_inflation = -1.0
+
+			minting_inflation_threshold = 0.01
+			minting_income_factor = 0.1
+		}
+		estate_preferences = {
+			crown_estate
+		}
+
+		ai_will_do = {
+			if = {
+				limit = {
+					root = {
+						capital.market = {
+							"goods_supply_in_market(goods:silver)" > 0
+						}
+					}
+				}
+				add = {
+					desc = "has silver"
+					value = 100
+				}
+			}
+		}
+
+
+		years = 2
+	}
+
+	copper_coins = {
+		country_modifier = {
+			copper_used_for_minting = yes
+			copper_impacts_inflation = 0.1
+			goods_gold_impacts_inflation = -1.0
+			silver_impacts_inflation = -1.0
+
+			minting_inflation_threshold = -0.025
+			minting_income_factor = 0.2
+		}
+		estate_preferences = {
+			crown_estate
+		}
+		years = 2
+	}
+
+	social_debt = {
+		potential = {
+			OR = {
+				capital.market = {
+					"goods_supply_in_market(goods:goods_gold)" <= 0
+					"goods_supply_in_market(goods:silver)" <= 0
+					"goods_supply_in_market(goods:copper)" <= 0
+				}
+			}
+		}
+		country_modifier = {
+			goods_gold_impacts_inflation = -1.0
+			silver_impacts_inflation = -1.0
+
+			minting_inflation_threshold = 0.01
+			minting_income_factor = 0.01
+		}
+		estate_preferences = {
+			crown_estate
+		}
+		ai_will_do = {
+			if = {
+				limit = {
+					capital.market = {
+						"goods_supply_in_market(goods:goods_gold)" <= 0
+						"goods_supply_in_market(goods:silver)" <= 0
+						"goods_supply_in_market(goods:copper)" <= 0
+					}
+				}
+				add = {
+					desc = "has no metals"
+					value = 200
+				}
+			}
+		}
+		years = 2
+	}
+}
+
+REPLACE_OR_CREATE:cultural_traditions_law = {
+	law_category = socioeconomic
+	martial_society = {
+		country_modifier = {
+			monthly_army_tradition = 0.05
+			monthly_towards_belligerent = societal_value_monthly_move
+		}
+		estate_preferences = {
+			nobles_estate
+		}
+		years = 2
+	}
+	civil_society = {
+		country_modifier = {
+			peasants_estate_max_tax = 0.025
+			monthly_towards_conciliatory = societal_value_monthly_move
+		}
+		estate_preferences = {
+			peasants_estate
+		}
+		years = 2
+	}
+	maritime_society = {
+		unique = yes
+		potential = {
+			num_of_ports > 0
+		}
+		country_modifier = {
+			navy_tradition_decay = -0.001
+			monthly_towards_naval = societal_value_minor_monthly_move
+		}
+		estate_preferences = {
+			burghers_estate
+		}
+		years = 2
+	}
+}
+
+REPLACE_OR_CREATE:marriage_law = {
+	law_category = religious
+	monogamous_marriage = {
+		country_modifier = {
+			female_spouses = 1
+			male_spouses = 1
+		}
+		estate_preferences = {
+			clergy_estate
+		}
+		years = 2
+	}
+	polygyny = {
+		country_modifier = {
+			female_spouses = 4
+			male_spouses = 1
+		}
+		estate_preferences = {
+			clergy_estate
+		}
+		years = 2
+	}
+	dishu_system = {
+		unique = yes
+		potential = {
+			OR = {
+				culture.language.language_family ?= language_family:chinese_language_family
+				court_language.language_family ?= language_family:chinese_language_family
+				culture.language = language:korean_language
+				court_language = language:korean_language
+				culture.language = language:vietnamese_language
+				court_language = language:vietnamese_language
+				culture.language = language:japanese_language
+				court_language = language:japanese_language
+			}
+		}
+		country_modifier = {
+			female_spouses = 4
+			male_spouses = 1
+		}
+		estate_preferences = {
+			clergy_estate
+		}
+		years = 2
+	}
+	celibacy = {
+		potential = {
+			government_type = government_type:theocracy
+		}
+		country_modifier = {
+			female_spouses = 0
+			male_spouses = 0
+			clergy_estate_target_satisfaction = small_permanent_target_satisfaction
+			country_marriage_banned = yes
+		}
+		estate_preferences = {
+			clergy_estate
+		}
+		years = 2
+	}
+}
+
+REPLACE_OR_CREATE:education_elites_law = {
+	law_category = socioeconomic
+	potential = {}
+
+	allow = { total_effective_building_levels:academy > 0 }
+
+	# Policies
+	forums_of_thought = {
+		potential = {
+			modifier:block_forums_of_thought = no
+			OR = {
+				"estate_power(estate_type:crown_estate)" >= 0.6
+				"estate_power(estate_type:clergy_estate)" <= 0.25
+			}
+		}
+		country_modifier = {
+			clergy_estate_target_satisfaction = medium_permanent_target_satisfaction_penalty
+			monthly_towards_innovative = societal_value_tiny_monthly_move
+			global_institution_growth_modifier = 0.20
+		}
+		estate_preferences = {
+			peasants_estate
+			burghers_estate
+		}
+		years = 2
+	}
+
+	mixed_institutions = {
+		country_modifier = {
+			num_possible_artists = 1
+			monthly_towards_innovative = societal_value_tiny_monthly_move
+			global_burghers_max_literacy = 5
+			global_nobles_max_literacy = 5
+		}
+		estate_preferences = {
+			burghers_estate
+		}
+		years = 2
+	}
+
+	clerical_institutions = {
+		potential = { NOT = { government_type = government_type:theocracy } }
+		country_modifier = {
+			clergy_estate_target_satisfaction = medium_permanent_target_satisfaction
+			monthly_towards_spiritualist = societal_value_tiny_monthly_move
+			global_clergy_max_literacy = 10
+		}
+		estate_preferences = {
+			clergy_estate
+		}
+		years = 2
+	}
+
+	education_of_the_missionaries = {
+		potential = { government_type = government_type:theocracy }
+		country_modifier = {
+			global_pop_conversion_speed = 0.05
+			clergy_estate_target_satisfaction = medium_permanent_target_satisfaction
+			monthly_towards_spiritualist = societal_value_tiny_monthly_move
+			global_clergy_max_literacy = 15
+		}
+		estate_preferences = {
+			clergy_estate
+		}
+		years = 2
+	}
+
+	education_of_the_theocrat = {
+		potential = { government_type = government_type:theocracy }
+		country_modifier = {
+			global_crown_estate_power = 0.1
+		}
+		estate_preferences = {
+			crown_estate
+		}
+		years = 2
+	}
+
+	education_of_the_court = {
+		country_modifier = {
+			replace_cabinet_member_cost_modifier = -0.15
+			global_nobles_max_literacy = 5
+			country_cabinet_efficiency = 0.05
+
+			monthly_towards_aristocracy = societal_value_minor_monthly_move
+		}
+		estate_preferences = {
+			nobles_estate
+		}
+		years = 2
+	}
+
+	education_of_the_people = {
+		country_modifier = {
+			nobles_estate_target_satisfaction = medium_permanent_target_satisfaction_penalty
+			clergy_estate_target_satisfaction = medium_permanent_target_satisfaction_penalty
+			global_burghers_max_literacy = 5
+			global_peasants_max_literacy = 5
+			global_soldiers_max_literacy = 5
+			global_laborers_max_literacy = 5
+
+			monthly_towards_humanist = societal_value_monthly_move
+			monthly_towards_innovative = societal_value_minor_monthly_move
+		}
+		estate_preferences = {
+			burghers_estate
+			peasants_estate
+		}
+		years = 2
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/laws/01_military_laws.txt
+REPLACE_OR_CREATE:army_doctrine_law = {
+	law_category = military
+	levy_policy = {
+		country_modifier = {
+			global_levy_size_modifier = 0.2
+			army_maintenance_efficiency = -0.3
+		}
+		estate_preferences = {
+			nobles_estate
+		}
+		years = 2
+
+	}
+	mercenary_policy = {
+		country_modifier = {
+			mercenary_maintenance_efficiency = 0.25
+			global_mercenaries_modifier = 0.2
+			mercenary_range_modifier = 0.1
+			hire_mercenary_premium_cost_modifier = -0.10
+		}
+		estate_preferences = {
+			burghers_estate
+		}
+		years = 2
+	}
+	standing_army_policy = {
+		country_modifier = {
+			army_maintenance_efficiency = 0.2
+			expected_army_size_modifier = 0.1
+		}
+		estate_preferences = {
+			peasants_estate
+		}
+		years = 2
+	}
+	professional_soldiery_policy = {
+		country_modifier = {
+			monthly_army_tradition = 0.05
+			army_maintenance_efficiency = 0.3
+			expected_army_size_modifier = 0.1
+			fort_maintenance_efficiency = 0.2
+			global_levy_size_modifier = -0.2
+
+		}
+		estate_preferences = {
+			peasants_estate
+		}
+		years = 2
+	}
+}
+
+REPLACE_OR_CREATE:battle_leadership_law = {
+	law_category = military
+	noble_command_policy = {
+		unique = yes
+		country_modifier = {
+			no_lowborn_leaders = yes
+			army_tradition_from_battle = 1
+			nobles_estate_satisfaction_recovery = 0.001
+			
+			monthly_towards_aristocracy = societal_value_monthly_move
+		}
+		estate_preferences = {
+			nobles_estate
+		}
+		years = 2
+	}
+	meritocratic_leadership_policy = {
+		country_modifier = {
+			military_tactics = 0.1
+			monthly_towards_free_subjects = societal_value_minor_monthly_move
+			nobles_estate_target_satisfaction = small_permanent_target_satisfaction_penalty
+		}
+		estate_preferences = {
+			burghers_estate
+		}
+		years = 2
+	}
+	ruler_general_policy = {
+		country_modifier = {
+			army_tradition_decay = -0.001
+			monthly_legitimacy = 0.05
+			monthly_republican_tradition = 0.05
+			monthly_devotion = 0.1
+			monthly_horde_unity = 0.1
+			monthly_tribal_cohesion = 0.1
+			ruler_must_be_commander_during_war = yes
+			monthly_towards_centralization = societal_value_minor_monthly_move
+			monthly_towards_autocracy = societal_value_monthly_move
+		}
+		country_modifier = {
+			potential_trigger = {
+				has_ruler = yes
+				ruler = {
+					is_female = yes
+				}
+			}
+			allow_female_leader = yes
+		}
+		estate_preferences = {
+			crown_estate
+			nobles_estate
+		}
+		years = 2
+	}
+
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/laws/02_distribution_of_power.txt
+REPLACE_OR_CREATE:distribution_of_power_law  = {
+	law_category = estates
+
+
+	dop_traditional_distribution_of_power = {
+		country_modifier = {
+			global_estate_target_satisfaction = small_permanent_target_satisfaction
+			global_crown_estate_power = -0.1
+			monthly_legitimacy = 0.05
+			monthly_republican_tradition = 0.02
+			monthly_devotion = 0.05
+			monthly_horde_unity = 0.05
+			monthly_tribal_cohesion = 0.03
+			monthly_towards_decentralization = societal_value_monthly_move
+			monthly_towards_democracy = societal_value_tiny_monthly_move
+		}
+		estate_preferences = {
+			nobles_estate
+			clergy_estate
+			burghers_estate
+		}
+		years = 2
+	}
+
+	dop_favor_the_ruler = {
+		country_modifier = {
+			global_crown_estate_power = 0.33
+			global_estate_target_satisfaction = medium_permanent_target_satisfaction_penalty
+			monthly_towards_autocracy = societal_value_monthly_move
+		}
+		estate_preferences = {
+			crown_estate
+		}
+		years = 2
+	}
+	
+	dop_favor_the_nobles = {
+		country_modifier = {
+			nobles_estate_max_tax = 0.1
+			nobles_estate_agenda_impact = 0.1
+			global_nobles_food_consumption = 0.1
+			monthly_towards_aristocracy = societal_value_monthly_move
+		}
+		estate_preferences = {
+			nobles_estate
+		}
+		years = 2
+	}
+
+	dop_favor_the_burghers = {
+		country_modifier = {
+			burghers_estate_max_tax = 0.1
+			burghers_estate_agenda_impact = 0.1
+			global_burghers_food_consumption = 0.1
+			court_language_is_market_language_importance_modifier = 1.5
+			monthly_towards_plutocracy = societal_value_monthly_move
+		}
+		estate_preferences = {
+			burghers_estate
+		}
+		years = 2
+	}
+
+	dop_favor_the_clergy = {
+		country_modifier = {
+			clergy_estate_max_tax = 0.1
+			clergy_estate_agenda_impact = 0.1
+			global_clergy_food_consumption = 0.1
+			court_language_is_liturgical_language_importance_modifier = 1.5
+			monthly_towards_spiritualist = societal_value_monthly_move
+		}
+		estate_preferences = {
+			clergy_estate
+		}
+		years = 2
+	}
+
+	dop_favor_the_commoners = {
+		country_modifier = {
+			peasants_estate_max_tax = 0.1
+			peasants_estate_agenda_impact = 0.1
+			global_peasants_food_consumption = 0.1
+			global_laborers_food_consumption = 0.1
+			court_language_is_common_language_importance_modifier = 1.5
+			monthly_towards_free_subjects = societal_value_monthly_move
+			monthly_towards_democracy = societal_value_monthly_move
+		}
+		estate_preferences = {
+			peasants_estate
+		}
+		years = 2
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/laws/03_estate_laws.txt
+#P:A TODO Manual cleanup of file required
+#Unlocked in the Age of 
+REPLACE_OR_CREATE:nobles_rights_laws = {
+	law_category = estates
+	strengthen_nobles_rights_policy = {
+		country_modifier = {
+			nobles_estate_target_satisfaction = medium_permanent_target_satisfaction
+			global_nobles_estate_power = 0.1
+			nobles_estate_levy_size = 0.2
+			crown_estate_power_from_cabinet = -0.66
+		}
+		estate_preferences = {
+			nobles_estate
+		}
+		years = 2
+	}
+	curtail_nobles_policy = {
+		country_modifier = {
+			nobles_estate_target_satisfaction = medium_permanent_target_satisfaction_penalty
+			global_nobles_estate_power = -0.1
+			nobles_estate_max_tax = 0.1
+			monthly_towards_centralization = societal_value_minor_monthly_move
+			nobles_estate_power_from_cabinet = -0.66
+		}
+		estate_preferences = {
+			burghers_estate
+		}
+		years = 2
+	}
+	rural_nobles_authority_policy = {
+		country_modifier = {
+			nobles_estate_target_satisfaction = small_permanent_target_satisfaction
+			monthly_towards_serfdom = societal_value_monthly_move
+			global_nobles_estate_power = 0.05
+			fort_maintenance_efficiency = 0.4
+		}
+		estate_preferences = {
+			nobles_estate
+		}
+		years = 2
+	}
+	nobles_electorate_policy = {
+		potential = {
+			government_type = government_type:monarchy
+		}
+		country_modifier = {
+			nobles_estate_target_satisfaction = medium_permanent_target_satisfaction
+			global_nobles_estate_power = 0.1
+			monthly_legitimacy = 0.05
+		}
+		estate_preferences = {
+			nobles_estate
+		}
+		years = 2
+		on_activate = {
+			unlock_heir_selection_effect = { type = elective_succession }
+			unlock_heir_selection_effect = { type = dynastic_elective_succession }
+		}
+		on_deactivate = {
+			lock_heir_selection_effect = { type = elective_succession }
+			lock_heir_selection_effect = { type = dynastic_elective_succession }
+		}
+	}
+}
+
+#Unlocked in the Age of 
+REPLACE_OR_CREATE:burghers_rights_laws = {
+	law_category = estates
+	strengthen_merchant_rights_policy = {
+		country_modifier = {
+			burghers_estate_target_satisfaction = medium_permanent_target_satisfaction
+			monthly_towards_plutocracy = societal_value_minor_monthly_move
+			global_burghers_estate_power = 0.1
+			selling_efficiency = small_trade_efficiency_bonus
+		}
+		estate_preferences = {
+			burghers_estate
+		}
+		years = 2
+	}
+	curtail_merchant_privileges_policy = {
+		country_modifier = {
+			burghers_estate_target_satisfaction = medium_permanent_target_satisfaction_penalty
+			global_burghers_estate_power = -0.1
+			burghers_estate_max_tax = 0.1
+			monthly_towards_centralization = societal_value_minor_monthly_move
+			burghers_estate_power_from_cabinet = -0.66
+		}
+		estate_preferences = {
+			nobles_estate
+			clergy_estate
+		}
+		years = 2
+	}
+	merchant_associations_policy  = {
+		country_modifier = {
+			burghers_estate_target_satisfaction = small_permanent_target_satisfaction
+			monthly_towards_plutocracy = societal_value_minor_monthly_move
+			global_burghers_estate_power = 0.05
+			global_production_efficiency = medium_production_efficiency_bonus
+			peasants_estate_allowed_in_cabinet = yes
+		}
+		estate_preferences = {
+			burghers_estate
+			peasants_estate
+		}
+		years = 2
+	}
+	#merchant_colonization_policy = {
+	#	country_modifier = {
+	#		global_burghers_estate_power = 0.05
+	#		colonial_migration_size_modifier = 0.25
+	#		monthly_towards_outward = societal_value_minor_monthly_move
+	#	}
+	#	estate_preferences = {
+	#		burghers_estate
+	#	}
+	#	years = 2
+	#}
+}
+
+#Unlocked in the Age of 
+REPLACE_OR_CREATE:clergy_rights_laws = {
+	law_category = estates
+	strengthen_clergy_rights_policy = {
+		country_modifier = {
+			clergy_estate_target_satisfaction = medium_permanent_target_satisfaction
+			global_clergy_estate_power = 0.1
+			global_pop_conversion_speed_modifier = 0.15
+			monthly_towards_traditionalist = societal_value_minor_monthly_move
+		}
+		estate_preferences = {
+			clergy_estate
+		}
+		years = 2
+	}
+	curtail_clergy_policy = {
+		country_modifier = {
+			clergy_estate_max_tax = 0.1
+
+			clergy_estate_target_satisfaction = medium_permanent_target_satisfaction_penalty
+			global_clergy_estate_power = -0.1
+			court_language_is_liturgical_language_importance_modifier = -1.5
+			monthly_towards_humanist = societal_value_minor_monthly_move
+		}
+		estate_preferences = {
+			burghers_estate
+		}
+		years = 2
+	}
+	#separate_clergy_from_state_policy = {
+	#	potential = {
+	#		NOT = { government_type = government_type:theocracy }
+	#	}
+	#	country_modifier = {
+	#		clergy_estate_target_satisfaction = clergy_removed_from_state_policy
+	#		global_clergy_estate_power = -0.5
+	#		clergy_estate_max_tax = 1
+	#		court_language_is_liturgical_language_importance_modifier = -3.0
+	#		clergy_estate_power_from_cabinet = -0.66
+	#	}
+	#	estate_preferences = {
+	#		crown_estate
+	#		burghers_estate
+	#	}
+	#	years = 2
+	#}
+}
+
+#Unlocked in the Age of 
+REPLACE_OR_CREATE:crown_rights_laws = {
+	law_category = estates
+	locked = {
+		AND = {
+			has_policy = royal_authority_policy
+			#situation:the_revolution = { situation_is_active = yes } #P:A Removed vanilla reference
+			always = no #P:A Removed vanilla reference
+		}
+	}
+	royal_authority_policy = {
+		allow = {
+			#NOT = { has_reform = government_reform:rule_of_the_sejm } #P:A Removed vanilla reference
+			NOT = { has_country_modifier = reinstated_the_parliament_modifier }
+		}
+		country_modifier = {
+			global_crown_estate_power = 0.2
+			global_estate_target_satisfaction = medium_permanent_target_satisfaction_penalty
+			monthly_towards_autocracy = societal_value_monthly_move #P:A Was monthly_towards_absolutism (absolutism_vs_liberalism is removed)
+		}
+		estate_preferences = {
+			crown_estate
+		}
+		years = 2
+	}
+	equal_power_relation_policy = {
+		allow = {
+			#NOT = { has_reform = government_reform:rule_of_the_sejm } #P:A Removed vanilla reference
+		}
+		country_modifier = {
+			global_crown_estate_power = 0.05
+			global_nobles_estate_power = 0.05
+			global_burghers_estate_power = 0.05
+			global_clergy_estate_power = 0.05
+			global_peasants_estate_power = 0.05
+		}
+		estate_preferences = {
+			crown_estate
+			nobles_estate
+			clergy_estate
+			burghers_estate
+			peasants_estate
+		}
+		years = 2
+	}
+	figurehead_position_policy = {
+		country_modifier = {
+			nobles_estate_target_satisfaction = medium_permanent_target_satisfaction
+			burghers_estate_target_satisfaction = medium_permanent_target_satisfaction
+			clergy_estate_target_satisfaction = medium_permanent_target_satisfaction
+			peasants_estate_target_satisfaction = medium_permanent_target_satisfaction
+			crown_estate_power_from_cabinet = -0.66
+		}
+		estate_preferences = {
+			nobles_estate
+			clergy_estate
+			burghers_estate
+			peasants_estate
+		}
+		years = 2
+	}
+}
+
+#Unlocked in the Age of 
+REPLACE_OR_CREATE:peasants_rights_laws = {
+	law_category = estates
+	strengthen_peasants_rights_policy = {
+		country_modifier = {
+			peasants_estate_target_satisfaction = medium_permanent_target_satisfaction
+			global_peasants_estate_power = 0.1
+			global_estate_target_satisfaction = medium_permanent_target_satisfaction
+			court_language_is_common_language_importance_modifier = 1.5
+			peasants_estate_allowed_in_cabinet = yes
+		}
+		estate_preferences = {
+			peasants_estate
+		}
+		years = 2
+	}
+	curtail_peasants_policy = {
+		country_modifier = {
+			peasants_estate_target_satisfaction = medium_permanent_target_satisfaction_penalty
+			global_peasants_estate_power = -0.1
+			global_max_rgo_size_modifier = 0.1
+			court_language_is_common_language_importance_modifier = -1.5
+			monthly_towards_centralization = societal_value_minor_monthly_move
+		}
+		estate_preferences = {
+			nobles_estate
+		}
+		years = 2
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/laws/20_shogunate.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:clan_residence = {
+	type = international_organization
+	law_category = administrative
+	
+	potential = {
+		#international_organization_type = international_organization_type:japanese_shogunate #P:A Removed vanilla reference
+		always = no #P:A Removed vanilla reference
+	}
+	allow = {
+		leader_country ?= { 
+			at_war = no
+			stability >= stability_extreme_bonus
+		}
+		#situation:nanbokuchou = { situation_has_ended = yes } #P:A Removed vanilla reference
+		always = no #P:A Removed vanilla reference
+	}
+	locked = {
+	}
+
+	requires_vote = no
+
+	appointed_posts_policy = {
+		years = 2
+		on_pay_price = {
+			#international_organization:japanese_shogunate.leader_country ?= { #P:A Removed vanilla reference
+				#add_stability = stability_extreme_penalty
+			#}
+		}
+		country_modifier = {
+			#emperor benefits
+			potential_trigger = {
+				#is_leader_of_international_organization = international_organization:japanese_shogunate #P:A Removed vanilla reference
+				always = no #P:A Removed vanilla reference
+			}
+			monthly_legitimacy = 0.05
+			change_policy_cost_modifier = -0.05
+		}
+		country_modifier = {
+			#benefits for all members
+			potential_trigger = {
+				#NOT = { is_leader_of_international_organization = international_organization:japanese_shogunate } #P:A Removed vanilla reference
+			}
+			monthly_prestige = 0.05
+			declaring_war_cost_modifier = 0.05
+		}
+		wants_this_policy_bias = {
+			if = {
+				limit = { scope:recipient = { international_organization_has_leader = yes } }
+				#opinion of the leader country
+				add = {
+					desc = "POLICY_BIAS_OPINION_OF_IO_LEADER"
+					value = "opinion(scope:recipient.leader_country)"
+				}
+				#diplomatic rep of the leader country
+				add = {
+					desc = "IO_LEADER_DIP_REP"
+					value = scope:recipient.leader_country.modifier:diplomatic_reputation
+				}
+			}
+			else = {
+				add = {
+					desc = "VOTE_BASE_VALUE"
+					value = 20
+				}
+			}
+			add = {
+				desc = "BIAS_FROM_RULER_TRAITS"
+				value = modifier:bias_for_diplomat_policies
+			}
+		}
+		on_activate = {
+			custom_tooltip = enable_grant_shugo_office_tt
+			custom_tooltip = enable_revoke_shugo_office_tt
+			custom_tooltip = enable_claim_shugo_office_tt
+		}
+	}
+
+	established_domains_policy = {
+		years = 2
+		on_pay_price = {
+			#international_organization:japanese_shogunate.leader_country ?= { #P:A Removed vanilla reference
+				#add_stability = stability_extreme_penalty
+			#}
+		}
+		country_modifier = {
+			#emperor benefits
+			potential_trigger = {
+				#is_leader_of_international_organization = international_organization:japanese_shogunate #P:A Removed vanilla reference
+				always = no #P:A Removed vanilla reference
+			}
+			court_spending_efficiency = 0.01
+			global_monthly_development = 0.001
+		}
+		country_modifier = {
+			#benefits for all members
+			potential_trigger = {
+				#NOT = { is_leader_of_international_organization = international_organization:japanese_shogunate } #P:A Removed vanilla reference
+			}
+			global_manpower_modifier = 0.05
+			global_rgo_build_time = -0.05
+		}
+		wants_this_policy_bias = {
+			if = {
+				limit = { scope:recipient = { international_organization_has_leader = yes } }
+				#opinion of the leader country
+				add = {
+					desc = "POLICY_BIAS_OPINION_OF_IO_LEADER"
+					value = "opinion(scope:recipient.leader_country)"
+				}
+				#diplomatic rep of the leader country
+				add = {
+					desc = "IO_LEADER_DIP_REP"
+					value = scope:recipient.leader_country.modifier:diplomatic_reputation
+				}
+			}
+			else = {
+				add = {
+					desc = "VOTE_BASE_VALUE"
+					value = 20
+				}
+			}
+			add = {
+				desc = "BIAS_FROM_RULER_TRAITS"
+				value = modifier:bias_for_militarist_policies
+			}
+		}
+		on_activate = {
+			custom_tooltip = enable_claim_shugo_office_tt
+		}
+	}
+
+	sankin_kotai_policy = {
+		years = 2
+		on_pay_price = {
+			#international_organization:japanese_shogunate.leader_country ?= { #P:A Removed vanilla reference
+				#add_stability = stability_extreme_penalty
+			#}
+		}
+		potential = {
+			#NOT = { is_situation_active = situation:sengoku } #P:A Removed vanilla reference
+		}
+		country_modifier = {
+			#emperor benefits
+			potential_trigger = {
+				#is_leader_of_international_organization = international_organization:japanese_shogunate #P:A Removed vanilla reference
+				always = no #P:A Removed vanilla reference
+			}
+			stability_investment = small_stability_investment
+			global_monthly_development = 0.002
+		}
+		country_modifier = {
+			#benefits for all members
+			potential_trigger = {
+				#NOT = { is_leader_of_international_organization = international_organization:japanese_shogunate	} #P:A Removed vanilla reference
+			}
+			court_spending_efficiency = -0.01
+			global_monthly_development = 0.001
+		}
+		wants_this_policy_bias = {
+			if = {
+				limit = { scope:recipient = { international_organization_has_leader = yes } }
+				#opinion of the leader country
+				add = {
+					desc = "POLICY_BIAS_OPINION_OF_IO_LEADER"
+					value = "opinion(scope:recipient.leader_country)"
+				}
+				#diplomatic rep of the leader country
+				add = {
+					desc = "IO_LEADER_DIP_REP"
+					value = scope:recipient.leader_country.modifier:diplomatic_reputation
+				}
+			}
+			else = {
+				add = {
+					desc = "VOTE_BASE_VALUE"
+					value = 20
+				}
+			}
+			add = {
+				desc = "BIAS_FROM_RULER_TRAITS"
+				value = modifier:bias_for_balanced_policies
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:jap_sakoku_law = {
+	type = international_organization
+	law_category = socioeconomic
+
+	requires_vote = no
+	
+	potential = {
+		#international_organization_type = international_organization_type:japanese_shogunate #P:A Removed vanilla reference
+		always = no #P:A Removed vanilla reference
+	}
+	allow = {
+		leader_country ?= { 
+			at_war = no
+			stability >= stability_extreme_bonus
+		}
+		#situation:sengoku = { situation_has_ended = yes } #P:A Removed vanilla reference
+		always = no #P:A Removed vanilla reference
+	}
+
+	sakoku_enabled = {
+		on_pay_price = {
+			#international_organization:japanese_shogunate.leader_country ?= { #P:A Removed vanilla reference
+				#add_stability = stability_extreme_penalty
+			#}
+		}
+		country_modifier = {
+			trade_isolation = yes
+			stability_cost_efficiency = 0.2
+			monthly_towards_inward = societal_value_large_monthly_move
+		}
+		years = 2
+		wants_this_policy_bias = {
+			if = {
+				limit = { scope:recipient = { international_organization_has_leader = yes } }
+				#opinion of the leader country
+				add = {
+					desc = "POLICY_BIAS_OPINION_OF_IO_LEADER"
+					value = "opinion(scope:recipient.leader_country)"
+				}
+				#diplomatic rep of the leader country
+				add = {
+					desc = "IO_LEADER_DIP_REP"
+					value = scope:recipient.leader_country.modifier:diplomatic_reputation
+				}
+			}
+			else = {
+				add = {
+					desc = "VOTE_BASE_VALUE"
+					value = 20
+				}
+			}
+			add = {
+				desc = "BIAS_FROM_RULER_TRAITS"
+				value = modifier:bias_for_administrative_policies
+			}
+			add = {
+				desc = "OPPOSES_RULER_TRAITS"
+				value = modifier:bias_for_capitalist_policies
+				multiply = -1
+			}
+		}
+	}
+	sakoku_disabled = {
+		on_pay_price = {
+			#international_organization:japanese_shogunate.leader_country ?= { #P:A Removed vanilla reference
+				#add_stability = stability_extreme_penalty
+			#}
+		}
+		country_modifier = {
+			stability_cost_efficiency = -0.5
+			research_speed_modifier = 0.05
+		}
+		years = 2
+		wants_this_policy_bias = {
+			if = {
+				limit = { scope:recipient = { international_organization_has_leader = yes } }
+				#opinion of the leader country
+				add = {
+					desc = "POLICY_BIAS_OPINION_OF_IO_LEADER"
+					value = "opinion(scope:recipient.leader_country)"
+				}
+				#diplomatic rep of the leader country
+				add = {
+					desc = "IO_LEADER_DIP_REP"
+					value = scope:recipient.leader_country.modifier:diplomatic_reputation
+				}
+			}
+			else = {
+				add = {
+					desc = "VOTE_BASE_VALUE"
+					value = 20
+				}
+			}
+			add = {
+				desc = "OPPOSES_RULER_TRAITS"
+				value = modifier:bias_for_capitalist_policies
+				multiply = -1
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:jap_buke_shohatto = {
+	type = international_organization
+	law_category = military
+
+	requires_vote = no
+	
+	potential = {
+		#international_organization_type = international_organization_type:japanese_shogunate #P:A Removed vanilla reference
+		international_organization_has_unlocked_law_trigger = { type = jap_buke_shohatto }
+		always = no #P:A Removed vanilla reference
+	}
+
+	allow = {
+		leader_country ?= { 
+			at_war = no
+			stability >= stability_extreme_bonus
+		}
+	}
+	
+	jap_buke_shohatto_enforced  = {
+		on_pay_price = {
+			#international_organization:japanese_shogunate.leader_country ?= { #P:A Removed vanilla reference
+				#add_stability = stability_extreme_penalty
+			#}
+		}
+		country_modifier = {
+			monthly_towards_quality = societal_value_monthly_move
+			monthly_towards_aristocracy = societal_value_monthly_move
+			monthly_army_tradition = 0.1
+			nobles_estate_target_satisfaction = medium_permanent_target_satisfaction_penalty
+		}
+		years = 2
+		wants_this_policy_bias = {
+			if = {
+				limit = { scope:recipient = { international_organization_has_leader = yes } }
+				#opinion of the leader country
+				add = {
+					desc = "POLICY_BIAS_OPINION_OF_IO_LEADER"
+					value = "opinion(scope:recipient.leader_country)"
+				}
+				#diplomatic rep of the leader country
+				add = {
+					desc = "IO_LEADER_DIP_REP"
+					value = scope:recipient.leader_country.modifier:diplomatic_reputation
+				}
+			}
+			else = {
+				add = {
+					desc = "VOTE_BASE_VALUE"
+					value = 20
+				}
+			}
+			add = {
+				desc = "BIAS_FROM_RULER_TRAITS"
+				value = modifier:bias_for_militarist_policies
+			}
+		}
+	}
+
+	jap_buke_shohatto_guidelines  = {
+		on_pay_price = {
+			#international_organization:japanese_shogunate.leader_country ?= { #P:A Removed vanilla reference
+				#add_stability = stability_extreme_penalty
+			#}
+		}
+		country_modifier = {
+			monthly_towards_humanist = societal_value_monthly_move
+			monthly_towards_decentralization = societal_value_monthly_move
+			cultural_tradition_modifier = 0.1
+			peasants_estate_target_satisfaction = medium_permanent_target_satisfaction_penalty
+		}
+		years = 2
+		wants_this_policy_bias = {
+			if = {
+				limit = { scope:recipient = { international_organization_has_leader = yes } }
+				#opinion of the leader country
+				add = {
+					desc = "POLICY_BIAS_OPINION_OF_IO_LEADER"
+					value = "opinion(scope:recipient.leader_country)"
+				}
+				#diplomatic rep of the leader country
+				add = {
+					desc = "IO_LEADER_DIP_REP"
+					value = scope:recipient.leader_country.modifier:diplomatic_reputation
+				}
+			}
+			else = {
+				add = {
+					desc = "VOTE_BASE_VALUE"
+					value = 20
+				}
+			}
+			add = {
+				desc = "BIAS_FROM_RULER_TRAITS"
+				value = modifier:bias_for_militarist_policies
+			}
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/laws/30_hindu.txt
+REPLACE_OR_CREATE:hindu_branch_spec = {
+	type = international_organization
+	law_category = religious
+
+	potential = {
+		international_organization_type = international_organization_type:hindu_branch
+	}
+	allow = {
+	}
+	locked = {
+		# locked once implemented
+		international_organization_has_law = law:hindu_branch_spec
+	}
+
+	vaishnavism = {
+
+		wants_this_policy_bias = {
+		}
+
+		on_activate = {
+		}
+
+		on_deactivate = {
+		}
+
+		country_modifier = {
+			number_of_allowed_avatars = 3
+		}
+	}
+
+	shaivism = {
+
+		wants_this_policy_bias = {
+		}
+
+		on_activate = {
+		}
+
+		on_deactivate = {
+		}
+
+		country_modifier = {
+			allow_self_control = yes
+		}
+	}
+
+	shaktism = {
+
+		wants_this_policy_bias = {
+		}
+
+		on_activate = {
+		}
+
+		on_deactivate = {
+		}
+
+		country_modifier = {
+			number_of_allowed_avatars = 1
+		}
+	}
+
+	smartism = {
+
+		wants_this_policy_bias = {
+		}
+
+		on_activate = {
+		}
+
+		on_deactivate = {
+		}
+
+		country_modifier = {
+			allow_smartism_gods = yes
+		}
+	}
+
+	shrauta = {
+
+		wants_this_policy_bias = {
+		}
+
+		on_activate = {
+		}
+
+		on_deactivate = {
+		}
+
+		country_modifier = {
+			allow_smartism_gods = yes
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/laws/io_alliances_law.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:mutual_defense_law = {
+	type = international_organization
+	law_category = military
+	custom_tags = { forbids_no_policy }
+	potential = {
+        OR = {
+            international_organization_type = international_organization_type:defensive_league
+            #international_organization_type = international_organization_type:jurchen_confederation #P:A Removed vanilla reference
+            international_organization_type = international_organization_type:tribal_confederation
+            #international_organization_type = international_organization_type:colonial_federation #P:A Removed vanilla reference
+        }
+	}
+	allow = {
+		always = yes
+	}
+	locked = {
+	}
+
+	no_defense_policy = {
+		potential = {
+			NOT = { international_organization_type = international_organization_type:defensive_league }
+		}
+		wants_propose_policy = {
+			subtract = {
+				desc = "WE_ALREADY_HAVE_A_BETTER_POLICY"
+				value = 1000
+			}
+		}
+		wants_this_policy_bias = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = 20
+			}
+			if = {
+				limit = {
+					exists = scope:recipient
+					scope:recipient = {
+						OR = {
+							international_organization_has_policy = policy:possible_defense_policy
+							international_organization_has_policy = policy:automatic_defense_policy
+							international_organization_has_policy = policy:assured_defense_policy
+						}
+					}
+				}
+				subtract = {
+					desc = "WE_ALREADY_HAVE_A_BETTER_POLICY"
+					value = 1000
+				}
+			}
+		}
+		wants_keep_policy = {
+			subtract = {
+				desc = "DIPLOREASON_BASE"
+				value = 20
+			}
+		}
+	}
+
+	possible_defense_policy = {
+		diplomatic_capacity_cost = possible_defence_upkeep_cost
+		join_defensive_wars_can_call = {
+			custom_tooltip = {
+				text = JOIN_WARS_DEFAULT_REASON
+				always = yes
+			}
+		}
+		wants_this_policy_bias = {
+			if = {
+				limit = {
+					exists = scope:recipient
+					scope:recipient = {
+						OR = {
+							international_organization_has_policy = policy:automatic_defense_policy
+							international_organization_has_policy = policy:assured_defense_policy
+						}
+					}
+				}
+				subtract = {
+					desc = "WE_ALREADY_HAVE_A_BETTER_POLICY"
+					value = 1000
+				}
+			}
+			add = io_members_and_potential_members_opinion_value
+            add = {
+                desc = "NEEDS_ALLIES_AGAINST_STRONG_RIVALS_AND_NEIGHBOURS"
+                # Check if the country needs allies at all
+                value = country_needs_allies_value
+                max = 30
+                min = 0.5
+            }
+		}
+		wants_propose_policy = {
+			if = {
+				limit = {
+					exists = scope:recipient
+					scope:recipient = {
+						OR = {
+							international_organization_has_policy = policy:automatic_defense_policy
+							international_organization_has_policy = policy:assured_defense_policy
+						}
+					}
+				}
+				subtract = {
+					desc = "WE_ALREADY_HAVE_A_BETTER_POLICY"
+					value = 1000
+				}
+			}
+		}
+		wants_keep_policy = {
+			add = {
+				desc = "POLICY_BASE_REASON_KEEP_POLICY"
+				value = 20
+			}
+		}
+		reasons_to_join = {
+			add = io_members_and_potential_members_opinion_value
+            add = {
+                desc = "NEEDS_ALLIES_AGAINST_STRONG_RIVALS_AND_NEIGHBOURS"
+                # Check if the country needs allies at all
+                value = country_needs_allies_value
+                max = 30
+                min = 0.5
+            }
+			max = 40
+		}
+		policy_bias_towards_new_member = {
+			if = {
+				limit = {
+					OR = {
+						is_rival_of = scope:actor
+						is_enemy_of = scope:actor
+					}
+				}
+				add = {
+					desc = "[rival_enemy|e]"
+					value = -1000
+				}
+			}
+			add = {
+				desc = "game_concept_opinion"
+				scope:actor = {
+					value = prev_opinion_of_this
+					multiply = 0.03
+				}
+			}
+            add = {
+                desc = "NEEDS_ALLIES_AGAINST_STRONG_RIVALS_AND_NEIGHBOURS"
+                # Check if the country needs allies at all
+                value = country_needs_allies_value
+                max = 30
+                min = 0.5
+            }
+		}
+	}
+
+	automatic_defense_policy = {
+		diplomatic_capacity_cost = automatic_defence_upkeep_cost
+		join_defensive_wars_auto_call = {
+			custom_tooltip = {
+				text = JOIN_WARS_DEFAULT_REASON
+				always = yes
+			}
+		}
+		wants_this_policy_bias = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = -20
+			}
+			add = {
+				desc = "OPINION_OF_OTHER_MEMBERS"
+				value = io_members_and_potential_members_opinion_value
+				multiply = 1.2
+				min = -100
+				max = 100
+			}
+            add = {
+                desc = "NEEDS_ALLIES_AGAINST_STRONG_RIVALS_AND_NEIGHBOURS"
+                # Check if the country needs allies at all
+                value = country_needs_allies_value
+				multiply = 1.2
+                max = 30
+                min = 0.5
+            }
+			if = {
+				limit = { exists = scope:recipient }
+				add = {
+					desc = "YEARS_OF_ORGANIZATION_EXISTENCE"
+					value = -100
+					add = {
+						value = scope:recipient.international_organization_lifetime
+						multiply = 5	#is 0 after 20 years, though the opinion bonus will probably speed it up
+					}
+					max = 25
+				}
+				if = {
+					limit = { scope:recipient = { international_organization_has_policy = policy:assured_defense_policy } }
+					subtract = {
+						desc = "WE_ALREADY_HAVE_A_BETTER_POLICY"
+						value = 1000
+					}
+				}
+			}
+		}
+		wants_propose_policy = {
+			value = 0
+			if = {
+				limit = { exists = scope:recipient }
+				if = {
+					limit = { scope:recipient = { international_organization_has_policy = policy:assured_defense_policy } }
+					subtract = {
+						desc = "WE_ALREADY_HAVE_A_BETTER_POLICY"
+						value = 1000
+					}
+				}
+				add = {
+					desc = "YEARS_OF_ORGANIZATION_EXISTENCE"
+					value = -25
+					add = {
+						value = scope:recipient.international_organization_lifetime
+						multiply = 5	#make the propose after a 5 years grace period
+					}
+					max = 0
+				}
+				if = {
+					limit = { scope:recipient = { international_organization_has_policy = policy:assured_defense_policy } }
+					subtract = {
+						desc = "WE_ALREADY_HAVE_A_BETTER_POLICY"
+						value = 1000
+					}
+				}
+			}
+		}
+		wants_keep_policy = {
+			add = {
+				desc = "POLICY_BASE_REASON_KEEP_POLICY"
+				value = 40
+			}
+		}
+		reasons_to_join = {
+			add = {
+				desc = "OPINION_OF_OTHER_MEMBERS"
+				value = io_members_and_potential_members_opinion_value
+				multiply = 1.2
+				min = -100
+				max = 100
+			}
+            add = {
+                desc = "NEEDS_ALLIES_AGAINST_STRONG_RIVALS_AND_NEIGHBOURS"
+                # Check if the country needs allies at all
+                value = country_needs_allies_value
+				multiply = 1.2
+                max = 30
+                min = 0.5
+            }
+			max = 60
+		}
+		policy_bias_towards_new_member = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = -20
+			}
+			if = {
+				limit = {
+					OR = {
+						is_rival_of = scope:actor
+						is_enemy_of = scope:actor
+					}
+				}
+				add = {
+					desc = "[rival_enemy|e]"
+					value = -1000
+				}
+			}
+			add = {
+				desc = "game_concept_opinion"
+				scope:actor = {
+					value = prev_opinion_of_this
+					multiply = 0.05
+				}
+			}
+            add = {
+                desc = "NEEDS_ALLIES_AGAINST_STRONG_RIVALS_AND_NEIGHBOURS"
+                # Check if the country needs allies at all
+                value = country_needs_allies_value
+				multiply = 1.2
+                max = 30
+                min = 0.5
+            }
+		}
+	}
+
+	assured_defense_policy = {
+		diplomatic_capacity_cost = assured_defence_upkeep_cost
+		join_defensive_wars_always = {
+			custom_tooltip = {
+				text = JOIN_WARS_DEFAULT_REASON
+				always = yes
+			}
+		}
+		wants_propose_policy = {
+			value = 0
+			if = {
+				limit = { exists = scope:recipient }
+				add = {
+					desc = "YEARS_OF_ORGANIZATION_EXISTENCE"
+					value = -200
+					add = {
+						value = scope:recipient.international_organization_lifetime
+						multiply = 5	#is 0 after 40 years, though the opinion bonus will probably speed it up
+					}
+					max = 25
+				}
+			}
+		}
+		wants_this_policy_bias = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = -40
+			}
+			add = {
+				desc = "OPINION_OF_OTHER_MEMBERS"
+				value = io_members_and_potential_members_opinion_value
+				multiply = 1.4
+				min = -100
+				max = 100
+			}
+            add = {
+                desc = "NEEDS_ALLIES_AGAINST_STRONG_RIVALS_AND_NEIGHBOURS"
+                # Check if the country needs allies at all
+                value = country_needs_allies_value
+				multiply = 1.4
+                max = 30
+                min = 0.5
+            }
+			if = {
+				limit = { exists = scope:recipient }
+				add = {
+					desc = "YEARS_OF_ORGANIZATION_EXISTENCE"
+					value = -200
+					add = {
+						value = scope:recipient.international_organization_lifetime
+						multiply = 5	#is 0 after 10 years as grace period
+					}
+					max = 0
+				}
+			}
+		}
+		wants_keep_policy = {
+			add = {
+				desc = "POLICY_BASE_REASON_KEEP_POLICY"
+				value = 20
+			}
+		}
+		reasons_to_join = {
+			add = {
+				desc = "OPINION_OF_OTHER_MEMBERS"
+				value = io_members_and_potential_members_opinion_value
+				multiply = 1.4
+				min = -100
+				max = 100
+			}
+            add = {
+                desc = "NEEDS_ALLIES_AGAINST_STRONG_RIVALS_AND_NEIGHBOURS"
+                # Check if the country needs allies at all
+                value = country_needs_allies_value
+				multiply = 1.4
+                max = 30
+                min = 0.5
+            }
+			max = 75
+		}
+		policy_bias_towards_new_member = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = -40
+			}
+			if = {
+				limit = {
+					OR = {
+						is_rival_of = scope:actor
+						is_enemy_of = scope:actor
+					}
+				}
+				add = {
+					desc = "[rival_enemy|e]"
+					value = -1000
+				}
+			}
+			add = {
+				desc = "game_concept_opinion"
+				scope:actor = {
+					value = prev_opinion_of_this
+					multiply = 0.1
+				}
+			}
+            add = {
+                desc = "NEEDS_ALLIES_AGAINST_STRONG_RIVALS_AND_NEIGHBOURS"
+                # Check if the country needs allies at all
+                value = country_needs_allies_value
+				multiply = 1.4
+                max = 30
+                min = 0.5
+            }
+		}
+	}
+}
+
+REPLACE_OR_CREATE:mutual_offense_law = {
+	type = international_organization
+	law_category = military
+	potential = { 
+        OR = {
+            #international_organization_type = international_organization_type:foreign_league_france #P:A Removed vanilla reference
+            #international_organization_type = international_organization_type:foreign_league_hre #P:A Removed vanilla reference
+            #international_organization_type = international_organization_type:foreign_league_iberia #P:A Removed vanilla reference
+            #international_organization_type = international_organization_type:italian_league_1 #P:A Removed vanilla reference
+            #international_organization_type = international_organization_type:italian_league_2 #P:A Removed vanilla reference
+            #international_organization_type = international_organization_type:italian_league_3 #P:A Removed vanilla reference
+            #international_organization_type = international_organization_type:jurchen_confederation #P:A Removed vanilla reference
+            international_organization_type = international_organization_type:tribal_confederation
+            #international_organization_type = international_organization_type:colonial_federation #P:A Removed vanilla reference
+        }
+	}
+	allow = {
+		always = yes
+	}
+	locked = {
+	}
+
+	assured_offense_policy = {
+		diplomatic_capacity_cost = assured_offence_upkeep_cost
+		join_offensive_wars_always = {
+			custom_tooltip = {
+				text = JOIN_WARS_DEFAULT_REASON
+				always = yes
+			}
+		}
+		wants_propose_policy = {
+			if = {
+				limit = {
+					scope:recipient = {
+						international_organization_has_leader = yes
+					}
+					NOT = { is_leader_of_international_organization = scope:recipient }
+				}
+				subtract = {
+					desc = "DIPLOREASON_IS_NOT_LEADER_COUNTRY"
+					value = 1000
+				}
+			}
+			else = {
+				subtract = {
+					desc = "DIPLOREASON_BASE"
+					value = 40
+				}
+				add = {
+					desc = "BIAS_FROM_RULER_TRAITS"
+					value = modifier:bias_for_militarist_policies
+				}
+			}
+		}
+		wants_this_policy_bias = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = -40
+			}
+			add = {
+				desc = "BIAS_FROM_RULER_TRAITS"
+				value = modifier:bias_for_militarist_policies
+			}
+			add = {
+				desc = "OPINION_OF_OTHER_MEMBERS"
+				value = io_members_and_potential_members_opinion_value
+				multiply = 1.4
+				min = -100
+				max = 100
+			}
+            add = {
+                desc = "NEEDS_ALLIES_AGAINST_DIFFICULT_CONQUEST_TARGETS"
+                # Check if the country needs allies at all
+                value = country_needs_offensive_friends
+				multiply = 1.4
+                max = 30
+                min = 0.5
+            }
+		}
+		wants_keep_policy = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = 20
+			}
+		}
+		policy_bias_towards_new_member = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = -40
+			}
+			if = {
+				limit = {
+					OR = {
+						is_rival_of = scope:actor
+						is_enemy_of = scope:actor
+					}
+				}
+				add = {
+					desc = "[rival_enemy|e]"
+					value = -1000
+				}
+			}
+			add = {
+				desc = "game_concept_opinion"
+				scope:actor = {
+					value = prev_opinion_of_this
+					multiply = 0.03
+				}
+			}
+            add = {
+                desc = "NEEDS_ALLIES_AGAINST_DIFFICULT_CONQUEST_TARGETS"
+                # Check if the country needs allies at all
+                value = country_needs_offensive_friends
+				multiply = 1.4
+                max = 30
+                min = 0.5
+            }
+		}
+	}
+
+	automatic_offense_policy = {
+		diplomatic_capacity_cost = automatic_offence_upkeep_cost
+		join_offensive_wars_auto_call = {
+			custom_tooltip = {
+				text = JOIN_WARS_DEFAULT_REASON
+				always = yes
+			}
+		}
+		wants_this_policy_bias = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = -20
+			}
+			add = {
+				desc = "OPINION_OF_OTHER_MEMBERS"
+				value = io_members_and_potential_members_opinion_value
+				multiply = 1.2
+				min = -100
+				max = 100
+			}
+            add = {
+                desc = "NEEDS_ALLIES_AGAINST_DIFFICULT_CONQUEST_TARGETS"
+                # Check if the country needs allies at all
+                value = country_needs_offensive_friends
+				multiply = 1.2
+                max = 30
+                min = 0.5
+            }
+		}
+		wants_propose_policy = {
+			if = {
+				limit = {
+					scope:recipient = {
+						international_organization_has_leader = yes
+					}
+					NOT = { is_leader_of_international_organization = scope:recipient }
+				}
+				subtract = {
+					desc = "DIPLOREASON_IS_NOT_LEADER_COUNTRY"
+					value = 1000
+				}
+			}
+			else = {
+				subtract = {
+					desc = "DIPLOREASON_BASE"
+					value = 20
+				}
+				add = {
+					desc = "BIAS_FROM_RULER_TRAITS"
+					value = modifier:bias_for_militarist_policies
+				}
+			}
+			if = {
+				limit = {
+					scope:recipient = {
+						international_organization_has_policy = policy:assured_offense_policy
+					}
+				}
+				subtract = {
+					desc = "WE_ALREADY_HAVE_A_BETTER_POLICY"
+					value = 1000
+				}
+			}
+		}
+		wants_keep_policy = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = 20
+			}
+		}
+		policy_bias_towards_new_member = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = -20
+			}
+			if = {
+				limit = {
+					OR = {
+						is_rival_of = scope:actor
+						is_enemy_of = scope:actor
+					}
+				}
+				add = {
+					desc = "[rival_enemy|e]"
+					value = -1000
+				}
+			}
+			add = {
+				desc = "game_concept_opinion"
+				scope:actor = {
+					value = prev_opinion_of_this
+					multiply = 0.05
+				}
+			}
+            add = {
+                desc = "NEEDS_ALLIES_AGAINST_DIFFICULT_CONQUEST_TARGETS"
+                # Check if the country needs allies at all
+                value = country_needs_offensive_friends
+				multiply = 1.2
+                max = 30
+                min = 0.5
+            }
+		}
+	}
+
+	possible_offense_policy = {
+		diplomatic_capacity_cost = possible_offence_upkeep_cost
+		join_offensive_wars_can_call = {
+			custom_tooltip = {
+				text = JOIN_WARS_DEFAULT_REASON
+				always = yes
+			}
+		}
+		wants_this_policy_bias = {
+			add = io_members_and_potential_members_opinion_value
+            add = {
+                desc = "NEEDS_ALLIES_AGAINST_DIFFICULT_CONQUEST_TARGETS"
+                # Check if the country needs allies at all
+                value = country_needs_offensive_friends
+                max = 30
+                min = 0.5
+            }
+		}
+		wants_propose_policy = {
+			if = {
+				limit = {
+					scope:recipient = {
+						international_organization_has_leader = yes
+					}
+					NOT = { is_leader_of_international_organization = scope:recipient }
+				}
+				subtract = {
+					desc = "DIPLOREASON_IS_NOT_LEADER_COUNTRY"
+					value = 1000
+				}
+			}
+			else = {
+				add = {
+					desc = "BIAS_FROM_RULER_TRAITS"
+					value = modifier:bias_for_militarist_policies
+				}
+			}
+			if = {
+				limit = {
+					scope:recipient = {
+						OR = {
+							international_organization_has_policy = policy:automatic_offense_policy
+							international_organization_has_policy = policy:assured_offense_policy
+						}
+					}
+				}
+				subtract = {
+					desc = "WE_ALREADY_HAVE_A_BETTER_POLICY"
+					value = 1000
+				}
+			}
+		}
+		wants_keep_policy = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = 20
+			}
+		}
+		policy_bias_towards_new_member = {
+			if = {
+				limit = {
+					OR = {
+						is_rival_of = scope:actor
+						is_enemy_of = scope:actor
+					}
+				}
+				add = {
+					desc = "[rival_enemy|e]"
+					value = -1000
+				}
+			}
+			add = {
+				desc = "game_concept_opinion"
+				scope:actor = {
+					value = prev_opinion_of_this
+					multiply = 0.1
+				}
+			}
+            add = {
+                desc = "NEEDS_ALLIES_AGAINST_DIFFICULT_CONQUEST_TARGETS"
+                # Check if the country needs allies at all
+                value = country_needs_offensive_friends
+                max = 30
+                min = 0.5
+            }
+		}
+	}
+
+	no_offense_policy = {
+		wants_propose_policy = {
+			value = 1
+			if = {
+				limit = {
+					scope:recipient = {
+						OR = {
+							international_organization_has_policy = policy:automatic_offense_policy
+							international_organization_has_policy = policy:assured_offense_policy
+							international_organization_has_policy = policy:possible_offense_policy
+						}
+					}
+				}
+				multiply = {
+					desc = "WE_ALREADY_HAVE_A_BETTER_POLICY"
+					value = 0
+				}
+			}
+		}
+		wants_this_policy_bias = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = 20
+			}
+		}
+		wants_keep_policy = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = 20
+			}
+		}
+	}
+}
+
+#P:A Vanilla 1.4.7 via REPLACE_OR_CREATE: in_game/common/laws/01_common.txt
+#P:A TODO Probably wanna delete where they are getting referenced
+# Vanilla entries restored as disabled stubs. eu5.exe holds pointers to these keys and logs
+# pdx_db_ptr.h:46 "Failed to cache an item" without them; a missing one crashed the Geopolitics
+# panel on 2026-10-18. Everything here is unavailable, so none of it can appear in play.
+#P:A Restored vanilla entry from 01_common.txt
+REPLACE_OR_CREATE:heir_religion_law = {
+	law_category = religious
+	potential = {
+		always = no
+	}
+	heir_same_religion = {
+		potential = {
+			always = no
+		}
+	}
+}
+
+#P:A Vanilla 1.4.7 via REPLACE_OR_CREATE: in_game/common/laws/20_hre.txt
+#P:A Restored vanilla entry from 20_hre.txt
+REPLACE_OR_CREATE:golden_bull = {
+	type = international_organization
+	potential = {
+		always = no
+	}
+	golden_bull_policy = {
+	}
+	no_golden_bull_policy = {
+	}
+}
+
+#P:A Restored vanilla entry from 20_hre.txt, holds the hard-coded erbkaisertum_policy
+REPLACE_OR_CREATE:imperial_voting_law = {
+	law_category = elector
+	type = international_organization
+	potential = {
+		always = no
+	}
+	erbkaisertum_policy = {
+	}
+}
+
+#P:A Vanilla 1.4.7 via INJECT: in_game/common/laws/d009_02_distribution_of_power.txt
+#P:A TODO Review imported vanilla file (1.4.7)
+INJECT:distribution_of_power_law = {
+
+	cat_constitucions_de_catalunya_policy = {
+		unique = yes
+		potential = {
+			has_dlc = "d009_across_the_pillars"
+			OR = {
+				has_or_had_tag = CAT
+				has_or_had_tag = ARA
+				is_aragonese_catalan_spain = yes
+			}
+			culture = culture:catalan
+		}
+		allow = {
+			has_embraced_institution = institution:state_religion
+		}
+		country_modifier = {
+			global_crown_estate_power = -0.25
+			monthly_towards_free_subjects = societal_value_monthly_move
+			nobles_estate_agenda_impact = 0.25
+			parliament_base_support = 0.20
+		}
+		estate_preferences = {
+			nobles_estate
+			burghers_estate
+		}
+		years = 2
+	}
+
+	nav_fueros_policy = {
+		unique = yes
+		potential = {
+			has_dlc = "d009_across_the_pillars"
+			OR = {
+				has_or_had_tag = NAV
+				is_basque_spain = yes
+			}
+		}
+		country_modifier = {
+			monthly_towards_decentralization = societal_value_minor_monthly_move
+			nobles_estate_target_satisfaction = small_permanent_target_satisfaction
+			stability_cost_efficiency = 0.1
+		}
+		estate_preferences = {
+			nobles_estate
+			clergy_estate
+		}
+		years = 2
+	}
+}

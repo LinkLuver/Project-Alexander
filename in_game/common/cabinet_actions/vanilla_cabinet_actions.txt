@@ -1,0 +1,2298 @@
+﻿#P:A Vanilla objects Project Alexander keeps, in its own version, over PA: Core. Each section names the vanilla file and the game version its text was last matched to, the base for the next patch's 3-way diff.
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/cabinet_actions/alleviate_concerns.txt
+REPLACE_OR_CREATE:alleviate_concerns = {
+	ability = dip
+
+	allow = {
+		has_countries_with_timed_antagonism = yes
+	}
+
+	country_modifier = {
+		antagonism_monthly_change_modifier = 0.1 #speed up those decays, lads
+	}
+
+	is_finished = {
+		scope:actor = {
+			has_countries_with_timed_antagonism = no
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/cabinet_actions/appease_estate.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:appease_estate = {
+	ability = dip
+	allow_multiple = no
+	
+	potential = {
+	}
+	
+	allow = {
+	}
+
+	select_trigger = {
+		looking_for_a = estate
+		source = actor
+		target_flag = target
+		name = "mission_select_estate"
+		column = {
+			data = name
+		}
+        visible = {
+            estate_type = {
+                always_loyal = no
+            }
+            scope:actor = {
+                country_has_estate = root.estate_type
+            }
+        }
+		enabled = {
+			satisfaction < 0.5
+		}
+	}
+
+    # Pre-selection: display only, never applies. always = no prevents application.
+    country_modifier = {
+        display_trigger = {
+            NOT = { exists = scope:target }
+        }
+        potential_trigger = {
+            custom_tooltip = {
+                text = appease_estate_selected_estate_will_receive
+                always = no
+            }
+        }
+        global_estate_satisfaction_recovery = 0.001
+        global_estate_target_satisfaction = small_permanent_target_satisfaction
+    }
+
+    # Post-selection: show and apply the modifier for the selected estate only.
+    country_modifier = {
+        display_trigger = {
+            exists = scope:target
+            scope:target.estate_type = estate_type:nobles_estate
+        }
+        potential_trigger = {
+            custom_tooltip = {
+                text = appease_estate_active_modifier
+                exists = scope:target
+                scope:target.estate_type = estate_type:nobles_estate
+            }
+        }
+        nobles_estate_satisfaction_recovery = 0.001
+        nobles_estate_target_satisfaction = small_permanent_target_satisfaction
+    }
+
+    country_modifier = {
+        display_trigger = {
+            exists = scope:target
+            scope:target.estate_type = estate_type:clergy_estate
+        }
+        potential_trigger = {
+            custom_tooltip = {
+                text = appease_estate_active_modifier
+                exists = scope:target
+                scope:target.estate_type = estate_type:clergy_estate
+            }
+        }
+        clergy_estate_satisfaction_recovery = 0.001
+        clergy_estate_target_satisfaction = small_permanent_target_satisfaction
+    }
+
+    country_modifier = {
+        display_trigger = {
+            exists = scope:target
+            scope:target.estate_type = estate_type:burghers_estate
+        }
+        potential_trigger = {
+            custom_tooltip = {
+                text = appease_estate_active_modifier
+                exists = scope:target
+                scope:target.estate_type = estate_type:burghers_estate
+            }
+        }
+        burghers_estate_satisfaction_recovery = 0.001
+        burghers_estate_target_satisfaction = small_permanent_target_satisfaction
+    }
+
+    country_modifier = {
+        display_trigger = {
+            exists = scope:target
+            scope:target.estate_type = estate_type:peasants_estate
+        }
+        potential_trigger = {
+            custom_tooltip = {
+                text = appease_estate_active_modifier
+                exists = scope:target
+                scope:target.estate_type = estate_type:peasants_estate
+            }
+        }
+        peasants_estate_satisfaction_recovery = 0.001
+        peasants_estate_target_satisfaction = small_permanent_target_satisfaction
+    }
+
+    country_modifier = {
+        display_trigger = {
+            exists = scope:target
+            #scope:target.estate_type = estate_type:dhimmi_estate #P:A Removed vanilla reference
+        	always = no #P:A Removed vanilla reference
+        }
+        potential_trigger = {
+            custom_tooltip = {
+                text = appease_estate_active_modifier
+                exists = scope:target
+                #scope:target.estate_type = estate_type:dhimmi_estate #P:A Removed vanilla reference
+            }
+        }
+        dhimmi_estate_satisfaction_recovery = 0.001
+        dhimmi_estate_target_satisfaction = small_permanent_target_satisfaction
+    }
+
+    country_modifier = {
+        display_trigger = {
+            exists = scope:target
+            scope:target.estate_type = estate_type:tribes_estate
+        }
+        potential_trigger = {
+            custom_tooltip = {
+                text = appease_estate_active_modifier
+                exists = scope:target
+                scope:target.estate_type = estate_type:tribes_estate
+            }
+        }
+        tribes_estate_satisfaction_recovery = 0.001
+        tribes_estate_target_satisfaction = small_permanent_target_satisfaction
+    }
+
+    country_modifier = {
+        display_trigger = {
+            exists = scope:target
+            #scope:target.estate_type = estate_type:cossacks_estate #P:A Removed vanilla reference
+        	always = no #P:A Removed vanilla reference
+        }
+        potential_trigger = {
+            custom_tooltip = {
+                text = appease_estate_active_modifier
+                exists = scope:target
+                #scope:target.estate_type = estate_type:cossacks_estate #P:A Removed vanilla reference
+            }
+        }
+        # cossacks_estate_satisfaction_recovery = 0.001
+        # cossacks_estate_target_satisfaction = small_permanent_target_satisfaction
+    }
+
+	is_finished = {
+		scope:target = {
+			satisfaction >= 0.5
+		}
+	}
+
+	progress = {
+		scope:target = {
+			value = satisfaction
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/cabinet_actions/assimilate_area.txt
+REPLACE_OR_CREATE:assimilate_area = {
+	ability = dip
+	allow_multiple = no
+	
+	potential = {
+		modifier:allow_cabinet_assimilate_area = yes
+		num_locations > 0
+	}
+	
+	allow = {
+		always = no # P:A
+		cultural_unity < 1.0
+	}
+
+	select_trigger = {
+		looking_for_a = culture
+		target_flag = target_culture
+		#for the AI we have an optimisation to only look through religions that are present. Human can look at all...but will have some disabled
+		source_ai_override = actor
+		source_flags_ai_override = include_any_present
+		name = "promote_culture_select_culture"
+		none_available_msg_key = "promote_culture_no_culture"
+		column = {
+			data = name
+		}
+		column = {
+			data = culture_percentage_in_country
+		}
+		default_sort = culture_percentage_in_country
+		visible = {
+			OR = {
+				AND = { # for humans
+					scope:actor = {
+						is_ai = no
+					}
+					OR = {
+						scope:actor = {
+							culture_percentage_in_country = {
+								culture = root
+								value >= 0.01
+							}
+						}
+						
+						cultural_view = {
+							target = scope:actor.culture
+							value > neutral 
+						}
+						reverse_cultural_view = {
+							target = scope:actor.culture
+							value > neutral 
+						}
+						
+						is_primary_or_accepted_in = scope:actor
+					}
+				}
+
+				AND = { # for AI
+					scope:actor = {
+						is_ai = yes
+					}
+					is_primary_in = scope:actor 
+				}
+			}
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = area
+		source = actor
+		target_flag = target
+		name = "assimilate_area_select_area"
+		none_available_msg_key = "assimilate_area_no_areas"
+		column = {
+			data = name
+		}
+		column = {
+			data = area_primary_culture_percentage
+		}
+		column = {
+			data = population
+		}
+		default_sort = area_primary_culture_percentage
+		visible = {
+			any_location_in_area = {
+				local_cultural_unity < 1.0
+				owner ?= {
+					this = scope:actor
+				}
+			}
+			OR = {
+				scope:actor = { is_ai = no }
+				"area_average_control(scope:actor)" >= 0.5
+			}
+		}
+		map_color = {
+			lerp = {
+				min_color = define:NMapColors|MAP_COLOR_LOW
+				max_color = define:NMapColors|MAP_COLOR_HIGH
+				factor = "area.culture_percentage(scope:target_culture)"
+			}
+		}
+	}
+
+	on_activate = {
+		if = {
+			limit = {
+				exists = scope:target
+			}
+			scope:target = {
+				every_province_in_area = {
+					limit = {
+						owner = scope:actor
+					}
+					set_variable = {
+						name = promoting_culture
+						value = scope:target_culture
+					}
+				}
+			}
+		}
+	}
+
+	on_deactivate = {
+		if = {
+			limit = {
+				exists = scope:target
+			}
+			scope:target = {
+				every_province_in_area = {
+					limit = {
+						owner = scope:actor
+					}
+					remove_variable = promoting_culture
+				}
+			}
+		}
+	}
+
+	location_modifier = {
+		local_pop_assimilation_speed = 0.02
+		local_migration_attraction = -0.2
+	}
+
+
+	ai_will_do = {
+		add = {
+			desc = "Wrong culture"
+			if = {
+				limit = {
+					exists = scope:target_culture
+					scope:target_culture != scope:actor.culture
+				}
+				value = -1000
+			}
+		}
+	}
+
+	map_marker = {
+		show_for_owner = yes
+	}
+
+	progress = {
+		scope:target = {
+			value = "culture_percentage_in_area(scope:actor|scope:target_culture)"
+		}
+	}
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/cabinet_actions/bureaucracy_actions.txt
+REPLACE_OR_CREATE:increase_bureaucratic_entrenchment  = {
+	ability = adm
+	allow_multiple = no
+	potential = {
+		any_current_bureaucracy = { count > 0 }
+	}
+	
+	country_modifier = {
+		global_bureaucracy_entrenchment_speed_modifier = 0.1
+	}
+}
+
+REPLACE_OR_CREATE:bolster_bureaucratic_efficiency  = {
+	ability = adm
+	allow_multiple = no
+	potential = {
+		any_current_bureaucracy = { bureaucracy_maintenance > 0 }
+	}
+	
+	country_modifier = {
+		maintain_bureaucracy_price_cost_modifier = -0.05
+	}
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/cabinet_actions/cab_diplomatic_corps.txt
+REPLACE_OR_CREATE:cab_diplomatic_corps = {
+	ability = dip
+
+	potential = {
+		modifier:allow_cabinet_diplomatic_corps = yes
+	}
+
+	
+	country_modifier = {
+		diplomatic_capacity_modifier = 0.2
+		monthly_diplomats = 0.2
+	}
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/cabinet_actions/cab_naval_focus.txt
+REPLACE_OR_CREATE:cab_naval_focus = {
+	ability = mil
+	allow_multiple = no
+	
+	potential = {
+		modifier:allow_cabinet_naval_focus = yes
+	}
+
+	
+	select_trigger = {
+		looking_for_a = area
+		source = actor
+		target_flag = target
+		name = "naval_focus_select_area"
+		none_available_msg_key = "naval_focus_no_areas"
+		column = {
+			data = name
+		}
+		column = {
+			data = harbor_capacity
+		}
+		column = {
+			data = population
+		}
+		visible = {
+			any_location_in_area = {
+				owner ?= {
+					this = scope:actor
+				}
+				is_port = yes
+			}
+		}
+		map_color = define:NMapColors|MAP_COLOR_HIGH
+	}
+
+
+	location_modifier = {
+		local_maritime_presence = 0.2
+		harbor_suitability = 0.1
+	}
+
+
+	map_marker = {
+		show_for_owner = yes
+	}
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/cabinet_actions/change_societal_values.txt
+REPLACE_OR_CREATE:change_societal_values = {
+	ability = dip
+
+	societal_values = 0.1
+
+	forbid_for_automation = yes
+
+	progress = {
+		scope:actor = {
+			value = societal_value_progress
+		}
+	}
+	
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/cabinet_actions/counter_espionage_action.txt
+REPLACE_OR_CREATE:counter_espionage_action = {
+	ability = dip
+	
+	country_modifier = {
+		counter_espionage = 0.5
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/cabinet_actions/develop_province.txt
+REPLACE_OR_CREATE:develop_province = {
+	ability = adm
+	
+	allow_multiple = yes
+
+	potential = {
+		num_locations > 0 
+	}
+
+	allow = {
+		any_province = {
+			any_location_in_province = {
+				integration_level = core
+				count = all
+			}
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = province
+		source = actor
+		target_flag = target
+		name = "develop_province_select_province"
+		none_available_msg_key = "develop_province_no_provinces"
+		column = {
+			data = name
+		}
+		column = {
+			data = development
+		}
+		column = {
+			data = population
+		}
+		visible = {
+			NOT = { cabinet_already_performing_same_task_on_target = { cabinet_action = develop_province interaction_target = target } }
+		}
+		enabled = {
+			any_location_in_province = {
+				integration_level = core
+				count = all
+			}
+		}
+		map_color = {
+			lerp = {
+				min_color = define:NMapColors|MAP_COLOR_LOW
+				max_color = define:NMapColors|MAP_COLOR_HIGH
+				factor = {
+					value = development
+					divide = 100
+				}
+			}
+		}
+	}
+
+	location_modifier = {
+		local_monthly_development = 0.0025
+	}
+
+	progress = {
+		scope:target = {
+			value = province_average_development
+			divide = 100
+		}
+	}
+
+	map_marker = {
+		show_for_owner = yes
+	}
+	
+
+	ai_will_do = {
+		add = {
+			if = {
+				limit = {
+					scope:actor = {
+						is_subject = yes
+					}
+				}
+				value = -1000
+			}
+		}
+	}
+
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/cabinet_actions/diplomatic_endeavors.txt
+REPLACE_OR_CREATE:diplomatic_endeavors = {
+	ability = dip
+	
+	country_modifier = {
+		diplomatic_reputation = diplomatic_reputation_mild_bonus
+		improve_relation_impact = 0.25
+	}
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/cabinet_actions/direct_domestic_migration.txt
+#P:A TODO Review imported vanilla file (1.4.7)
+REPLACE_OR_CREATE:direct_domestic_migration = {
+	ability = adm
+	allow_multiple = no
+	potential = {
+		is_rebel_country = no
+	}
+	allow = {
+		total_population >= 5
+	}
+
+	select_trigger = {
+		looking_for_a = province
+		source = actor
+		target_flag = source
+		name = "direct_domestic_migration_select_source"
+		none_available_msg_key = "direct_domestic_migration_no_sources"
+		column = {
+			data = name
+		}
+		column = {
+			data = population
+		}
+		visible = {
+			owner = scope:actor
+		}
+		enabled = {
+			population > 1
+		}
+		map_color = define:NMapColors|MAP_COLOR_HIGH
+	}
+
+	select_trigger = {
+		looking_for_a = province
+		source = actor
+		target_flag = destination
+		name = "direct_domestic_migration_select_destination"
+		none_available_msg_key = "direct_domestic_migration_no_destinations"
+		column = {
+			data = name
+		}
+		column = {
+			data = population
+		}
+		visible = {
+			owner = scope:actor
+			not = { this = scope:source }
+			NOT = {
+				cabinet_already_performing_same_task_on_target = {
+					cabinet_action = direct_domestic_migration
+					interaction_target = destination
+				}
+			}
+		}
+		map_color = define:NMapColors|MAP_COLOR_HIGH
+	}
+
+	on_activate = {
+		if = {
+			limit = {
+				exists = scope:source
+				exists = scope:destination
+			}
+			custom_tooltip = {
+				text = direct_domestic_migration_effect_tt
+				add_migration = {
+					owner = scope:actor
+					from = scope:source.province_definition
+					to = scope:destination.province_definition
+					amount = {
+						value = scope:source.population
+						multiply = 0.001
+						min = 0.001
+						max = 0.25
+					}
+					months = -1
+				}
+			}
+		}
+		else = {
+			custom_tooltip = direct_domestic_migration_effect_tt
+		}
+	}
+
+	on_deactivate = {
+		if = {
+			limit = {
+				exists = scope:source
+				exists = scope:destination
+			}
+			remove_migration = {
+				owner = scope:actor
+				from = scope:source.province_definition
+				to = scope:destination.province_definition
+			}
+		}
+	}
+
+	country_modifier = {
+	}
+
+	is_finished = {
+		trigger_if = {
+			limit = {
+				exists = scope:source
+			}
+			scope:source = {
+				any_location_in_province = {
+					population < 1
+				}
+			}
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/cabinet_actions/encourage_migration.txt
+REPLACE_OR_CREATE:encourage_migration = {
+	ability = adm
+
+	# its too slow for AI to evaluate multiple
+	potential = {
+		num_locations > 0
+	}
+
+
+	select_trigger = {
+		looking_for_a = location
+		source = actor
+		source_flags = only_actual_locations
+		target_flag = target
+		name = "encourage_migration_select_province"
+		none_available_msg_key = "encourage_migration_no_provinces"
+
+		ai_interaction_source_list = {
+			scope:actor = {
+				if = {
+					limit = { exists = ai_best_proximity_candidate }
+					ai_best_proximity_candidate = {
+						add_to_list = source
+					}
+				}
+			}
+		}
+		
+		column = {
+			data = name
+		}
+		column = {
+			data = migration_attraction
+		}
+		column = {
+			data = control
+		}
+		column = {
+			data = peasants_unemployment
+		}
+		column = {
+			data = population
+		}
+		default_sort = peasants_unemployment
+		visible = {
+			has_owner = yes
+			owner ?= scope:actor
+			controller ?= scope:actor
+		}
+		map_color = {
+			lerp = {
+				min_color = define:NMapColors|MAP_COLOR_LOW
+				max_color = define:NMapColors|MAP_COLOR_HIGH
+				factor = migration_attraction
+			}
+		}
+	}
+
+	#to encourage our people to move
+	country_modifier = {
+		global_migration_speed_modifier = 0.5
+	}
+
+	#to make the destination more attractive
+	location_modifier = {
+		local_migration_attraction = 1
+	}
+
+	map_marker = {
+		show_for_owner = yes
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/cabinet_actions/expel_people.txt
+REPLACE_OR_CREATE:expel_people = {
+	ability = mil
+	
+	potential = {
+		num_locations > 0 
+	}
+
+	select_trigger = {
+		looking_for_a = province
+		source = actor
+		target_flag = target
+		name = "expel_people_select_province"
+		none_available_msg_key = "expel_people_no_provinces"
+		column = {
+			data = name
+		}
+		column = {
+			data = control
+		}
+		column = {
+			data = peasants_unemployment
+		}
+		column = {
+			data = population
+		}
+		default_sort = control
+		visible = {
+			any_location_in_province = {
+				local_control > 0
+				count = all
+			}
+			NOT = { cabinet_already_performing_same_task_on_target = { cabinet_action = expel_people interaction_target = target } }
+		}
+		map_color = {
+			lerp = {
+				min_color = define:NMapColors|MAP_COLOR_LOW
+				max_color = define:NMapColors|MAP_COLOR_HIGH
+				factor = migration_attraction
+			}
+		}
+	}
+
+	location_modifier = {
+		local_migration_attraction = -2.0
+		local_migration_speed = 0.01
+		local_migration_speed_modifier = 0.5
+		local_peasants_migration_allowed = yes
+		local_laborers_migration_allowed = yes
+		local_tribesmen_migration_allowed = yes
+	}
+
+	map_marker = {
+		show_for_owner = yes
+	}
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/cabinet_actions/form_new_culture.txt
+REPLACE_OR_CREATE:form_new_culture = {
+	ability = adm
+	allow_multiple = no
+	years = 10
+	potential = {
+		NOT = { is_dominant_country_of = culture }
+	}
+	allow = {
+		in_civil_war = no
+		OR = {
+			country_rank = country_rank:rank_kingdom
+			country_rank = country_rank:rank_empire
+		}
+
+		trigger_if = {
+			limit = { is_ai = yes }
+			culture = { NOT = { has_culture_with_tag = native_american_tag } }
+			OR = {
+				AND = {
+					is_colonial_subject = yes
+					is_disloyal_subject = yes
+				}
+			}
+		}
+	}
+
+	country_modifier = {
+		monthly_towards_innovative = societal_value_monthly_move
+	}
+	on_fully_activated = {
+		scope:actor = { form_new_culture = yes }
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/cabinet_actions/frustrate_annexation.txt
+REPLACE_OR_CREATE:frustrate_annexation = {
+	ability = adm
+	
+	potential = {
+		OR = {
+			is_subject = yes
+			is_being_annexed = yes
+		}
+	}
+	
+	allow = {
+		is_being_annexed = yes
+		OR = {
+			is_subject = no
+			is_disloyal_subject = no
+		}
+	}
+
+	is_finished = {
+		OR = {
+			is_being_annexed = no
+			is_subject = no
+		}
+	}
+	
+	country_modifier = {
+		hostile_diplomatic_annexation_efficiency = -0.2
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/cabinet_actions/integrate_area.txt
+REPLACE_OR_CREATE:integrate_area = {
+	ability = mil
+	allow_multiple = yes
+	
+	potential = {
+		num_locations > 0 
+		#has_advance = integrate_area_advance
+		modifier:unlock_integrate_area_cabinet_action = yes
+	}
+
+	allow = {
+		any_province = {
+			any_location_in_province = {
+				integration_level = conquered
+			}
+		}
+	}	
+	
+	select_trigger = {
+		looking_for_a = area
+		source = actor
+		target_flag = target
+		name = "integrate_area_select_area"
+		none_available_msg_key = "integrate_area_no_areas"
+		column = {
+			data = name
+		}
+		column = {
+			data = integration
+		}
+		visible = {
+			any_location_in_area = {
+				owner ?= scope:actor
+				integration_level = conquered
+			}
+			NOT = { cabinet_already_performing_same_task_on_target = { cabinet_action = integrate_area interaction_target = target } }
+		}
+		map_color = {
+			lerp = {
+				min_color = define:NMapColors|MAP_COLOR_LOW
+				max_color = define:NMapColors|MAP_COLOR_HIGH
+				factor = integration_progress
+			}
+		}
+	}
+
+	is_finished = {
+		scope:target = {
+			not = {
+				any_location_in_area = {
+					owner ?= scope:actor
+					OR = {
+						integration_level = conquered
+						integration_level = colonized
+					}
+					count > 0
+				}
+			}
+		}
+	}
+
+	province_modifier = {
+		province_integration_speed = 1.0
+	}
+
+	progress = {
+		scope:target = {
+			value = "area_average_integration(scope:actor)"
+		}
+	}
+
+	map_marker = {
+		show_for_owner = yes
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/cabinet_actions/integrate_province.txt
+REPLACE_OR_CREATE:integrate_province = {
+	ability = mil
+	allow_multiple = yes
+	
+	potential = {
+		num_locations > 0 
+		not = {
+			has_policy = wide_integration_policy
+		}
+	}
+
+	allow = {
+	}
+	
+	select_trigger = {
+		looking_for_a = province
+		source = actor
+		target_flag = target
+		name = "integrate_province_select_province"
+		none_available_msg_key = "integrate_province_no_provinces"
+		column = {
+			data = name
+		}
+		column = {
+			data = integration
+		}
+		column = {
+			data = population
+		}
+		visible = {
+			NOT = { cabinet_already_performing_same_task_on_target = { cabinet_action = integrate_province interaction_target = target } }
+			any_location_in_province = {
+				integration_level = conquered
+			}
+		}
+		map_color = {
+			lerp = {
+				min_color = define:NMapColors|MAP_COLOR_LOW
+				max_color = define:NMapColors|MAP_COLOR_HIGH
+				factor = integration_progress
+			}
+		}
+	}
+
+	is_finished = {
+		scope:target = {
+			any_location_in_province = {
+				OR = {
+					integration_level = integrated
+					integration_level = core
+				}
+				count = all
+			}
+		}
+	}
+
+	province_modifier = {
+		province_integration_speed = 1.0
+	}
+
+	progress = {
+		scope:target = {
+			value = province_average_integration
+		}
+	}
+
+	map_marker = {
+		show_for_owner = yes
+	}
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/cabinet_actions/merge_culture_group.txt
+REPLACE_OR_CREATE:merge_culture_group = {
+	ability = adm
+	allow_multiple = no
+	years = 10
+	potential = {
+		culture = { 
+			has_any_culture_group = yes
+			is_merged_culture_group = no
+			any_culture_group = {
+				is_already_merged = no
+			}
+		}
+	}
+	allow = {
+		is_dominant_country_of = culture
+		#country_rank = country_rank:rank_empire
+	}
+
+	select_trigger = {
+		looking_for_a = culture_group
+		target_flag = target
+		name = "merge_culture_group_select_culture_group"
+		show_why_not_enabled = yes
+		none_available_msg_key = "merge_culture_group_no_culture_group"
+		column = {
+			data = name
+		}
+		column = {
+			data = expected_assimilation
+		}
+
+		interaction_source_list = {
+			scope:actor.culture = {
+				every_culture_group = {
+					add_to_list = source
+				}
+			}
+		}
+		visible = {
+
+		}
+		enabled = {
+			is_already_merged = no
+		}
+	}
+	country_modifier = {
+		monthly_towards_centralization = 0.1
+	}
+	on_fully_activated = {
+		scope:actor = {
+			# Grant the bonus advances of the primary culture, if it belongs to the merged group.
+			if = {
+				limit = {
+					culture = {
+						any_culture_group = {
+							this = scope:target
+						}
+					}
+				}
+				grant_culture_bonus_advances = culture
+			}
+			# Grant the bonus advances of every accepted culture that belongs to the merged group.
+			every_accepted_culture = {
+				limit = {
+					any_culture_group = {
+						this = scope:target
+					}
+				}
+				scope:actor = {
+					grant_culture_bonus_advances = prev
+				}
+			}
+			merge_culture_group = scope:target
+		}
+	}
+}
+
+#P:A Vanilla 1.4.7 via REPLACE_OR_CREATE: in_game/common/cabinet_actions/settle_the_frontier.txt
+#P:A TODO Review this file
+# Vanilla entries restored as disabled stubs. eu5.exe holds pointers to these keys and logs
+# pdx_db_ptr.h:46 "Failed to cache an item" without them; a missing one crashed the Geopolitics
+# panel on 2026-10-18. Everything here is unavailable, so none of it can appear in play.
+#P:A Restored vanilla entry from settle_the_frontier.txt
+REPLACE_OR_CREATE:settle_the_frontier = {
+	ability = adm
+	helps_with = "charter"
+	potential = {
+		always = no
+	}
+}
+
+#P:A Vanilla 1.4.7 via REPLACE_OR_CREATE: in_game/common/cabinet_actions/increase_control.txt
+#P:A Restored vanilla entry from increase_control.txt
+# The control cabinet actions were removed on 2026-11-30. eu5.exe and vanilla location_window.gui
+# still name increase_control_province, and outliner_entries.gui has an entry for increase_control_area.
+REPLACE_OR_CREATE:increase_control_province = {
+	ability = adm
+	helps_with = "location"
+	potential = {
+		always = no
+	}
+}
+
+#P:A Vanilla 1.4.7 via REPLACE_OR_CREATE: in_game/common/cabinet_actions/increase_control_area.txt
+#P:A Restored vanilla entry from increase_control_area.txt
+REPLACE_OR_CREATE:increase_control_area = {
+	ability = adm
+	potential = {
+		always = no
+	}
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/cabinet_actions/pacify_population.txt
+REPLACE_OR_CREATE:pacify_population = {
+	ability = mil
+	allow_multiple = yes
+	
+	potential = {
+		num_locations > 0 
+	}
+
+	allow = {
+		any_province = {
+			any_location_in_province = {
+				average_satisfaction < 0.7
+			}
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = province
+		source = actor
+		target_flag = target
+		name = "pacify_population_select_province"
+		none_available_msg_key = "pacify_population_no_provinces"
+		column = {
+			data = name
+		}
+		column = {
+			data = rebel_progress
+		}
+		column = {
+			data = satisfaction
+		}
+		column = {
+			data = population
+		}
+		default_sort = satisfaction
+		visible = {
+			any_location_in_province = {
+				average_satisfaction < 0.7
+			}
+			NOT = { cabinet_already_performing_same_task_on_target = { cabinet_action = pacify_population interaction_target = target } }
+		}
+		map_color = {
+			lerp = {
+				min_color = define:NMapColors|MAP_COLOR_LOW
+				max_color = define:NMapColors|MAP_COLOR_HIGH
+				factor = average_satisfaction
+			}
+		}
+	}
+
+	location_modifier = {
+		local_unrest = -0.2
+		local_pop_join_rebel_threshold = -0.05
+		local_pop_leave_rebels_threshold = -0.1
+	}
+
+	map_marker = {
+		show_for_owner = yes
+	}
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/cabinet_actions/pop_promote_action.txt
+REPLACE_OR_CREATE:pop_promote_action = {
+	ability = adm
+	
+	potential = {
+		NOT = { has_variable = serf_social_integration_variable }
+		num_locations > 0 
+	}
+
+
+
+	select_trigger = {
+		looking_for_a = province
+		source = actor
+		target_flag = target
+		name = "promote_action_select_province"
+		none_available_msg_key = "no_valid_provinces"
+		column = {
+			data = name
+		}
+		column = {
+			data = missing_promotions
+		}
+		column = {
+			data = peasants_unemployment
+		}
+		default_sort = missing_promotions
+		map_color = define:NMapColors|MAP_COLOR_HIGH
+	}
+
+	location_modifier = {
+		local_pop_promotion_speed = 0.005
+	}
+
+	map_marker = {
+		show_for_owner = yes
+	}
+	
+	progress = {
+		scope:target = {
+			value = "unfilled_jobs_in_province_percentage"
+		}
+	}	
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/cabinet_actions/promote_culture.txt
+REPLACE_OR_CREATE:promote_culture = {
+	ability = dip
+	
+	allow_multiple = yes
+	
+	potential = {
+		num_locations > 0 
+	}
+	
+	allow = {
+		cultural_unity < 1.0
+	}
+	
+	select_trigger = {
+		looking_for_a = culture
+		target_flag = target
+		#for the AI we have an optimisation to only look through religions that are present. Human can look at all...but will have some disabled
+		source_ai_override = actor
+		source_flags_ai_override = include_any_present
+		name = "promote_culture_select_culture"
+		none_available_msg_key = "promote_culture_no_culture"
+		column = {
+			data = name
+		}
+		column = {
+			data = culture_percentage_in_country
+		}
+		default_sort = culture_percentage_in_country
+		visible = {
+			OR = {
+				AND = { # for humans
+					scope:actor = {
+						is_ai = no
+					}
+					OR = {
+						scope:actor = {
+							culture_percentage_in_country = {
+								culture = root
+								value >= 0.01
+							}
+						}
+						
+						cultural_view = {
+							target = scope:actor.culture
+							value > neutral 
+						}
+						reverse_cultural_view = {
+							target = scope:actor.culture
+							value > neutral 
+						}
+						
+						is_primary_or_accepted_in = scope:actor
+					}
+				}
+
+				AND = { # for AI
+					scope:actor = {
+						is_ai = yes
+					}
+					is_primary_in = scope:actor 
+				}
+			}
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = province
+		source = actor
+		target_flag = target_1
+		name = "promote_culture_select_province"
+		none_available_msg_key = "promote_culture_no_provinces"
+		column = {
+			data = name
+		}
+		column = {
+			data = province_culture_percentage
+		}
+		column = {
+			data = population
+		}
+		default_sort = province_culture_percentage
+		visible = {
+			any_location_in_province = {
+				OR = {
+					NOT = { dominant_culture = owner.culture }
+					local_cultural_unity < 1.0
+				}
+			}
+			NOT = { cabinet_already_performing_same_task_on_target = { cabinet_action = promote_culture interaction_target = target_1 } }
+		}
+		map_color = {
+			lerp = {
+				min_color = define:NMapColors|MAP_COLOR_LOW
+				max_color = define:NMapColors|MAP_COLOR_HIGH
+				factor = "province.culture_percentage(scope:target)"
+			}
+		}
+	}
+
+	is_finished = {
+		scope:target_1 = {
+			"culture_percentage(scope:target)" >= 1.0
+			not = {
+				any_location_in_province = {
+					NOT = { dominant_culture = scope:target }
+				}
+			}
+		}
+	}
+
+	on_activate = {
+		if = {
+			limit = {
+				exists = scope:target_1
+			}
+			scope:target_1 = {
+				set_variable = {
+					name = promoting_culture
+					value = scope:target
+				}
+			}
+		}
+	}
+
+	on_deactivate = {
+		if = {
+			limit = {
+				exists = scope:target_1
+			}
+			scope:target_1 = {
+				remove_variable = promoting_culture
+			}
+		}
+	}
+
+	location_modifier = {
+		local_pop_assimilation_speed = 0.02
+		local_migration_attraction = -0.15
+	}
+
+	progress = {
+		scope:target_1 = {
+			value = "culture_percentage(scope:target)"
+		}
+	}
+
+	map_marker = {
+		show_for_owner = yes
+	}
+
+	ai_will_do = {
+		add = {
+			desc = "Wrong culture"
+			if = {
+				limit = {
+					exists = scope:target
+					scope:target != scope:actor.culture				
+				}
+				value = -1000
+			}
+		}
+	}
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/cabinet_actions/rebel_crackdown.txt
+REPLACE_OR_CREATE:rebel_crackdown = {
+	ability = mil
+
+	allow_multiple = yes
+	
+	potential = {
+	}
+
+	allow = {
+		num_rebels > 0
+	}	
+	
+	select_trigger = {
+		looking_for_a = rebels
+		source = actor
+		interaction_source_list = {
+			scope:actor = {
+				every_rebel = {
+					add_to_list = source
+				}
+			}
+		}
+		target_flag = target
+		name = "rebel_crackdown_select_rebel"
+		none_available_msg_key = "rebel_crackdown_no_rebels"
+		column = {
+			data = name
+		}
+		column = {
+			data = rebel_progress
+		}
+		column = {
+			data = monthly_progress
+		}
+		column = {
+			data = rebel_size
+		}
+		visible = {
+			NOT = { cabinet_already_performing_same_task_on_target = { cabinet_action = rebel_crackdown interaction_target = target } }
+		}
+	}
+
+	rebel_modifier = {
+		rebel_monthly_progress = -0.0025
+	}
+
+	progress = {
+		scope:target ?= {
+			value = rebel_progress
+		}
+	}
+
+	map_marker = {
+		show_for_owner = yes
+	}
+
+	ai_will_do = {
+		value = -1
+
+		add = {
+			if = {
+				limit = {
+					scope:target ?= {
+						rebel_progress > 0.3
+					}
+				}
+
+				scope:target ?= {
+					value = rebel_size
+					multiply = 150
+					multiply = rebel_progress
+
+					if = {
+						limit = { scope:actor.total_population > 0 }
+						divide = scope:actor.total_population
+					}
+				} 
+			}
+		}
+	}
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/cabinet_actions/recovery_effort.txt
+REPLACE_OR_CREATE:recovery_effort = {
+	ability = dip
+	
+	allow_multiple = yes
+
+	potential = {
+		num_locations > 0 
+	}
+
+	allow = {
+	}
+	
+
+	select_trigger = {
+		looking_for_a = province
+		source = actor
+		target_flag = target
+		name = "recovery_effort_select_province"
+		none_available_msg_key = "recovery_effort_no_provinces"
+		column = {
+			data = name
+		}
+		column = {
+			data = prosperity
+		}
+		column = {
+			data = population
+		}
+		visible = {
+			any_location_in_province = {
+				prosperity < 0
+			}
+			NOT = { cabinet_already_performing_same_task_on_target = { cabinet_action = recovery_effort interaction_target = target } }
+		}
+		enabled = {
+			any_location_in_province = {
+				prosperity < 0
+			}
+		}
+		map_color = {
+			lerp = {
+				min_color = define:NMapColors|MAP_COLOR_LOW
+				max_color = define:NMapColors|MAP_COLOR_HIGH
+				factor = {
+					value = prosperity
+					divide = 100
+				}
+			}
+		}
+	}
+	
+	is_finished = {
+		scope:target = {
+			any_location_in_province = {
+				prosperity >= 0
+				count = all
+			}
+		}
+	}
+
+	location_modifier = {
+		local_devastation_recovery = 0.05
+		local_population_growth = 0.001
+	}
+
+	map_marker = {
+		show_for_owner = yes
+	}
+	
+	progress = {
+		scope:target = {
+			value = lowest_prosperity
+			add = 1
+		}
+	}
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/cabinet_actions/reduce_inflation.txt
+REPLACE_OR_CREATE:reduce_inflation = {
+	ability = adm
+	
+	country_modifier = {
+		monthly_inflation = -0.00025
+	}
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/cabinet_actions/reduce_war_exhaustion.txt
+REPLACE_OR_CREATE:reduce_war_exhaustion = {
+	ability = dip
+
+	allow = {
+		war_exhaustion > 0
+	}	
+	
+	is_finished = {
+		war_exhaustion <= 0
+	}
+
+	country_modifier = {
+		monthly_war_exhaustion = -0.05
+	}
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/cabinet_actions/reduced_paperwork.txt
+REPLACE_OR_CREATE:reduced_paperwork = {
+	ability = adm
+	allow_multiple = no
+	
+	potential = {
+		modifier:allow_cabinet_reduced_paperwork = yes
+	}
+
+	
+	select_trigger = {
+		looking_for_a = area
+		source = actor
+		target_flag = target
+		name = "reduced_paperwork_select_area"
+		none_available_msg_key = "reduced_paperwork_no_areas"
+		column = {
+			data = name
+		}
+		column = {
+			data = population
+		}
+		visible = {
+			any_location_in_area = {
+				owner ?= {
+					this = scope:actor
+				}
+				is_city = yes
+			}
+		}
+		map_color = define:NMapColors|MAP_COLOR_HIGH
+	}
+
+
+	location_modifier = {
+		local_production_efficiency = small_production_efficiency_bonus
+	}
+
+
+	map_marker = {
+		show_for_owner = yes
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/cabinet_actions/reform_taxation_system.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:reform_taxation_system = {
+	ability = adm
+	icon = taluqdar_tax_collection
+	potential = {
+		#any_active_disaster = { disaster_type = disaster_type:crisis_of_the_chinese_dynasty } #P:A Removed vanilla reference
+		NOT = { has_variable = revised_tax_code_variable }
+		NOT = { has_country_modifier = chi_renewed_taxation_system_modifier }
+		always = no #P:A Removed vanilla reference
+	}
+
+	allow = {
+		is_during_bankruptcy = no
+	}
+	days = 1825
+	allow_multiple = no
+	country_modifier = {
+		monthly_celestial_authority = 0.05
+	}
+
+	on_activate = {
+		scope:actor = {
+			add_country_modifier = {
+				modifier = chi_disaster_reform_taxation_modifier
+				years = 5
+				mode = add_and_extend
+			}
+		}
+	}
+	on_fully_activated = {
+		scope:actor = {
+			#trigger_event_non_silently = crisis_of_the_chinese_dynasty.7 #P:A TODO Associated event was removed
+		}
+	}
+	on_deactivate = {
+		if = {
+			limit = { has_country_modifier = chi_disaster_reform_taxation_modifier }
+			remove_country_modifier = chi_disaster_reform_taxation_modifier
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/cabinet_actions/send_people_to_colonial_charter.txt
+REPLACE_OR_CREATE:send_people_to_colonial_charter = {
+	ability = adm
+	allow_multiple = yes
+	potential = {
+		is_rebel_country = no
+	}
+	allow = {
+		total_population >= 5
+		has_colonial_charters = yes
+	}
+	
+	select_trigger = {
+		looking_for_a = province
+		source = actor
+		target_flag = target
+		name = "send_people_to_colonial_charter_select_province"
+		none_available_msg_key = "send_people_to_colonial_charter_no_provinces"
+		column = {
+			data = name
+		}
+		column = {
+			data = population
+		}
+		visible = {
+			province_definition = {
+				not = { has_colonial_charter = scope:actor }
+			}
+		}
+		enabled = {
+			population > 1
+		}
+		map_color = define:NMapColors|MAP_COLOR_HIGH
+	}
+
+	select_trigger = {
+		looking_for_a = colonial_charter
+		source = actor
+		target_flag = target_1
+		name = "send_people_to_colonial_charter_select_colonial_charter"
+		none_available_msg_key = "send_people_to_colonial_charter_no_colonial_charters"
+		column = {
+			data = name
+		}
+		visible = {
+			not = { province_definition = scope:target.province_definition }
+			NOT = {
+				cabinet_already_performing_same_task_on_target = {
+					cabinet_action = send_people_to_colonial_charter
+					interaction_target = target_1
+				}
+			}
+		}
+		map_color = define:NMapColors|MAP_COLOR_HIGH
+		map_mode = select_target_colonial
+	}
+
+	on_activate = {
+		scope:target_1 ?= {
+			add_additional_migration = {
+				province = scope:target
+				cabinet = root
+			}
+		}
+	}
+
+	on_deactivate = {
+		scope:target_1 ?= {
+			remove_additional_migration = {
+				province = scope:target
+				cabinet = root
+			}
+		}
+	}
+
+	country_modifier = {
+	}
+
+	is_finished = {
+		trigger_if = {
+			limit = {
+				exists = scope:target
+				exists = scope:target_1
+			}
+			scope:target = {
+				any_location_in_province = {
+					population < 1
+				}
+			}
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/cabinet_actions/send_people_to_the_colonies.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:send_people_to_the_colonies = {
+	ability = adm
+	
+	allow_multiple = yes
+	
+	potential = {
+		is_rebel_country = no
+	}
+	
+	allow = {
+		total_population >= 5
+		any_subject = {
+			#is_subject_type = colonial_nation #P:A Removed vanilla reference
+			count > 0
+			always = no #P:A Removed vanilla reference
+		}
+	}
+	
+	select_trigger = {
+		looking_for_a = province
+		source = actor
+		target_flag = target
+		cache_targets = yes
+		name = "send_people_to_the_colonies_select_province"
+		none_available_msg_key = "send_people_to_the_colonies_source_no_provinces"
+		column = {
+			data = name
+		}
+		column = {
+			data = population
+		}
+		enabled = {
+			population > 1
+		}
+		map_color = define:NMapColors|MAP_COLOR_HIGH
+	}
+
+	select_trigger = {
+		looking_for_a = country
+		target_flag = target_1
+		interaction_source_list = {
+			scope:actor = {
+				every_subject = {
+					add_to_list = source
+				}
+			}
+		}
+		cache_targets = yes
+		name = "send_people_to_the_colonies_select_colony"
+		none_available_msg_key = "send_people_to_the_colonies_no_countries"
+		column = {
+			data = name
+		}
+		visible = {
+			#is_subject_type = colonial_nation #P:A Removed vanilla reference
+			always = no #P:A Removed vanilla reference
+		}
+		map_color = define:NMapColors|MAP_COLOR_HIGH
+	}
+
+	select_trigger = {
+		looking_for_a = province
+		source = target_1
+		target_flag = target_2
+		name = "send_people_to_the_colonies_select_destination_province"
+		none_available_msg_key = "send_people_to_the_colonies_destination_no_provinces"
+		column = {
+			data = name
+		}
+		column = {
+			data = population
+		}
+		visible = {
+		}
+		enabled = {
+			population < scope:target.population 
+		}
+		map_color = define:NMapColors|MAP_COLOR_HIGH
+	}
+
+	on_activate = {
+		if = {
+			limit = {
+				exists = scope:target
+				exists = scope:target_2
+			}
+			add_migration = {
+				owner = scope:actor
+				from = scope:target.province_definition
+				to = scope:target_2.province_definition
+				amount = {
+					value = 0.100
+					multiply = {
+						value = 1
+						if = {
+							limit = {
+								exists = scope:cabinet
+							}
+							add = "scope:cabinet.effective_skill"
+						}
+					}
+				}
+				months = -1
+			}
+		}
+	}
+
+	on_deactivate = {
+		if = {
+			limit = {
+				exists = scope:target
+				exists = scope:target_2
+			}
+			remove_migration = {
+				owner = scope:actor
+				from = scope:target.province_definition
+				to = scope:target_2.province_definition
+			}
+		}
+	}
+
+	country_modifier = {
+	}
+
+	is_finished = {
+		trigger_if = {
+			limit = {
+				exists = scope:target
+				exists = scope:target_2
+			}
+			or = {
+				scope:target_2.population >= scope:target.population 
+				scope:target = {
+					any_location_in_province = {
+						population < 1
+					}
+				}
+			}
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/cabinet_actions/settle_tribesmen.txt
+REPLACE_OR_CREATE:settle_tribesmen = {
+	ability = mil
+	
+	potential = {
+		num_locations > 0 
+		num_pop_type_in_country:tribesmen > 0
+	}
+
+
+	allow_multiple = yes
+	
+	select_trigger = {
+		looking_for_a = province
+		source = actor
+		target_flag = target
+		name = "settle_tribesmen_select_province"
+		none_available_msg_key = "settle_tribesmen_no_provinces"
+		column = {
+			data = name
+		}
+		column = {
+			data = province_tribesmen
+		}
+		column = {
+			data = population
+		}
+		column = {
+			data = province_tax_base
+		}
+		visible = {
+			num_pop_type_in_province:tribesmen > 0
+			NOT = { cabinet_already_performing_same_task_on_target = { cabinet_action = settle_tribesmen interaction_target = target } }
+		}
+		map_color = {
+			lerp = {
+				min_color = define:NMapColors|MAP_COLOR_HIGH
+				max_color = define:NMapColors|MAP_COLOR_LOW
+				factor = percentage_pop_type_in_location:tribesmen
+			}
+		}
+	}
+
+	location_modifier = {
+		local_tribal_promotion = 5.0
+	}
+
+	is_finished = {
+		scope:target ?= {
+			num_pop_type_in_province:tribesmen <= 0
+		}
+	}
+
+	map_marker = {
+		show_for_owner = yes
+	}
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/cabinet_actions/soldiers_as_workforce.txt
+REPLACE_OR_CREATE:soldiers_as_workforce = {
+	ability = mil
+	allow_multiple = no
+	
+	potential = {
+		modifier:allow_cabinet_soldiers_as_workforce = yes
+	}
+
+	
+	select_trigger = {
+		looking_for_a = area
+		source = actor
+		target_flag = target
+		name = "soldiers_as_workforce_select_area"
+		none_available_msg_key = "soldiers_as_workforce_no_areas"
+		column = {
+			data = name
+		}
+		column = {
+			data = population
+		}
+		visible = {
+			any_location_in_area = {
+				owner ?= {
+					this = scope:actor
+				}
+			}
+		}
+		map_color = define:NMapColors|MAP_COLOR_HIGH
+	}
+
+
+	location_modifier = {
+		local_construction_speed = 0.33
+	}
+
+
+	map_marker = {
+		show_for_owner = yes
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/cabinet_actions/sow_disloyalty.txt
+REPLACE_OR_CREATE:sow_disloyalty = {
+	ability = dip
+	
+	potential = {
+		is_subject = yes
+	}
+	
+	allow = {
+		subject_loyalty > 0
+	}
+	
+	is_finished = { 
+		is_subject = no
+	}
+	
+	country_modifier = {
+		loyalty_to_overlord = -10
+	}
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/cabinet_actions/stabilize_country.txt
+REPLACE_OR_CREATE:stabilize_country = {
+	ability = mil
+
+	country_modifier = {
+		stability_investment = cabinet_stability_investment
+	}
+
+	progress = {
+		scope:actor = {
+			value = stability
+		}
+	}
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/cabinet_actions/strengthen_government.txt
+REPLACE_OR_CREATE:strengthen_government = {
+	ability = mil
+	
+	allow = {
+	}	
+
+	country_modifier = {
+		monthly_legitimacy = 0.10
+		monthly_republican_tradition = 0.10
+		monthly_devotion = 0.10
+		monthly_horde_unity = 0.10
+		monthly_tribal_cohesion = 0.10
+	}
+
+	progress = {
+		scope:actor = {
+			value = government_power
+		}
+	}
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/cabinet_actions/study_institutions.txt
+REPLACE_OR_CREATE:study_institutions = {
+	ability = adm
+
+	potential = {
+		num_locations > 0 
+	}
+
+	allow = {
+		NOT = { government_type = government_type:tribe }
+	}
+	
+	select_trigger = {
+		looking_for_a = province
+		source = actor
+		target_flag = target
+		name = "study_institutions_select_province"
+		none_available_msg_key = "study_institutions_no_provinces"
+		column = {
+			data = name
+		}
+		column = {
+			data = institutions
+		}
+		column = {
+			data = population
+		}
+		visible = {
+			has_possible_institution_spawn = yes
+			any_location_in_province = {
+				integration_level = core
+				count = all
+			}
+			NOT = { cabinet_already_performing_same_task_on_target = { cabinet_action = study_institutions interaction_target = target } }
+		}
+		map_color = {
+			if = {
+				limit = {
+					province.province_possible_institutions > 0
+				}
+				value = define:NMapColors|MAP_COLOR_HIGH
+			}
+			else = {
+				value = define:NMapColors|MAP_COLOR_LOW
+			}
+		}
+	}
+
+	is_finished = {
+		scope:target ?= {
+			has_possible_institution_spawn = no
+		}
+	}
+	
+	location_modifier = {
+		local_institution_growth_modifier = 0.5
+	}
+
+	map_marker = {
+		show_for_owner = yes
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/cabinet_actions/promote_religion.txt
+REPLACE_OR_CREATE:promote_religion = { #P:A Modified Vanilla Entry
+	ability = mil
+	
+	allow_multiple = yes
+	
+	potential = {
+		num_locations > 0 
+	}
+	
+	allow = {
+		religious_unity < 1.0
+		OR = {
+			modifier:global_nobles_conversion_blocked = no
+			modifier:global_burghers_conversion_blocked = no
+			modifier:global_clergy_conversion_blocked = no
+			modifier:global_peasants_conversion_blocked = no
+		}
+	}
+	
+	select_trigger = {
+		looking_for_a = religion
+		target_flag = target_religion
+		#for the AI we have an optimisation to only look through religions that are present. Human can look at all...but will have some disabled
+		source_ai_override = actor
+		source_flags_ai_override = include_any_present
+		name = "promote_religion_select_religion"
+		none_available_msg_key = "convert_religion_no_religions"
+		column = {
+			data = name
+		}
+		column = {
+			data = religion_percentage_in_country
+		}
+		default_sort = religion_percentage_in_country
+		visible = {
+			group = scope:actor.religion.group
+			is_religion_enabled = yes
+			OR = {
+				scope:actor.religion = root
+				scope:actor = {
+					religion_percentage_in_country = {
+						religion = root
+						value >= 0.01
+					}
+				}
+			}
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = province
+		source = actor
+		target_flag = target_province
+		name = "promote_religion_select_province"
+		none_available_msg_key = "promote_religion_no_provinces"
+		column = {
+			data = name
+		}
+		column = {
+			data = province_religion_percentage
+		}
+		column = {
+			data = population
+		}
+		default_sort = province_religion_percentage
+		visible = {
+			any_location_in_province = {
+				OR = {
+					NOT = { dominant_religion = owner.religion }
+					local_religious_unity < 1.0
+				}
+			}
+			NOT = { cabinet_already_performing_same_task_on_target = { cabinet_action = promote_religion interaction_target = target_province } }
+		}
+		map_color = {
+			lerp = {
+				min_color = define:NMapColors|MAP_COLOR_LOW
+				max_color = define:NMapColors|MAP_COLOR_HIGH
+				factor = "province.religion_percentage(scope:target_religion)"
+			}
+		}
+	}
+
+	is_finished = {
+		scope:target_province = {
+			"religion_percentage(scope:target_religion)" = 1.0
+		}
+	}
+
+	on_activate = {
+		if = {
+			limit = {
+				exists = scope:target_province
+			}
+			scope:target_province = {
+				set_variable = {
+					name = promoting_religion
+					value = scope:target_religion
+				}
+			}
+		}
+	}
+
+	on_deactivate = {
+		if = {
+			limit = {
+				exists = scope:target_province
+			}
+			scope:target_province = {
+				remove_variable = promoting_religion
+			}
+		}
+	}
+
+	location_modifier = {
+		local_pop_conversion_speed = 0.04
+		local_migration_attraction = -0.15
+	}
+
+	progress = {
+		scope:target_province = {
+			value = "religion_percentage(scope:target_religion)"
+		}
+	}
+
+	map_marker = {
+		show_for_owner = yes
+	}
+
+	ai_will_do = {
+		add = {
+			desc = "Wrong religion"
+			if = {
+				limit = {
+					exists = scope:target_religion
+					scope:target_religion != scope:actor.religion				
+				}
+				value = -1000
+			}
+		}
+	}
+}

@@ -1,0 +1,1491 @@
+﻿#P:A Vanilla objects Project Alexander keeps, in its own version, over PA: Core. Each section names the vanilla file and the game version its text was last matched to, the base for the next patch's 3-way diff.
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/subject_types/appanage.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:appanage = { 
+	subject_pays = subject_pays_vassal
+	color = subject_appanage
+	annullment_favours_required = 30
+	level = 3
+	join_offensive_wars_always = {
+		NOR = {
+			scope:actor ?= { is_subject_of = scope:recipient }
+			custom_tooltip = {
+				text = has_not_been_exempted_tt
+				scope:recipient ?= { has_variable = demanded_exemption_longterm_variable }
+			}
+			custom_tooltip = {
+				text = french_subject_prevented_from_call_to_war_join_war_tt
+				scope:recipient ?= { modifier:french_subject_prevented_from_call_to_war = yes }
+			}
+		}
+	}
+
+	#root = subject type, scope:actor = caller, scope:recipient = callee, scope:target (optional) = against who)
+	join_defensive_wars_always = {
+		custom_tooltip = {
+			text = french_subject_prevented_from_call_to_war_join_war_tt
+			NOT = { scope:recipient ?= { modifier:french_subject_prevented_from_call_to_war = yes } }
+		}
+		custom_tooltip = {
+			text = wont_join_vs_other_appanages_with_granted_autonomy_to_expand_modifier_during_hyw_tt
+			trigger_if = {
+				limit = {
+					scope:target ?= { has_country_modifier = granted_autonomy_to_expand_modifier }
+				}
+				always = no
+			}
+			trigger_else = {
+				always = yes
+			}
+		}
+	}
+	#root = subject type scope:overlord = overlord in relation scope:subject = subject in relation scope:attacker = country that wants to attack (will be either overlord or subject), scope:defender = country they want to attack)
+	can_attack = {
+		custom_tooltip = {
+			text = has_demanded_autonomy_tt
+			OR = {
+				AND = {
+					scope:attacker = { has_country_modifier = granted_autonomy_to_expand_modifier }
+					scope:attacker.overlord ?= scope:defender.overlord
+				}
+				scope:attacker.overlord ?= scope:defender
+			}
+		}
+	}
+	has_overlords_ruler = no
+	will_join_independence_wars = yes 
+	annexation_speed = 1
+	annexation_min_years_before = 15
+	annexation_min_opinion = 190
+	annexation_stall_opinion = 175
+	subject_can_cancel = no
+	overlord_can_cancel = no
+	overlord_inherit_if_no_heir = yes
+	
+	allow_declaring_wars = { always = yes }
+	has_limited_diplomacy = yes
+	fleet_basing_rights = yes
+	food_access = yes
+	
+	can_change_rank = no
+	can_change_heir_selection = yes
+
+	minimum_opinion_for_offer = 200
+
+	great_power_score_transfer = 0.25
+	
+	strength_vs_overlord = -0.40
+	
+	diplomatic_capacity_cost_scale = 0.25
+	
+	
+	can_overlord_build_roads = yes
+	can_overlord_build_buildings = yes
+	can_overlord_build_rgos = yes
+	
+	institution_spread_to_overlord = monthly_institution_spread_moderate
+	institution_spread_to_subject = monthly_institution_spread_moderate
+	
+	overlord_modifier = {
+		stability_decay = 0.001
+		monthly_legitimacy = 0.03
+		global_crown_estate_power = -0.033
+		global_nobles_estate_power = 0.025
+		global_levy_size_modifier = -0.025
+	}
+	subject_modifier = {
+		monthly_prestige = 0.1
+		country_cabinet_efficiency = -0.35
+	}
+	
+	creation_visible = {
+		government_type = government_type:monarchy
+		#has_reform = government_reform:french_feudal_nobility #P:A Removed vanilla reference
+		always = no #P:A Removed vanilla reference
+	}
+
+	subject_creation_enabled = {
+		government_type = government_type:monarchy
+		#has_reform = government_reform:french_feudal_nobility #P:A Removed vanilla reference
+
+		scope:target_province = { region = region:celtica_region } #P:A Was france_region #P:A TODO Review automated change
+		always = no #P:A Removed vanilla reference
+	}
+	
+	release_country_enabled = {
+		government_type = government_type:monarchy
+		#has_reform = government_reform:french_feudal_nobility #P:A Removed vanilla reference
+
+		scope:target = {
+			capital = { region = region:celtica_region } #P:A Was france_region #P:A TODO Review automated change
+			culture = { has_culture_group = culture_group:french_group }
+		}
+		always = no #P:A Removed vanilla reference
+	}
+
+	visible = {
+		government_type = government_type:monarchy
+		#has_reform = government_reform:french_feudal_nobility #P:A Removed vanilla reference
+		scope:target = {
+			government_type = government_type:monarchy
+			OR = {
+				capital.region = region:celtica_region #P:A Was france_region #P:A TODO Review automated change
+				capital.area = area:brabant_area
+				capital.area = area:flanders_area
+				capital.area = area:holland_area
+				culture = { has_culture_group = culture_group:french_group }			
+			}
+		}		
+		always = no #P:A Removed vanilla reference
+	}
+
+	enabled = {
+		scope:target = {
+			is_subject_of = root		
+			government_type = government_type:monarchy
+			OR = {
+				capital.region = region:celtica_region #P:A Was france_region #P:A TODO Review automated change
+				capital.area = area:brabant_area
+				capital.area = area:flanders_area
+				capital.area = area:holland_area
+				culture = { has_culture_group = culture_group:french_group }
+			}			
+			exists = root.ruler_or_heir_if_regent.dynasty
+			OR = {
+				ruler_or_heir_if_regent = { is_patrilineal_descendant_of = root.ruler_or_heir_if_regent.dynasty }
+				#AND = { #P:A Removed vanilla reference
+					#root.ruler_or_heir_if_regent = { is_patrilineal_descendant_of = dynasty:capet_dynasty }
+					#ruler_or_heir_if_regent = { is_patrilineal_descendant_of = dynasty:capet_dynasty }
+				#}
+			}	
+		}	
+	}	
+
+	on_enable = {
+		if = {
+			limit = {
+				#government_reform:french_appanage_reform = { is_available_for = root } #P:A Removed vanilla reference
+				always = no #P:A Removed vanilla reference
+			}
+			#add_reform = government_reform:french_appanage_reform #P:A Removed vanilla reference
+		}
+	}
+	
+	diplo_chance_accept_subject = { # Should never appear in normal gameplay but set to -9999 in case
+		base = -9999
+	}
+	
+	diplo_chance_accept_overlord = { # Should never appear in normal gameplay but set to -9999 in case
+		base = -9999
+	}
+
+	ai_wants_to_be_overlord = {
+        scope:subject ?= {
+			add = {
+                desc = "COALITION_GRADE_ANTAGONISM_TOWARDS_THEM_SUBJECT"
+                value = {
+                    every_country_with_coalition_grade_antagonism_against_us = {                    
+                        add = {
+                            value = -10
+                        }
+                    }
+                }
+            }
+        }
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/subject_types/dominion.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:dominion = { # like a personal union except the subject has much less power
+	subject_pays = subject_pays_vassal
+	color = subject_dominion
+	level = 3
+	annullment_favours_required = 30
+
+	join_offensive_wars_always = {
+		NOT = { scope:actor ?= { is_subject_of = scope:recipient } }
+	}
+	join_offensive_wars_can_call = {
+		scope:actor ?= { is_subject_of = scope:recipient }
+	}
+	join_defensive_wars_always = {
+		always = yes
+	}
+	has_overlords_ruler = yes
+	has_overlords_religion = yes
+	annexation_speed = 1
+	annexation_min_years_before = 50
+	annexation_min_opinion = 150
+	annexation_stall_opinion = 125
+	subject_can_cancel = no
+	overlord_can_cancel = yes
+	has_limited_diplomacy = yes
+
+	allow_declaring_wars = { 
+		lordship_of_ireland_can_declare_wars_trigger = yes
+	}
+
+	war_score_cost = 0.5	
+	
+	strength_vs_overlord = -0.25
+	diplomatic_capacity_cost_scale = 0.5
+	maritime_path_tolerance = -0.2
+
+	only_overlord_court_language = yes
+	only_overlord_or_kindred_culture = yes
+
+	can_change_rank = no
+	can_change_heir_selection = no
+	
+	minimum_opinion_for_offer = 175
+	
+	fleet_basing_rights = yes
+	food_access = yes
+	
+	great_power_score_transfer = 0.5 # the amount of Great Power Score that is transferred from the Subject to the Overlord
+
+	institution_spread_to_overlord = monthly_institution_spread_severe
+	institution_spread_to_subject = monthly_institution_spread_severe
+	
+	overlord_modifier = {
+		monthly_prestige = 0.01
+	}
+	subject_modifier = {
+		country_cabinet_efficiency = -0.40
+		legislative_efficiency = 0.1
+		blocked_from_conversion = yes
+	}
+
+	creation_visible = {
+		OR = {
+			has_or_had_tag = ENG
+			has_or_had_tag = GBR
+		}
+		trigger_if = {
+			limit = {
+				exists = country_rank_level
+				exists = scope:target.country_rank_level
+			}
+			country_rank_level >= scope:target.country_rank_level
+		}
+	}
+
+	subject_creation_enabled = {
+		government_type = government_type:monarchy
+	}
+
+	release_country_enabled = {
+		government_type = government_type:monarchy
+	}
+
+	visible = {
+		OR = {
+			and = {
+				exists = ruler
+				exists = scope:target.ruler
+				ruler = scope:target.ruler
+			}
+			has_or_had_tag = ENG
+			has_or_had_tag = GBR
+		}
+		religion.group = scope:target.religion.group
+		government_type = government_type:monarchy
+		
+		#Japanese Imperial Courts Exception
+		trigger_if = {
+			limit = {
+				#is_member_of_international_organization = international_organization:japanese_shogunate #P:A Removed vanilla reference
+				#is_situation_active = situation:nanbokuchou #P:A Removed vanilla reference
+				always = no #P:A Removed vanilla reference
+			}
+			NOT = {
+				scope:target = {
+					#has_special_status_in_international_organization = { #P:A Removed vanilla reference
+						#type = special_status:japanese_emperor
+						#international_organization = international_organization:japanese_shogunate
+					#}
+					always = no #P:A Removed vanilla reference
+				}
+			}
+		}
+	}
+
+	enabled = {
+		religion.group = scope:target.religion.group
+		trigger_if = {
+			limit = {
+				in_union_with = scope:target
+			}
+			union_length_days = {
+				target = scope:target
+				value > 18250
+			}
+			relative_strength = {
+				target = scope:target
+				value > 0.7
+			}
+		}
+	}
+
+	on_enable = {		
+		if = {
+			limit = {
+				culture = {
+					NOR = {
+						this = scope:future_overlord.culture
+						reverse_cultural_view = { target = scope:future_overlord.culture value = kindred }
+					}					
+				}
+			}
+			change_culture = scope:future_overlord.culture
+		}
+
+		if = {
+			limit = {
+				and = {
+					exists = court_language
+					court_language != scope:future_overlord.court_language
+				}
+			}
+			set_court_language = scope:future_overlord.court_dialect
+		}
+	}
+
+	diplo_chance_accept_subject = {
+		base = -72
+		
+		
+		current_strength = 0.2
+		border_distance = -0.3
+		negative_opinion = -5
+		positive_opinion = 0.25
+		rank_difference = -5
+		giving_defensive_support = 2
+		receiving_defensive_support = 5
+		royal_ties = 1
+		trust_in_actor = 0.2
+
+		num_of_limited_subjects = -5
+		culture_war = 3
+		diplomatic_reputation = 1
+		different_religion = -20
+		same_common_language = 5
+		same_court_language = 10
+		different_culture = -10
+		different_government_type = -50
+		actor_at_war = -20
+		competing_power = -200
+		tax_base = -0.25
+		
+		reject_subjugation_reasons = -1
+		accept_subjugation_reasons = 1
+	}
+
+	diplo_chance_accept_overlord = {
+		base = 10
+		border_distance = -0.3
+		negative_opinion = -5
+		positive_opinion = 0.25
+		same_common_language = 5
+		same_court_language = 10
+		different_culture = -10
+		different_government_type = -25
+		actor_at_war = -20
+		competing_power = -200
+		trust_in_actor = 0.2
+	}
+
+	ai_wants_to_be_overlord = {
+        scope:subject ?= {
+			add = {
+                desc = "COALITION_GRADE_ANTAGONISM_TOWARDS_THEM_SUBJECT"
+                value = {
+                    every_country_with_coalition_grade_antagonism_against_us = {                    
+                        add = {
+                            value = -10
+                        }
+                    }
+                }
+            }
+        }
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/subject_types/fiefdom.txt
+# this name is hardcoded, so dependent subjects in PUs will become fiefdoms
+#P:A Imported from Imperator: Invictus fiefdom merged into the EU5 type (see readme_pa_imperator.txt).
+#P:A Imperator values overwrite EU5 ones where EU5 has the same field; the rest is EU5 as before.
+#P:A Terra Indomita's fiefdom differs: costs_diplomatic_slot = no, only_trade_with_overlord = no,
+#P:A overlord_modifier = { global_commerce_modifier = 0.025 diplomatic_range_modifier = 0.10 levy_size_multiplier = 0.01 },
+#P:A subject_modifier = { global_pop_conversion_speed_modifier = 0.15 global_population_growth = 0.025 levy_size_multiplier = -0.1 loyalty_to_overlord = 100 }
+REPLACE_OR_CREATE:fiefdom = { # like a personal union except the subject has much less power
+	subject_pays = subject_pays_satrapy # Imperator (EU5 was subject_pays_vassal)
+	color = subject_fiefdom
+	level = 3
+	annullment_favours_required = 30
+	join_offensive_wars_always = {
+		NOT = { scope:actor ?= { is_subject_of = scope:recipient } }
+	}
+	join_offensive_wars_can_call = {
+		scope:actor ?= { is_subject_of = scope:recipient }
+	}
+	join_defensive_wars_always = {
+		always = yes
+	}
+	#can_build = yes #P:A TODO No EU5 equivalent
+	#only_trade_with_overlord = yes #P:A TODO No EU5 equivalent
+	has_overlords_ruler = no # Imperator (EU5 was yes)
+	has_overlords_religion = yes
+	can_be_annexed = no # Imperator: can_be_integrated = no
+	annexation_speed = 1
+	annexation_min_years_before = 10
+	annexation_min_opinion = 150
+	annexation_stall_opinion = 125
+	subject_can_cancel = no
+	overlord_can_cancel = yes
+
+	war_score_cost = 0.5
+	
+	can_overlord_build_roads = yes
+	can_overlord_build_buildings = yes
+	can_overlord_build_rgos = yes
+
+	
+	strength_vs_overlord = -0.5
+	
+	diplomatic_capacity_cost_scale = 1.0
+	maritime_path_tolerance = -0.2
+	
+	can_change_rank = no
+	can_change_heir_selection = no
+	
+	minimum_opinion_for_offer = 150
+	
+	has_limited_diplomacy = yes
+	fleet_basing_rights = yes
+	food_access = yes
+	
+	great_power_score_transfer = 0.25 # the amount of Great Power Score that is transferred from the Subject to the Overlord
+	
+	institution_spread_to_overlord = monthly_institution_spread_severe
+	institution_spread_to_subject = monthly_institution_spread_severe
+	
+	overlord_modifier = {
+		monthly_towards_decentralization = societal_value_tiny_monthly_move
+		#omen_power = 0.05 #P:A TODO No EU5 equivalent
+	}
+
+	subject_modifier = {
+		country_cabinet_efficiency = -0.50
+		loyalty_to_overlord = 15 # Imperator (EU5 was 10)
+		global_pop_conversion_speed_modifier = 0.15 # Imperator
+		#levy_size_multiplier = -0.025 #P:A TODO No EU5 equivalent
+		pure_tooltip_entry = pte_not_blocked_from_conversion		# blocked_from_conversion = no
+	}
+
+	# Imperator: allow = { always = no } (only created by script or setup)
+	visible_through_diplomacy = { always = no }
+
+	creation_visible = {
+		government_type = government_type:monarchy
+	}
+
+	subject_creation_enabled = {
+		has_ruler = yes
+	}
+
+	release_country_enabled = {
+		has_ruler = yes
+	}
+
+	visible = {
+		has_ruler = yes
+		religion.group ?= scope:target.religion.group
+		government_type = government_type:monarchy
+		# High Kingship members can subjugate each other regardless of rank
+		OR = {
+			country_rank_level >= scope:target.country_rank_level
+		}
+		
+	}
+
+	visible_through_treaty = { always = no } # Imperator: allow = { always = no }
+	# EU5 was:
+	# visible_through_treaty = {
+	#	scope:target = {
+	#		government_type = government_type:monarchy
+	#	}
+	# }
+
+	enabled_through_diplomacy = {
+		scope:target = { 
+			government_type = government_type:monarchy
+			OR = {
+				ruler ?= root.ruler
+				regent ?= root.ruler
+				and = {
+					has_regent = yes
+					has_heir = no
+				}
+			}
+		}
+	}
+
+	#P:A TODO No EU5 equivalent: Imperator diplo_chance (unused there too: the type can't be offered)
+	# base = { offset = -130 }  in_debt = { scale = -1 }  negative_stability = { scale = 20 }
+	# current_strength = { scale = 0.25 }  potential_strength = { scale = 0.25 }
+	# border_distance = { scale = 2 }  rank = { scale = -10 }  junior_to = { scale = -40 }
+	diplo_chance_accept_subject = {
+		base = -92
+		
+		
+		current_strength = 0.2
+		border_distance = -0.3
+		negative_opinion = -5
+		positive_opinion = 0.25
+		rank_difference = -5
+		giving_defensive_support = 2
+		receiving_defensive_support = 5
+		royal_ties = 1
+		
+		num_of_limited_subjects = -5
+		culture_war = 3
+		diplomatic_reputation = 1
+		different_religion = -20
+		same_common_language = 5
+		same_court_language = 10
+		different_culture = -10
+		different_government_type = -25
+		actor_at_war = -20
+		competing_power = -200
+		tax_base = -0.25
+		trust_in_actor = 0.2
+		
+		reject_subjugation_reasons = -1
+		accept_subjugation_reasons = 1
+	}
+
+	diplo_chance_accept_overlord = {
+		base = 8
+		border_distance = -0.3
+		negative_opinion = -5
+		positive_opinion = 0.25
+		same_common_language = 5
+		same_court_language = 10
+		different_culture = -10
+		different_government_type = -25
+		actor_at_war = -20
+		competing_power = -200
+	}
+
+	ai_wants_to_be_overlord = {
+        scope:subject ?= {
+			add = {
+                desc = "COALITION_GRADE_ANTAGONISM_TOWARDS_THEM_SUBJECT"
+                value = {
+                    every_country_with_coalition_grade_antagonism_against_us = {                    
+                        add = {
+                            value = -10
+                        }
+                    }
+                }
+            }
+        }
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/subject_types/march.txt
+#P:A TODO Manual cleanup of file required
+#P:A Imported from Imperator: Invictus march merged into the EU5 type (see readme_pa_imperator.txt).
+#P:A Imperator values overwrite EU5 ones where EU5 has the same field; the rest is EU5 as before.
+#P:A Terra Indomita has no march
+REPLACE_OR_CREATE:march = {
+	subject_pays = subject_pays_march # Imperator: subject_pays_tributary, scaled_gold = 0.15 (set in prices/03_diplomacy.txt)
+	color = subject_march
+	level = 1
+	annullment_favours_required = 10
+	visible = {
+		# High Kingship members can subjugate each other regardless of rank
+		OR = {
+			country_rank_level >= scope:target.country_rank_level
+			any_international_organizations_member_of = {
+				#international_organization_type = international_organization_type:high_kingship #P:A Removed vanilla reference
+				any_international_organization_member = {
+					this = scope:target
+				}
+				always = no #P:A Removed vanilla reference
+			}
+		}
+		scope:target = { subject_type_is_not_locked = yes }
+		
+		#Japanese Imperial Courts Exception
+		trigger_if = {
+			limit = {
+				#is_member_of_international_organization = international_organization:japanese_shogunate #P:A Removed vanilla reference
+				#is_situation_active = situation:nanbokuchou #P:A Removed vanilla reference
+				always = no #P:A Removed vanilla reference
+			}
+			NOT = {
+				scope:target = {
+					#has_special_status_in_international_organization = { #P:A Removed vanilla reference
+						#type = special_status:japanese_emperor
+						#international_organization = international_organization:japanese_shogunate
+					#}
+					always = no #P:A Removed vanilla reference
+				}
+			}
+		}
+	}
+	
+	# Imperator: allow = { always = no } (only created by script or setup)
+	visible_through_diplomacy = { always = no }
+	visible_through_treaty = { always = no }
+
+	# Imperator: joins_overlord_in_war = no, protected_when_attacked = yes
+	# (EU5 was: join_offensive_wars_always and join_defensive_wars_always = { always = yes })
+	join_defensive_wars_always = {
+		#protect against external threats
+		scope:actor ?= { is_subject_of = scope:recipient }
+		scope:target ?= { NOT = { is_subject_of = scope:recipient } }
+	}
+	allow_declaring_wars = { always = yes } # Imperator: allowed_to_declare_war_against_others = yes
+	#can_build = yes #P:A TODO No EU5 equivalent
+	has_overlords_ruler = no
+	will_join_independence_wars = yes
+	can_be_annexed = no
+	subject_can_cancel = no
+
+	overlord_can_cancel = yes
+
+	diplomatic_capacity_cost_scale = 0 # Imperator: costs_diplomatic_slot = no (EU5 was 1.0)
+	maritime_path_tolerance = -0.25
+	
+	
+	can_overlord_build_roads = yes
+	can_overlord_build_buildings = yes
+	can_overlord_build_rgos = yes
+	
+	
+	can_overlord_recruit_regiments = yes
+    can_overlord_build_ships = yes
+	fleet_basing_rights = yes
+
+	
+	has_limited_diplomacy = yes
+	
+	can_change_rank = no
+	can_change_heir_selection = yes
+
+	minimum_opinion_for_offer = 150
+
+	great_power_score_transfer = 0.5 # the amount of Great Power Score that is transferred from the Subject to the Overlord
+	
+	institution_spread_to_overlord = monthly_institution_spread_severe
+	institution_spread_to_subject = monthly_institution_spread_severe
+	
+	strength_vs_overlord = -1
+	
+	overlord_modifier = {
+		#monthly_military_experience = 0.04 #P:A TODO No EU5 equivalent
+	}
+
+	subject_modifier = {
+		country_cabinet_efficiency = -0.10
+		discipline = 0.05
+		global_defensive = 0.15 # Imperator (EU5 was 0.10)
+		fort_maintenance_efficiency = 0.20
+		fort_limit = 1
+	}
+
+	#P:A TODO No EU5 equivalent: Imperator on_disable (variable and scripted effects set by Invictus content this mod doesn't have)
+	# on_disable = {
+	#	if = {
+	#		limit = { has_variable = subject_block_formation_var }
+	#		remove_variable = subject_block_formation_var
+	#	}
+	#	hidden_effect = {
+	#		former_march_colour_effect = yes
+	#		former_march_name_effect = yes
+	#	}
+	# }
+
+	#P:A TODO No EU5 equivalent: Imperator diplo_chance (unused there too: the type can't be offered)
+	# base = { offset = -130 }  in_debt = { scale = -1 }  negative_stability = { scale = 20 }
+	# current_strength = { scale = 0.25 }  potential_strength = { scale = 0.25 }
+	# border_distance = { scale = 10 }  rank = { scale = -10 }  junior_to = { scale = -40 }
+
+	diplo_chance_accept_subject = {
+		base = -92
+		
+		
+		current_strength = 0.2
+		border_distance = -0.3
+		negative_opinion = -5
+		positive_opinion = 0.25
+		rank_difference = -5
+		giving_defensive_support = 2
+		receiving_defensive_support = 5
+		royal_ties = 1
+		
+		num_of_limited_subjects = -5
+		culture_war = 3
+		diplomatic_reputation = 1
+		different_religion = -20
+		same_common_language = 5
+		same_court_language = 10
+		different_culture = -10
+		different_government_type = -25
+		actor_at_war = -20
+		competing_power = -200
+		tax_base = -0.25
+		trust_in_actor = 0.2
+		
+		reject_subjugation_reasons = -1
+		accept_subjugation_reasons = 1
+	}
+
+	diplo_chance_accept_overlord = {
+		base = 16
+		border_distance = -0.3
+		negative_opinion = -5
+		positive_opinion = 0.25
+		same_common_language = 5
+		same_court_language = 10
+		different_culture = -10
+		different_government_type = -25
+		actor_at_war = -20
+		competing_power = -200
+		trust_in_actor = 0.2
+	}
+
+	ai_wants_to_be_overlord = {
+        scope:subject ?= {
+			add = {
+                desc = "COALITION_GRADE_ANTAGONISM_TOWARDS_THEM_SUBJECT"
+                value = {
+                    every_country_with_coalition_grade_antagonism_against_us = {                    
+                        add = {
+                            value = -10
+                        }
+                    }
+                }
+            }
+        }
+	}
+}
+
+#P:A Vanilla 1.4.7 via REPLACE_OR_CREATE: in_game/common/subject_types/conquistador.txt
+# Vanilla subject types restored as disabled stubs. Their vanilla files are emptied
+# (conquistador.txt, colonial_nation.txt), but the game code holds hard-coded references
+# to them ("pdx_db_ptr.h:46 Failed to cache an item for SubjectTypes" in error.log) and the
+# vanilla Geopolitics panel reads them; opening it crashed the game (2026-10-18).
+# Neither type can be created, offered, released or seen in diplomacy.
+#P:A Restored vanilla entry from conquistador.txt (vanilla already disabled its creation)
+REPLACE_OR_CREATE:conquistador = {
+	subject_pays = subject_pays_vassal
+	color = subject_conquistador
+	level = 1
+	has_overlords_ruler = no
+	annexation_speed = 1
+	annexation_min_years_before = 20
+	annexation_min_opinion = 150
+	annexation_stall_opinion = 125
+	annullment_favours_required = 10
+
+	diplomatic_capacity_cost_scale = 0.1
+
+	subject_can_cancel = no
+	overlord_can_cancel = no
+
+	can_change_rank = no
+	can_change_heir_selection = no
+
+	allow_subjects = no
+
+	minimum_opinion_for_offer = 150
+
+	has_limited_diplomacy = no
+	use_overlord_laws = yes
+
+	join_offensive_wars_always = {
+		NOT = { scope:actor ?= { is_subject_of = scope:recipient } }
+	}
+	join_offensive_wars_can_call = {
+		always = yes
+	}
+	join_defensive_wars_always = {
+		always = yes
+	}
+	allow_declaring_wars = {
+		colonial_nation_can_declare_wars_trigger = yes
+	}
+
+	strength_vs_overlord = -0.1
+
+	great_power_score_transfer = 0.5
+
+	institution_spread_to_overlord = monthly_institution_spread_severe
+	institution_spread_to_subject = monthly_institution_spread_severe
+
+	overlord_modifier = {
+	}
+	subject_modifier = {
+	}
+
+	creation_visible = {
+		always = no
+	}
+
+	subject_creation_enabled = {
+		always = no
+	}
+
+	release_country_enabled = {
+		always = no
+	}
+
+	visible_through_diplomacy = {
+		always = no
+	}
+	visible_through_treaty = {
+		always = no
+	}
+
+	diplo_chance_accept_subject = {
+		base = -9999
+	}
+
+	diplo_chance_accept_overlord = {
+		base = -9999
+	}
+}
+
+#P:A Vanilla 1.4.7 via REPLACE_OR_CREATE: in_game/common/subject_types/colonial_nation.txt
+#P:A Restored vanilla entry from colonial_nation.txt, creation disabled; vanilla on_enable,
+#P:A can_rival and the colonial_federation war-joining rules dropped (that IO doesn't exist here)
+REPLACE_OR_CREATE:colonial_nation = {
+	subject_pays = subject_pays_colonial
+	color = subject_colonial_nation
+	annullment_favours_required = 10
+	shares_exploration_with_overlord = yes
+	level = 1
+
+	join_offensive_wars_always = {
+		NOT = { scope:actor ?= { is_subject_of = scope:recipient } }
+	}
+	join_offensive_wars_can_call = {
+		always = yes
+	}
+	join_defensive_wars_always = {
+		always = yes
+	}
+
+	has_overlords_ruler = no
+	will_join_independence_wars = yes
+	can_be_annexed = no
+	is_colonial_subject = yes
+
+	diplomatic_capacity_cost_scale = 0.5
+	maritime_path_tolerance = 0.5
+
+	strength_vs_overlord = -0.05
+
+	subject_can_cancel = no
+	overlord_can_cancel = no
+
+	has_limited_diplomacy = yes
+	allow_declaring_wars = {
+		colonial_nation_can_declare_wars_trigger = yes
+	}
+
+	fleet_basing_rights = yes
+	food_access = yes
+	can_overlord_build_rgos = yes
+
+	overlord_share_exploration = yes
+
+	allow_subjects = no
+
+	can_change_rank = yes
+	can_change_heir_selection = no
+
+	minimum_opinion_for_offer = 100
+
+	great_power_score_transfer = 0.75
+	merchants_to_overlord_fraction = 0.33
+
+	government = republic
+
+	institution_spread_to_overlord = monthly_institution_spread_severe
+	institution_spread_to_subject = monthly_institution_spread_severe
+
+	overlord_modifier = {
+	}
+	subject_modifier = {
+	}
+
+	creation_visible = {
+		always = no
+	}
+
+	subject_creation_enabled = {
+		always = no
+	}
+
+	release_country_enabled = {
+		always = no
+	}
+
+	visible_through_diplomacy = {
+		always = no
+	}
+	visible_through_treaty = {
+		always = no
+	}
+
+	diplo_chance_accept_subject = {
+		base = -9999
+	}
+
+	diplo_chance_accept_overlord = {
+		base = -9999
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/subject_types/secessionists.txt
+# this name is hardcoded, as rebel system uses it..
+REPLACE_OR_CREATE:secessionists = { 
+	subject_pays = subject_pays_vassal
+	level = 3
+	annullment_favours_required = 30
+	annexation_speed = 5
+	annexation_min_years_before = 0
+	annexation_min_opinion = 150
+	annexation_stall_opinion = 125
+
+	minimum_opinion_for_offer = 150
+	
+	join_offensive_wars_always = {
+		always = yes
+	}
+	join_defensive_wars_always = {
+		always = yes
+	}
+	has_overlords_ruler = no
+
+	subject_can_cancel = no
+	overlord_can_cancel = no
+	
+	has_limited_diplomacy = yes
+	
+	strength_vs_overlord = -0.1
+	diplomatic_capacity_cost_scale = 0
+	
+	can_change_rank = no
+	can_change_heir_selection = yes
+
+	great_power_score_transfer = 0.5 # the amount of Great Power Score that is transferred from the Subject to the Overlord
+	
+	institution_spread_to_overlord = monthly_institution_spread_severe
+	institution_spread_to_subject = monthly_institution_spread_severe
+
+	overlord_modifier = {
+		monthly_prestige = 0.01
+	}
+
+	subject_modifier = {
+		loyalty_to_overlord = 50
+	}
+	
+	creation_visible = {
+		always = no
+	}
+
+	visible_through_diplomacy = {
+		always = no
+	}
+	visible_through_treaty = {
+		always = no
+	}
+
+	diplo_chance_accept_overlord = {
+		base = 10
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/subject_types/state_bank.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:state_bank = { #a custom 'bank vassal' meant to represent the connection between the overlord country and a bank
+	subject_pays = subject_pays_vassal
+	color = subject_state_bank
+	level = 2
+	annullment_favours_required = 20
+	type = building
+
+	join_offensive_wars_always = {
+		always = no
+	}
+	join_defensive_wars_always = {
+		always = no
+	}
+	can_be_annexed = no
+	subject_can_cancel = no
+	overlord_can_cancel = yes
+	
+	
+	diplomatic_capacity_cost_scale = 1
+	can_change_rank = no
+	can_change_heir_selection = no
+	has_overlords_ruler = yes 
+	
+	has_limited_diplomacy = yes
+	food_access = yes
+	
+	great_power_score_transfer = 0.25 # the amount of Great Power Score that is transferred from the Subject to the Overlord
+	
+	institution_spread_to_overlord = monthly_institution_spread_severe
+	institution_spread_to_subject = monthly_institution_spread_severe
+	
+	strength_vs_overlord = -0.1
+
+	overlord_modifier = {
+		bank_interest = -0.005
+		max_bonds_modifier = 0.33
+	}
+
+	subject_modifier = {
+		country_cabinet_efficiency = -0.25
+		diplomatic_reputation = 2
+		blocked_from_conversion = yes
+	}
+	
+	creation_visible = {
+		always = no
+	}
+
+	visible_through_treaty = {
+		always = no
+	}
+
+	visible = {
+		scope:target = {
+			#has_reform = government_reform:banking_country #P:A Removed vanilla reference
+			always = no #P:A Removed vanilla reference
+		}
+		has_ruler = yes
+		scope:target = {
+			has_ruler = yes
+		}
+	}
+
+	diplo_chance_accept_subject = {
+		base = -50
+		
+		negative_opinion = -5
+		positive_opinion = 0.25
+		rank_difference = -5
+		giving_defensive_support = 2
+		receiving_defensive_support = 5
+		royal_ties = 1
+
+		num_of_subjects = -5
+		culture_war = 3
+		diplomatic_reputation = 1
+		different_religion = -20
+		same_common_language = 5
+		same_court_language = 10
+		different_culture = -10
+		different_government_type = -10
+		actor_at_war = -20
+		competing_power = -200
+		tax_base = -0.25
+		trust_in_actor = 0.2
+		
+		reject_subjugation_reasons = -1
+		accept_subjugation_reasons = 1
+	}
+
+	diplo_chance_accept_overlord = {
+		base = 20
+
+		negative_opinion = -5
+		positive_opinion = 0.25
+		same_common_language = 5
+		same_court_language = 10
+		different_culture = -10
+		different_government_type = -25
+		actor_at_war = -20
+		competing_power = -200
+		trust_in_actor = 0.2
+	}
+
+	ai_wants_to_be_overlord = {
+        scope:subject ?= {
+			add = {
+                desc = "COALITION_GRADE_ANTAGONISM_TOWARDS_THEM_SUBJECT"
+                value = {
+                    every_country_with_coalition_grade_antagonism_against_us = {                    
+                        add = {
+                            value = -10
+                        }
+                    }
+                }
+            }
+        }
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/subject_types/trade_company.txt
+REPLACE_OR_CREATE:trade_company = {
+	type = building
+	color = subject_trade_company
+	level = 1
+	annullment_favours_required = 10
+	subject_pays = subject_pays_trade_company
+	
+	join_defensive_wars_always = {
+		scope:actor = {
+			is_subject_of = scope:recipient
+		}
+	}
+	has_overlords_ruler = no
+	can_be_annexed = no
+
+	subject_can_cancel = no
+	overlord_can_cancel = no
+	
+	
+	fleet_basing_rights = yes
+	has_limited_diplomacy = yes
+	
+	can_change_rank = no
+	can_change_heir_selection = no
+	
+	strength_vs_overlord = -0.1
+	diplomatic_capacity_cost_scale = 0.5
+
+	
+	government = republic
+	
+	minimum_opinion_for_offer = 100
+
+	great_power_score_transfer = 0.75 # the amount of Great Power Score that is transferred from the Subject to the Overlord
+	
+	institution_spread_to_overlord = monthly_institution_spread_severe
+	institution_spread_to_subject = monthly_institution_spread_severe
+	
+	overlord_modifier = {
+	}
+	
+	subject_modifier = {
+		export_efficiency = tiny_trade_efficiency_bonus
+	}
+
+	creation_visible = {
+		always = yes
+	}
+
+	visible_through_diplomacy = {
+		always = no
+	}
+	visible_through_treaty = {
+		always = no
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/subject_types/tributary.txt
+REPLACE_OR_CREATE:tributary = {
+	subject_pays = subject_pays_tributary
+	color = subject_tributary
+	level = 0
+	annullment_favours_required = 5
+	visible = {
+		
+	}
+
+	creation_visible = {
+
+	}
+	
+	join_defensive_wars_always = {
+		custom_tooltip = {
+			text = tributary_join_defensive_wars_always_tt
+			scope:actor = {
+				is_subject_of = scope:recipient
+			}
+			scope:target ?= {
+				OR = {
+					NOT = { is_subject_of = scope:recipient }
+					AND = {
+						is_subject_of = scope:recipient
+						NOT = { is_subject_type = tributary }
+					}
+				}
+			}
+		}
+	}
+	has_overlords_ruler = no
+	will_join_independence_wars = yes
+	can_be_annexed = no
+
+	maritime_path_tolerance = 0.25
+
+	strength_vs_overlord = -0.25
+
+	subject_can_cancel = yes
+	overlord_can_cancel = yes
+	allow_declaring_wars = { always = yes }
+	can_change_rank = yes
+	can_change_heir_selection = yes
+	diplomatic_capacity_cost_scale = 0.2
+	use_overlord_map_color = no
+	use_overlord_map_name = no
+	
+	institution_spread_to_overlord = monthly_institution_spread_weak
+	institution_spread_to_subject = monthly_institution_spread_weak
+	
+	minimum_opinion_for_offer = 150
+	
+	has_limited_diplomacy = no
+
+	great_power_score_transfer = 0.25 # the amount of Great Power Score that is transferred from the Subject to the Overlord
+	
+	overlord_modifier = {
+		monthly_prestige = 0.01
+	}
+	
+	subject_modifier = {
+	}
+
+	diplo_chance_accept_subject = {
+		base = -72
+		
+		
+		current_strength = 0.1
+		border_distance = -0.3
+		negative_opinion = -5
+		positive_opinion = 0.25
+		rank_difference = -5
+		giving_defensive_support = 2
+		receiving_defensive_support = 5
+		royal_ties = 1
+
+		num_of_unlimited_subjects = -5
+		culture_war = 3
+		diplomatic_reputation = 1
+		different_religion = -20
+		same_common_language = 5
+		same_court_language = 10
+		different_culture = -10
+		different_government_type = -20
+		actor_at_war = -20
+		competing_power = -200
+		tax_base = -0.25
+		trust_in_actor = 0.2
+		
+		reject_subjugation_reasons = -1
+		accept_subjugation_reasons = 1
+	}
+
+	diplo_chance_accept_overlord = {
+		base = 9
+		border_distance = -0.3
+		negative_opinion = -5
+		positive_opinion = 0.25
+		same_common_language = 5
+		same_court_language = 10
+		different_culture = -10
+		different_government_type = -25
+		actor_at_war = -20
+		competing_power = -200
+		trust_in_actor = 0.2
+	}
+
+	ai_wants_to_be_overlord = {
+        scope:subject ?= {
+			add = {
+                desc = "COALITION_GRADE_ANTAGONISM_TOWARDS_THEM_SUBJECT"
+                value = {
+                    every_country_with_coalition_grade_antagonism_against_us = {                    
+                        add = {
+                            value = -10
+                        }
+                    }
+                }
+            }
+        }
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/subject_types/vassal.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:vassal = {
+	subject_pays = subject_pays_vassal
+	color = subject_vassal
+	level = 2
+	annullment_favours_required = 20
+	visible = {
+		# High Kingship members can subjugate each other regardless of rank
+		OR = {
+			country_rank_level >= scope:target.country_rank_level
+			any_international_organizations_member_of = {
+				#international_organization_type = international_organization_type:high_kingship #P:A Removed vanilla reference
+				any_international_organization_member = {
+					this = scope:target
+				}
+				always = no #P:A Removed vanilla reference
+			}
+		}
+		#NOT = { has_advance = samanta_advance } #P:A Removed vanilla reference
+		scope:target = { subject_type_is_not_locked = yes }
+
+		#Japanese Imperial Courts Exception
+		trigger_if = {
+			limit = {
+				#is_member_of_international_organization = international_organization:japanese_shogunate #P:A Removed vanilla reference
+				#is_situation_active = situation:nanbokuchou #P:A Removed vanilla reference
+				always = no #P:A Removed vanilla reference
+			}
+			NOT = {
+				scope:target = {
+					#has_special_status_in_international_organization = { #P:A Removed vanilla reference
+						#type = special_status:japanese_emperor
+						#international_organization = international_organization:japanese_shogunate
+					#}
+					always = no #P:A Removed vanilla reference
+				}
+			}
+		}
+	}
+
+	creation_visible = {
+		#NOT = { has_advance = samanta_advance } #P:A Removed vanilla reference
+	}
+	
+	join_offensive_wars_always = {
+		NOR = {
+			scope:actor ?= { is_subject_of = scope:recipient }
+			custom_tooltip = {
+				text = french_subject_prevented_from_call_to_war_join_war_tt
+				scope:recipient ?= { modifier:french_subject_prevented_from_call_to_war = yes }
+			}
+		}
+	}
+	join_offensive_wars_can_call = {
+		scope:actor ?= { is_subject_of = scope:recipient }
+	}
+	join_defensive_wars_always = {
+		custom_tooltip = {
+			text = french_subject_prevented_from_call_to_war_join_war_tt
+			NOT = { scope:recipient ?= { modifier:french_subject_prevented_from_call_to_war = yes } }
+		}
+	}
+	
+	diplomatic_capacity_cost_scale = 1.0
+	maritime_path_tolerance = -0.25
+
+
+	strength_vs_overlord = -0.5
+	
+	has_overlords_ruler = no
+	will_join_independence_wars = yes
+	annexation_speed = 1
+	annexation_min_years_before = 10
+	annexation_min_opinion = 150
+	annexation_stall_opinion = 125
+	overlord_can_cancel = yes
+	
+	can_overlord_build_roads = yes
+	can_overlord_build_buildings = yes
+	can_overlord_build_rgos = yes
+	
+	has_limited_diplomacy = yes
+
+	allow_declaring_wars = {
+		OR = {
+			military_order_can_declare_wars_trigger = yes
+			lordship_of_ireland_can_declare_wars_trigger = yes
+			frankokratia_vassal_state_can_declare_wars_trigger = yes
+		}
+	}
+
+	fleet_basing_rights = yes
+	food_access = yes
+	
+	can_change_rank = no
+	can_change_heir_selection = yes
+
+	minimum_opinion_for_offer = 150
+
+	great_power_score_transfer = 0.25 # the amount of Great Power Score that is transferred from the Subject to the Overlord
+	
+	institution_spread_to_overlord = monthly_institution_spread_mild
+	institution_spread_to_subject = monthly_institution_spread_mild
+	
+	overlord_modifier = {
+		monthly_towards_decentralization = societal_value_tiny_monthly_move
+	}
+
+	subject_modifier = {
+		country_cabinet_efficiency = -0.20
+	}
+
+	diplo_chance_accept_subject = {
+		base = -92
+		current_strength = 0.2
+		border_distance = -0.3
+		negative_opinion = -5
+		positive_opinion = 0.25
+		rank_difference = -5
+		giving_defensive_support = 2
+		receiving_defensive_support = 5
+		royal_ties = 1
+		trust_in_actor = 0.2
+
+		num_of_limited_subjects = -5
+		culture_war = 3
+		diplomatic_reputation = 1
+		different_religion = -20
+		same_common_language = 5
+		same_court_language = 10
+		different_culture = -10
+		different_government_type = -25
+		actor_at_war = -20
+		competing_power = -200
+		tax_base = -0.25
+		
+		reject_subjugation_reasons = -1
+		accept_subjugation_reasons = 1
+	}
+
+	diplo_chance_accept_overlord = {
+		base = -52
+		border_distance = -0.3
+		negative_opinion = -5
+		positive_opinion = 0.25
+		same_common_language = 5
+		same_court_language = 10
+		different_culture = -10
+		different_government_type = -25
+		actor_at_war = -20
+		competing_power = -200
+		trust_in_actor = 0.2
+	}
+
+	ai_wants_to_be_overlord = {
+        scope:subject ?= {
+			add = {
+                desc = "COALITION_GRADE_ANTAGONISM_TOWARDS_THEM_SUBJECT"
+                value = {
+                    every_country_with_coalition_grade_antagonism_against_us = {                    
+                        add = {
+                            value = -10
+                        }
+                    }
+                }
+            }
+        }
+	}
+}

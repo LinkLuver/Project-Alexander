@@ -1,0 +1,2322 @@
+﻿#P:A Vanilla objects Project Alexander keeps, in its own version, over PA: Core. Each section names the vanilla file and the game version its text was last matched to, the base for the next patch's 3-way diff.
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/international_organizations/coalition.txt
+REPLACE_OR_CREATE:coalition = {
+
+	has_target = yes
+	show_on_diplomatic_map = yes
+	expel_members_who_are_targets_of_other_members = yes
+	expel_members_who_are_attackers_at_war_with_other_members = yes
+	expel_members_who_are_defenders_at_war_with_other_members = yes
+	has_leader_country = yes
+	leader_type = country
+	show_strength_comparison_with_target = yes
+	declare_war_on_target_casus_belli = cb_coalition
+	promote_strongest_member_to_war_leader = yes
+
+	gives_food_access_to_members = yes
+
+	create_visible_trigger = {
+		always = yes
+	}
+
+	invite_visible_trigger = {
+		always = yes
+	}
+
+	diplomatic_capacity_cost = {
+		add = {
+			desc = "UPKEEP_BASE_VALUE"
+			value = 1
+		}
+	}
+
+	#member_color = rgb { 40 160 0 }
+	leader_color = define:NMapColors|INTERNATIONAL_ORGANIZATION_LEADER_COLOR
+	target_color = define:NMapColors|INTERNATIONAL_ORGANIZATION_TARGET_COLOR
+
+	#target_view_member_color = rgb { 255 0 0 }
+	#target_view_leader_color = rgb { 200 20 20 }
+
+	join_defensive_wars_always = {
+		scope:target ?= {
+			this = root.international_organization_target
+		}
+	}
+	join_offensive_wars_always = {
+		scope:target ?= {
+			this = root.international_organization_target
+		}
+		trigger_if = {
+			limit = {
+				exists = scope:casus_belli
+			}
+			scope:casus_belli = casus_belli:cb_coalition
+		}
+	}
+	
+	can_declare_war = {
+		always = yes
+	}
+
+	modifier = {
+	}
+	
+	potential_target_trigger = {
+		has_countries_with_near_coalition_grade_antagonism = yes
+	}
+	
+	can_target_trigger = {
+		has_countries_with_coalition_grade_antagonism = yes
+	}
+
+	can_join_trigger = {
+		scope_country_can_join_coalition_against = {
+			target = scope:target
+		}
+	}
+
+	can_leave_trigger = {
+		OR = {
+			not = { exists = scope:target }
+			not = { is_at_war_with = scope:target }
+		}
+	}
+	
+	auto_disband_trigger = {
+		or = {
+			total_members < 1
+			not = { country_exists = scope:target }
+		}
+	}
+
+	auto_leave_trigger = {
+		trigger_if = {
+			limit = { exists = scope:target }
+			or = {
+				AND = {
+					is_subject = yes
+					NOT = { is_subject_type = tributary }
+				}
+				and = {
+					not = { is_at_war_with = scope:target }
+					or = {
+						giving_scripted_relation = {
+							type = relation_type:anti_coalition_treaty
+							target = scope:target
+						}
+						has_truce_with = scope:target
+						is_subject_or_below_of = scope:target
+						scope:target = {
+							is_subject_or_below_of = root
+						}
+						in_union_with = scope:target
+
+						antagonism = {
+							target = scope:target
+							value < 30
+						}
+					}
+				}
+			}
+		}
+		trigger_else = {
+			always = yes
+		}
+	}
+	
+	on_joined = {
+		add_casus_belli = {
+			target = scope:target
+			type = casus_belli:cb_coalition
+		}
+	}
+
+	on_left = {
+		remove_casus_belli = {
+			target = scope:target
+			type = casus_belli:cb_coalition
+		}
+	}
+	
+	ai_desire_to_join = {
+		add = {
+			desc = "AT_WAR_TRIGGER"
+			if = {
+				limit = {	
+					is_at_war_with = scope:target
+				}
+				value = 20
+			}
+		}
+		add = {
+            desc = "game_concept_antagonism"
+            scope:target = {
+                value = prev_antagonism_towards_this
+            }
+		}
+
+		if = {
+			limit = {
+				exists = scope:recipient
+			}
+			# I'm not sure if this limit is entirely needed but I'm getting errors without it
+			# even though I'm using ?= which should exactly check for that right?
+			scope:recipient ?= {
+				add = {
+					desc = "CURRENT_SIZE_COMPARED_TO_TARGET"
+					value = "organization_strength_relative_to_country(scope:target|yes)"
+					add = -5
+					multiply = -25
+				}
+			}
+		}
+		# When forming a new coalition (no existing IO), penalise countries that are
+		# individually much weaker than the target. relative_strength returns 0-1 (0.5 = equal).
+		if = {
+			limit = {
+				NOT = { exists = scope:recipient }
+			}
+			add = {
+				desc = "CURRENT_SIZE_COMPARED_TO_TARGET"
+				value = "relative_strength(scope:target)"
+				add = -0.5
+				multiply = 40
+			}
+		}
+
+		add = {
+			desc = "DISTANCE_TO_TARGET"
+			scope:target = {
+				value = "border_distance_to(root)"
+				multiply = -0.5
+			}
+		}
+
+		if = {
+			limit = {
+				scope:target = {
+					"border_distance_to(root)" > 300
+				}
+			}
+			add = -1000 #Too far away we don't care
+		}
+
+		add = {
+			desc = "OPINION"
+			value = "opinion(scope:target)"
+			multiply = -0.5		
+			max = 0 #only remove reasons, nations usually have -200 when at high antagonism
+		}
+	}
+	
+	ai_desire_to_allow_new_member = {
+		add = {
+			desc = "WE_WANT_THE_ORGANIZATION_TO_GROW"
+			value = 20
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/international_organizations/defensive_league.txt
+REPLACE_OR_CREATE:defensive_league = {
+	has_target = no
+	expel_members_who_are_targets_of_other_members = yes
+	expel_members_who_are_attackers_at_war_with_other_members = yes
+	annulled_by_peace_treaty = yes
+	annullment_favours_required = 15
+
+	create_visible_trigger = {
+		is_subject = no
+	}
+
+	invite_visible_trigger = {
+		always = yes
+	}
+
+	laws = {
+		mutual_defense_law = possible_defense_policy
+	}
+
+	diplomatic_capacity_cost = {
+		 scope:recipient = {
+			add = {
+				desc = "UPKEEP_NUM_MEMBERS"
+				value = total_members
+				multiply = 0.33
+			}
+			add = {
+				desc = "UPKEEP_TOTAL_ECO_BASE"
+				value = international_organization_economical_base
+				multiply = 0.0005
+			}
+		}
+	}
+
+	can_declare_war = {
+		trigger_if = {
+			limit = { scope:attacker ?= { is_member_of_international_organization = scope:recipient } }
+			scope:defender ?= { NOT = { is_member_of_international_organization = scope:recipient } }
+		}
+		trigger_else = {
+			always = yes
+		}
+	}
+	
+	modifier = {
+	}
+
+	show_on_diplomatic_map = yes
+	#leader_color = define:NMapColors|DIPLOMACY_DEFENSIVE_LEAGUE_COLOR
+	#member_color = define:NMapColors|DIPLOMACY_DEFENSIVE_LEAGUE_COLOR
+	
+	can_join_trigger = {
+		#can only be in one of these
+		is_subject = no
+		is_rebel_country = no
+		not = {
+			is_member_of_international_organization_of_type = {
+				type = defensive_league
+			}
+		}
+		# A country cannot join or be invited into a defensive league while it is itself at war.
+		# This prevents forming or expanding a league after a war has already been declared in order
+		# to drag fresh members into the ongoing war.
+		at_war = no
+		trigger_if = {
+			limit = {
+				exists = scope:recipient
+			}
+			scope:recipient = {
+				not = {
+					any_international_organization_member = {
+						save_temporary_scope_as = io_member
+						OR = {
+							has_blocked_treaties = root
+							is_rival_of = root
+							is_enemy_of = root
+							# Same relations floor that alliances enforce (see alliance_can_exist):
+							# opinion must be non-negative in BOTH directions between the joiner and every member.
+							opinion = { target = root value < 0 }
+							root = { opinion = { target = scope:io_member value < 0 } }
+							# No existing member may be at war (can't recruit into an ongoing war).
+							at_war = yes
+						}
+					}
+				}
+			}
+		}
+		trigger_else = {
+			not = { has_blocked_treaties = scope:actor }
+			scope:actor = {
+				not = { has_blocked_treaties = root }
+				not = { is_rival_of = root }
+				not = { is_enemy_of = root }
+				# Founding partner must be at peace (see above).
+				at_war = no
+				# Relations floor, both directions (mirrors alliance_can_exist).
+				opinion = { target = root value >= 0 }
+				root = { opinion = { target = scope:actor value >= 0 } }
+			}
+		}
+	}
+	
+	auto_leave_trigger = {
+		or = {
+			is_subject = yes
+			scope:recipient = {
+				any_international_organization_member = {
+					is_rival_of = root
+				}
+			}
+			is_rebel_country = yes
+		}
+	}
+	
+	auto_disband_trigger = {
+		total_members < 2
+	}
+	disband_minimum_member_count = 1
+
+	on_joined = {
+	}
+
+	on_left = {
+	}
+
+	ai_desire_to_join = {
+
+		add = {
+			desc = "DIPLOREASON_BASE"
+			value = -50
+		}
+
+		if = {
+			limit = {
+				exists = scope:recipient
+			}
+			#any rivals in here?
+			add = {
+				desc = "game_concept_rival"
+				scope:recipient = {
+					every_international_organization_member = {
+						limit = {
+							or = {
+								is_rival_of = root
+								root = {
+									is_rival_of = prev
+								}
+							}
+						}
+						add = {
+							value = -100
+						}
+					}
+				}
+			}
+
+			add = {
+				desc = "game_concept_trust"
+				scope:recipient = {
+					every_international_organization_member = {
+						save_temporary_scope_as = member
+						root = {
+							value = "trust(scope:member)"
+							divide = 5
+						}
+					}
+					divide = "scope:recipient.total_members"
+				}
+			}
+
+			add = {
+				desc = "game_concept_opinion"
+				scope:recipient = {
+					every_international_organization_member = {
+						root = {
+							add = {
+								value = this_opinion_of_prev
+								multiply = 0.2
+							}
+						}
+					}
+				}
+			}
+            add = {
+                desc = "COALITION_GRADE_ANTAGONISM_TOWARDS_MEMBERS"
+                value = {
+					scope:recipient = {
+						every_international_organization_member = {
+							add = {
+								every_country_with_coalition_grade_antagonism_against_us = {
+									limit = {
+										not = { is_subject_or_below_of = prev }
+									}
+									subtract = {
+										value = military_strength
+									}
+								}
+								divide = military_strength
+								multiply = 10
+							}
+						}
+					}
+					
+                }
+            }
+			if = {
+				limit = {
+					scope:recipient = {
+						total_members > 0
+					}
+				}
+				subtract = {
+					desc = "ORGANIZATION_SIZE"
+					value = "scope:recipient.total_members"
+					multiply = 15
+					add = {
+						value = 0
+						scope:recipient = {
+							every_international_organization_member = {
+								add = country_economical_base
+							}
+						}
+						divide = "scope:actor.country_economical_base"
+						multiply = 40	
+						max = 200					
+					}
+				}
+				add = {
+					desc = "AVERAGE_ECONOMICAL_BASE"
+					value = 0
+					scope:recipient = {
+						every_international_organization_member = {
+							add = country_economical_base
+						}
+					}
+					divide = "scope:recipient.total_members"
+					#avg great power score compared to new country. If smaller we wanna join, if bigger we don't
+					subtract = root.country_economical_base
+					multiply = 3
+					max = 25
+					min = -100
+				}
+			}
+		}
+		else_if = {
+			limit = {
+				exists = scope:actor
+			}
+			add = {
+				desc = "AVERAGE_ECONOMICAL_BASE"
+				value = 0			
+				add = scope:actor.country_economical_base
+				#avg great power score compared to new country. If smaller we wanna join, if bigger we don't
+				subtract = root.country_economical_base
+				multiply = 3
+				max = 25
+				min = -100
+			}
+			add = {
+				desc = "game_concept_opinion"
+				scope:actor = {
+					root = {
+						add = {
+							value = this_opinion_of_prev
+							multiply = 0.2
+						}
+					}
+				}
+			}
+			add = {
+				desc = "game_concept_trust"
+				root = {
+					value = "trust(scope:actor)"
+					divide = 5
+				}
+			}
+		}
+
+		#distance
+		if = {
+			limit = {
+				exists = scope:recipient
+			}
+			add = {
+				desc = "DISTANCE_FROM_FRANCE_LEADER"
+				value = "border_distance_to(scope:actor)"
+				multiply = -0.2
+				min = -1000
+			}
+		}
+		else_if = {
+			limit = {
+				exists = scope:actor
+			}
+			add = {
+				desc = "DISTANCE_FROM_FRANCE_LEADER"
+				value = "border_distance_to(scope:actor)"
+				multiply = -0.2
+				min = -1000
+			}
+			if = {
+				limit = {
+					country_economical_base > 0
+					scope:actor.country_economical_base > 0
+				}
+				add = {
+					desc = "GREAT_POWER_RATIO"
+					if = {
+						limit = {
+							country_economical_base > scope:actor.country_economical_base
+						}
+						value = country_economical_base
+						divide = scope:actor.country_economical_base
+						multiply = -5
+					}
+					else = {
+						value = scope:actor.country_economical_base
+						divide = country_economical_base
+					}
+				}
+			}
+			scope:actor = {
+				add = {
+					desc = "COALITION_GRADE_ANTAGONISM_TOWARDS_THEM"
+					value = {
+						every_country_with_coalition_grade_antagonism_against_us = {
+							limit = {
+								not = { is_subject_or_below_of = prev }
+							}
+							subtract = {
+								value = military_strength
+							}
+						}
+						divide = military_strength
+						multiply = 10
+					}
+				}
+			}
+		}
+		if = {
+			limit = {
+				exists = scope:actor
+			}
+			add = {
+				desc = "game_concept_antagonism"
+				scope:actor = {
+					value = prev_antagonism_towards_this
+					multiply = -1
+				}
+			}
+		}
+
+		if = {
+			limit = { num_locations < 8 }
+			add = {
+				desc = "WE_ARE_SMALL"
+				value = 25
+			}
+		}
+	}
+	
+	ai_desire_to_allow_new_member = {
+		add = {
+			desc = "WE_WANT_THE_ORGANIZATION_TO_GROW"
+			value = 20
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/international_organizations/hindu_branch.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:hindu_branch = {
+	has_target = no
+	has_enemies = no
+	unique = no
+	expel_members_who_are_targets_of_other_members = no
+	disband_if_no_leader = no
+	custom_name = hindu_branch_name
+	can_declare_war = {
+		always = yes
+	}
+	
+	variables = {
+		#keep this as a var so it gets auto-added to the religion
+		religion = {
+			format = "RELIGION_FORMAT"
+			start = religion:hindu
+		}
+	}
+	
+	create_visible_trigger = {
+		always = no
+	}
+
+	invite_visible_trigger = {
+		always = yes
+	}
+
+	can_lead_trigger = {
+		always = yes
+	}
+
+	can_join_trigger = {
+		religion = religion:hindu
+	}
+	
+	can_leave_trigger = {
+        #can't just leave. Can join a different one, but can't leave and not be in one.
+		always = no
+	}
+	
+	auto_leave_trigger = {
+		always = no
+	}
+
+	auto_disband_trigger = {
+		always = no
+	}
+
+	on_joined = {
+		#make sure we get added to the religion
+		scope:recipient = {
+			var:religion = {
+				add_international_organization = scope:recipient
+			}
+		}
+        #can only be in one, so remove us from all the others
+        every_international_organizations_member_of = {
+            limit = {
+                international_organization_type = international_organization_type:hindu_branch
+                not = { this = scope:recipient }
+            }
+            remove_country_from_international_organization = {
+				country = root
+				reason = DecidedToLeave
+			}
+        }
+		#Add gods for smartism
+		if = {
+			limit = {
+				scope:recipient = {
+					#international_organization_has_policy = policy:acharism #P:A Removed vanilla reference
+					always = no #P:A Removed vanilla reference
+				}
+			}
+			add_god = god:ganesha_god
+			add_god = god:shiva_god
+			add_god = god:shakti_god
+			add_god = god:vishnu_god
+			add_god = god:surya_god
+		}
+		#Activate first avatar for shaktism
+		if = {
+			limit = {
+				scope:recipient = {
+					#international_organization_has_policy = policy:devicism #P:A Removed vanilla reference
+					always = no #P:A Removed vanilla reference
+				}
+			}
+			god:shakti_god = {
+				random_avatar_for_god = {
+					limit = {
+						OR = {
+							AND = {
+								root = { at_war = no }
+								is_peacetime_shakti_avatar = yes
+							}
+							is_wartime_shakti_avatar = yes
+						}
+					}
+					root = { add_avatar = prev }
+				}
+			}
+		}
+
+	}
+
+	on_left = {
+		#Remove gods for smartism
+		if = {
+			limit = {
+				scope:recipient = {
+					#international_organization_has_policy = policy:acharism #P:A Removed vanilla reference
+					always = no #P:A Removed vanilla reference
+				}
+			}
+			remove_god = god:ganesha_god
+			remove_god = god:shiva_god
+			remove_god = god:shakti_god
+			remove_god = god:vishnu_god
+			remove_god = god:surya_god
+			if = {
+				limit = { has_variable = favoring_ganesha_god }
+				remove_variable = favoring_ganesha_god
+			}
+			if = {
+				limit = { has_variable = favoring_shiva_god }
+				remove_variable = favoring_shiva_god
+			}
+			if = {
+				limit = { has_variable = favoring_shakti_god }
+				remove_variable = favoring_shakti_god
+			}
+			if = {
+				limit = { has_variable = favoring_vishnu_god }
+				remove_variable = favoring_vishnu_god
+			}
+			if = {
+				limit = { has_variable = favoring_surya_god }
+				remove_variable = favoring_surya_god
+			}
+		}
+		#Remove any active avatar
+		every_current_avatars = {
+			root = { remove_avatar = prev }
+		}
+	}
+
+	ai_desire_to_join = {
+		#how useful is this branch?
+		if = {
+			limit = { exists = scope:target }
+			add = {
+				value = "scope:target.modifier_utility(scope:actor)"
+			}
+		}
+
+		#if we're already in one, subtract the utility of the current one
+		scope:actor = {
+			#not in one? do it NOW!
+			if = {
+				limit = {
+					not = {
+						is_member_of_international_organization_of_type = { type = hindu_branch }
+					}
+				}
+				add = 100
+			}
+
+			every_international_organizations_member_of = {
+				limit = {
+					international_organization_type = international_organization_type:hindu_branch
+				}
+				subtract = {
+					value = "modifier_utility(scope:actor)"
+
+					#inertia - if we're already in one then moving to another one must be significantly better
+					add = 1
+				}
+			}
+		}
+	}
+	
+	ai_desire_to_allow_new_member = {
+		add = {
+			desc = "WE_WANT_THE_ORGANIZATION_TO_GROW"
+			value = 20
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/international_organizations/hre.txt
+#P:A Minimal stub: the engine needs an hre IO to exist at game start, see
+#P:A main_menu/setup/start/15_international_organizations.txt
+REPLACE_OR_CREATE:hre = {
+	unique = yes
+	create_visible_trigger = {
+		always = no
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/international_organizations/independence_movement.txt
+REPLACE_OR_CREATE:independence_movement = {
+	has_target = yes
+	unique = no
+	expel_members_who_are_targets_of_other_members = yes
+	expel_members_who_are_attackers_at_war_with_other_members = yes
+	has_leader_country = yes
+	leader_type = country
+	leader_change_method = none
+	disband_if_no_leader = yes
+	show_on_diplomatic_map = yes
+	subject_limited = no #even subjects with limited diplomacy can create these
+	show_strength_comparison_with_target = yes
+	declare_war_on_target_casus_belli = cb_independence_war
+
+	custom_name = independence_movement_name
+	
+	#member_color = rgb { 40 160 100 }
+	leader_color = define:NMapColors|INTERNATIONAL_ORGANIZATION_LEADER_COLOR
+	target_color = define:NMapColors|INTERNATIONAL_ORGANIZATION_TARGET_COLOR
+
+	join_offensive_wars_always = {
+		custom_tooltip = {
+			text = independence_movement_join_war_always_tt
+			scope:target ?= {
+				this = root.international_organization_target
+			}
+			trigger_if = {
+				limit = {
+					exists = scope:casus_belli
+				}
+				scope:casus_belli = casus_belli:cb_independence_war
+			}
+		}
+	}
+	
+	join_defensive_wars_always = {
+		or = {
+			custom_tooltip = {
+				text = independence_movement_join_war_def_always_tt
+				scope:target ?= {
+					this = root.international_organization_target
+				}
+			}
+			custom_tooltip = {
+				text = independence_movement_join_war_def_always_tt_during
+				scope:recipient = {
+					is_at_war_with = root.international_organization_target
+				}
+			}
+		}
+	}
+
+	create_visible_trigger = {
+		is_subject = yes
+		overlord = scope:target
+	}
+
+	create_enabled_trigger = {
+		is_disloyal_subject = yes
+	}
+
+	invite_visible_trigger = {
+		always = yes
+	}
+
+	can_declare_war = {
+		always = yes
+	}
+
+	potential_target_trigger = {
+		is_overlord = yes
+		any_subject = {
+			is_disloyal_subject = yes
+			not = { is_allied_with = { target = root } }
+			not = { is_at_war_with = root }
+			not = { has_truce_with = root }
+			not = { is_fighting_war_together_with = root }
+		}
+	}
+
+	can_target_trigger = {
+	}
+
+	can_lead_trigger = {
+		is_subject = yes
+	}
+
+    can_join_trigger = {
+		trigger_if = {
+			limit = {
+				exists = scope:recipient
+			}
+			opinion = {
+				target = scope:recipient.leader_country
+				value > 0
+			}
+        }
+		is_rebel_country = no
+        not = { is_allied_with = { target = scope:target } }
+        not = { is_at_war_with = scope:target }
+        not = { has_truce_with = scope:target }
+		not = { is_fighting_war_together_with = scope:target }
+		scope:target = {
+			NOT = {
+				any_overlord_or_above = {
+					this = root
+				}
+			}
+		}
+		#either we can do our own diplomacy; or our overlord is the same as the leader's
+		or = {
+			has_limited_diplomacy = no
+			overlord ?= scope:target
+		}
+	}
+	
+	can_leave_trigger = {
+		always = yes
+	}
+	
+	auto_leave_trigger = {
+		or = {
+			is_allied_with = { target = scope:target }
+			has_truce_with = scope:target
+			AND = {
+				overlord ?= scope:target
+				subject_loyalty > 80
+			}
+		}
+	}
+	
+	auto_disband_trigger = {
+		leader_country = {
+			or = {
+				subject_loyalty > 80
+				not = { overlord ?= scope:target }
+				is_allied_with = { target = scope:target }
+				has_truce_with = scope:target
+			}
+		}
+    }
+
+	on_joined = {
+		if = {
+			limit = {
+				scope:recipient = {
+					total_members = 1
+				}
+			}
+			add_casus_belli = {
+				type = casus_belli:cb_independence_war
+				province = scope:recipient.leader_country.capital.province
+				target = scope:target
+			}
+		}
+		scope:target = {
+			random_current_war = {
+				limit = {
+					attacker_leader = scope:recipient.leader_country
+					defender_leader = scope:target
+				}
+				save_scope_as = independence_war
+			}
+		}
+		if = {
+			limit = {
+				exists = scope:independence_war
+			}
+			join_war_as_attacker = { war = scope:independence_war }
+		}
+	}
+
+	on_left = {
+	}
+	
+	monthly_effect = {
+	}
+	
+    ai_desire_to_join = {
+		#Base value
+		add = {
+			desc = "BASE_REASON"
+			value = -20
+		}
+		if = {
+			limit = {
+				overlord ?= scope:target
+			}
+			add = {
+				desc = "game_concept_subject_loyalty"
+				value = 50
+				subtract = subject_loyalty
+				multiply = 5
+			}
+		}
+        add = {
+            desc = "OPINION_OF_TARGET"
+            scope:target = {
+                value = prev_opinion_of_this
+                multiply = -0.4
+            }
+        }
+		if = {
+			limit = {
+				exists = scope:recipient
+			}
+			add = {
+				desc = "OPINION_OF_SUBJECT"
+				scope:recipient.leader_country = {
+					value = prev_opinion_of_this
+					multiply = 0.4
+				}
+			}
+			add = {
+				desc = "DIPLOMATIC_REPUTATION_OF_SUBJECT"
+				value = "scope:recipient.leader_country.modifier:diplomatic_reputation"
+				multiply = 3
+			}
+			scope:recipient.leader_country = {
+				save_temporary_value_as = {
+					name = trust
+					value = prev_trust_of_this
+				}
+				if = {
+					limit = {
+						scope:trust > 50
+					}
+					add = {
+						desc = "TRUST_OF_SUBJECT"
+						value = scope:trust
+						subtract = 50
+					}
+				}
+				else = {
+					subtract = {
+						desc = "TRUST_OF_SUBJECT"
+						value = 50
+						subtract = scope:trust
+					}
+				}
+			}
+			if = {
+				limit = {
+					in_union_with = scope:recipient.leader_country
+					is_subject_of = scope:target
+				}
+				add = {
+					desc = "SAME_UNION_AS_LEADER_COUNTRY"
+					value = 200
+				}
+			}
+		}
+       
+        add = {
+            desc = "DIPLOMATIC_REPUTATION_OF_TARGET"
+			value = "scope:target.modifier:diplomatic_reputation"
+			multiply = -3
+        }
+        add = {
+            desc = "TRUST_OF_TARGET"
+            scope:target = {
+                value = prev_trust_of_this
+				subtract = 50
+                multiply = -1
+            }
+        }
+        
+        add = {
+            desc = "ANTAGONISM_OF_TARGET"
+            scope:target = {
+                value = prev_antagonism_towards_this
+            }
+        }
+        add = {
+            desc = "DIPLOREASON_IN_DEBT"
+            value = num_loans
+            multiply = -20
+        }
+        add = {
+            desc = "[war_exhaustion|e]"
+            value = war_exhaustion
+            multiply = -2
+        }
+		save_temporary_value_as = {
+			name = relative_strength_of_io
+			value = {
+				value = 0
+				if = {
+					limit = {
+						exists = scope:recipient
+					}
+					scope:recipient = {
+						every_international_organization_member = {
+							add = country_strength
+						}
+					}
+					add = "root.country_strength"
+				}
+				else = {
+					add = country_strength
+				}		
+			}
+		}
+		save_temporary_value_as = {
+			name = relative_strength_of_target
+			value = {
+				value = 0
+				scope:target = {
+					add = country_strength
+					every_subject = {
+						limit = {
+							exists = scope:recipient 
+							is_member_of_international_organization = scope:recipient 
+						}
+						subtract = country_strength
+					}
+					every_related_country = {
+						type = alliance
+						limit = { 
+							OR = {
+								NOT = { exists = scope:recipient }
+								NOT = { is_member_of_international_organization = scope:recipient } 
+							}						
+						}
+						add = country_strength
+					}
+				}
+			}
+		}
+		if = {
+			limit = {
+				exists = scope:relative_strength_of_io
+				exists = scope:relative_strength_of_target
+				scope:relative_strength_of_target != 0
+			}
+			add = {
+            	#get a value in range of -50..0..25
+				desc = "RELATIVE_STRENGTH_IO"
+				value = 100
+				multiply = {
+					value = scope:relative_strength_of_io
+					divide = {
+						value = scope:relative_strength_of_target
+						add = scope:relative_strength_of_io
+					}
+				}
+				subtract = 50
+				max = 25
+			}
+		}
+		else = {
+			add = {
+            	#get a value in range of -50..0..25
+				desc = "RELATIVE_STRENGTH_TO_TARGET"
+				value = 100
+				multiply = "root.relative_strength(scope:target)" #this is 0..1
+				subtract = 50
+				max = 25
+			}
+		}
+		if = {
+			limit = { is_during_bankruptcy = yes }
+			add = {
+				desc = "IS_BANKRUPT_TOOLTIP"
+				value = -1000
+			}
+		}
+		if = {
+			limit = { at_war = yes }
+			add = {
+				desc = "IS_AT_WAR"
+				value = -25
+			}
+		}
+		if = {
+			limit = { is_rival_of = root }
+			add = {
+				desc = "RIVAL_OF_ACTOR"
+				value = -100
+			}
+		}
+		if = {
+			limit = { is_rival_of = scope:target }
+			add = {
+				desc = "RIVAL_OF_TARGET"
+				value = 100
+			}
+		}
+	}
+	
+	ai_desire_to_allow_new_member = {
+		add = {
+			desc = "WE_WANT_THE_ORGANIZATION_TO_GROW"
+			value = 20
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/international_organizations/marriage_union.txt
+#hardcoded - do not touch!
+REPLACE_OR_CREATE:marriage_union = {
+	has_target = no
+	disband_if_no_leader = no
+	expel_members_who_are_targets_of_other_members = no
+	custom_name = marriage_union_name
+
+	leader_change_trigger_type = rulerchange
+	leader_type = character
+	leader = {
+		every_international_organization_member = {
+			ruler_or_heir_if_regent ?= {
+				add_to_list = leaders
+			}
+		}
+	}
+
+	#Baseline of a union, will never change
+	join_defensive_wars_always = {
+		always = yes
+	}
+
+	can_declare_war = {
+		trigger_if = {
+			limit = { scope:attacker ?= { is_member_of_international_organization = scope:recipient } }
+			OR = {
+				scope:defender ?= { NOT = { is_member_of_international_organization = scope:recipient } }
+				scope:attacker ?= { in_union_with = scope:defender }
+			}
+		}
+		trigger_else = {
+			always = yes
+		}
+	}
+	
+	modifier = {
+	}
+
+	create_visible_trigger = {
+		always = no
+	}
+
+	invite_visible_trigger = {
+		always = no
+	}
+
+	fog_of_war_lifted = yes
+	show_on_diplomatic_map = yes
+	#leader_color = define:NMapColors|DIPLOMACY_UNION_COLOR
+	#member_color = define:NMapColors|DIPLOMACY_UNION_COLOR
+	
+	can_join_trigger = {
+		#these aren't things you can just join
+		always = no
+	}
+
+	can_leave_trigger = {
+		#these aren't things you can just leave
+		always = no
+	}
+
+	auto_leave_trigger = {
+		#happens in code
+		always = no
+	}
+	
+	auto_disband_trigger = {
+		OR = {
+			total_members < 2
+			custom_tooltip = {
+				text = marriage_union_disband_tt
+				OR = {
+					NOT = { exists = "leader_at_index(1)" }
+					"leader_at_index(0)" = "leader_at_index(1)"
+					"leader_at_index(0)" = {
+						NOT = {
+							any_spouse = {
+								this = "root.leader_at_index(1)"
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+#P:A Vanilla 1.4.7 via REPLACE_OR_CREATE: in_game/common/international_organizations/autocephalous_patriarchate.txt
+#P:A TODO Probably wanna delete where they are getting referenced
+# Vanilla entries restored as disabled stubs. eu5.exe holds pointers to these keys and logs
+# pdx_db_ptr.h:46 "Failed to cache an item" without them; a missing one crashed the Geopolitics
+# panel on 2026-10-18. Everything here is unavailable, so none of it can appear in play.
+#P:A Restored vanilla entry from autocephalous_patriarchate.txt
+REPLACE_OR_CREATE:autocephalous_patriarchate = {
+	unique = yes
+	has_leader_country = no
+	create_visible_trigger = {
+		always = no
+	}
+}
+
+#P:A Vanilla 1.4.7 via REPLACE_OR_CREATE: in_game/common/international_organizations/japanese_shogunate.txt
+#P:A Restored vanilla entry from japanese_shogunate.txt
+REPLACE_OR_CREATE:japanese_shogunate = {
+	unique = yes
+	has_leader_country = no
+	create_visible_trigger = {
+		always = no
+	}
+}
+
+#P:A Vanilla 1.4.7 via REPLACE_OR_CREATE: in_game/common/international_organizations/guelphs_and_ghibellines.txt
+#P:A Restored vanilla entry from guelphs_and_ghibellines.txt
+REPLACE_OR_CREATE:guelphs_io = {
+	unique = yes
+	has_leader_country = no
+	create_visible_trigger = {
+		always = no
+	}
+}
+
+#P:A Restored vanilla entry from guelphs_and_ghibellines.txt
+REPLACE_OR_CREATE:ghibellines_io = {
+	unique = yes
+	has_leader_country = no
+	create_visible_trigger = {
+		always = no
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/international_organizations/sect.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:sect = {
+	has_target = no
+	has_enemies = yes
+	expel_members_who_are_targets_of_other_members = no
+	has_leader_country = no
+	leader_type = none
+	disband_if_no_leader = no
+	can_be_enemy_trigger = {
+		has_variable = disfavoring_sect
+		var:disfavoring_sect = scope:recipient
+	}
+	unique = no
+	land_ownership_rule = sect_land_ownership
+	antagonism_modifier_for_taking_land_from_fellow_member = 0.1
+	custom_name = sect_name
+	can_declare_war = {
+		always = yes
+	}
+	
+	create_visible_trigger = {
+		always = no
+	}
+
+	invite_visible_trigger = {
+		religion = {
+			has_sects = yes
+		}
+		trigger_if = {
+			limit = {
+				exists = scope:recipient
+				scope:recipient = {
+					exists = var:religion
+				}
+			}
+			OR = {
+				AND = {
+					religion = "scope:recipient.var:religion"
+					"scope:recipient.var:religion" != religion:shinto
+				}
+				AND = {
+					religion = religion:shinto
+					has_country_modifier = favoring_buddhism_schools
+					OR = {
+						"scope:recipient.var:religion" = religion:mahayana
+						"scope:recipient.var:religion" = religion:shinto
+					}
+				}
+				AND = {
+					religion = religion:sanjiao
+					"scope:recipient.var:religion" = religion:mahayana
+				}
+			}
+		}
+	}
+
+	modifier = {
+		scale = {
+            #scaled by the %age of all sect memberships
+            value = 0
+            every_international_organization = {
+                limit = {
+					international_organization_type = international_organization_type:sect
+				}
+                add = total_members
+            }
+            save_temporary_value_as = total_sect_memberships
+			scope:recipient = {
+				value = total_members
+				if = {
+					limit = { scope:total_sect_memberships > 0 }
+					divide = scope:total_sect_memberships
+				}
+			}
+		}
+        monthly_prestige = 0.1
+	}
+
+	modifier = {
+		scale = {
+            #scaled by the favor
+			scope:recipient = {
+				value = var:sect_favor
+				divide = 1000
+			}
+		}
+        monthly_legitimacy = 0.3
+		monthly_karma = 0.1
+	}
+
+	can_lead_trigger = {
+		always = yes
+	}
+
+	can_join_trigger = {
+		religion = {
+			has_sects = yes
+		}
+		exists = scope:recipient
+		NOT = { is_member_of_international_organization = scope:recipient }
+		NOT = { is_enemy_of_international_organization = scope:recipient }
+		trigger_if = {
+			limit = { 
+				is_member_of_international_organization_of_type = { type = sect }
+			}
+			any_international_organizations_member_of = {
+				international_organization_type = international_organization_type:sect
+				count < prev.religion.max_sects
+			}
+		}
+		trigger_if = {
+			limit = {
+				scope:recipient = {
+					exists = var:religion
+				}
+			}
+			trigger_if = {
+				limit = {
+					religion = religion:shinto
+				}
+				has_country_modifier = favoring_buddhism_schools
+				OR = {
+					"scope:recipient.var:religion" = religion:mahayana
+					"scope:recipient.var:religion" = religion:shinto
+				}
+			}
+			trigger_else = {
+				OR ={
+					AND = {
+						religion = religion:sanjiao
+						"scope:recipient.var:religion" = religion:mahayana
+					}
+					religion = "scope:recipient.var:religion"
+				}
+			}
+		}
+		OR = {
+			any_subject = {
+				custom_tooltip = {
+					text = join_sect_location_tt
+					OR = {
+						trigger_if = {
+							limit = { country_type = location }
+							any_owned_location = {
+								scope:recipient = { has_location = prev }
+							}
+						}
+						trigger_if = {
+							limit = { country_type = building }
+							any_owned_foreign_building_location = {
+								scope:recipient = { has_location = prev }
+							}
+						}
+						is_member_of_international_organization = scope:recipient
+					}
+				}
+			}
+			any_related_country = {
+				type = alliance
+				custom_tooltip = {
+					text = join_sect_location_tt
+					OR = {
+						trigger_if = {
+							limit = { country_type = location }
+							any_owned_location = {
+								scope:recipient = { has_location = prev }
+							}
+						}
+						trigger_if = {
+							limit = { country_type = building }
+							any_owned_foreign_building_location = {
+								scope:recipient = { has_location = prev }
+							}
+						}
+						is_member_of_international_organization = scope:recipient
+					}
+				}
+			}
+			custom_tooltip = {
+				text = join_sect_location_tt
+				OR = {
+					trigger_if = {
+						limit = { country_type = location }
+						any_owned_location = {
+							scope:recipient = { has_location = prev }
+						}
+					}
+					trigger_if = {
+						limit = { country_type = building }
+						any_owned_foreign_building_location = {
+							scope:recipient = { has_location = prev }
+						}
+					}
+					always = no
+				}
+			}
+		}
+	}
+	
+	can_leave_trigger = {
+		scope:recipient = { NOT = { var:sect_favor > 50 } }
+		trigger_if = {
+			limit = {
+				religion = religion:sanjiao
+				scope:recipient = {
+					#OR = { #P:A Removed vanilla reference
+						#international_organization_has_policy = policy:confucianism_policy #P:A Removed vanilla reference
+						#international_organization_has_policy = policy:daoism_policy #P:A Removed vanilla reference
+					#}
+					always = no #P:A Removed vanilla reference
+				}
+			}
+			always = no
+		}
+	}
+	
+	auto_leave_trigger = {
+		always = no
+	}
+
+	auto_disband_trigger = {
+		always = no
+	}
+
+	variables = {
+		religion = {
+			format = "SECT_RELIGION_FORMAT"
+		}
+		sect_favor = {
+			format = "SECT_FAVOR_DISPLAY"
+			change_format = "VARIABLE_CHANGE_FORMAT"
+			min = 0
+			max = 100
+			start = 50
+			monthly_change = {
+				#number of members
+				add = {
+					desc = "NUMBER_OF_SECT_FOLLOWERS"
+					value = total_members
+					multiply = 0.075
+					divide = 2.5
+					subtract = 0.075
+				}
+				add = {
+					desc = "SECT_SUPPORTERS"
+					value = 0
+					every_in_list = {
+						variable = sect_supporters
+						add = country_economical_base
+						multiply = 0.001
+					}
+				}
+				subtract = {
+					desc = "SECT_ENEMIES"
+					value = 0
+					every_international_organization_enemy = {
+						add = country_economical_base
+						multiply = 0.001
+					}
+				}
+				add = {
+					desc = "NUM_LOCATIONS"
+					value = 0
+					every_international_organization_owned_location = {
+						add = {
+							value = population
+							multiply = 0.00002
+						}
+					}
+				}
+			}
+		}
+	}
+
+	on_joined = {
+		if = {
+			limit = {
+				scope:recipient = {
+					or = {
+						not = { has_variable = religion }
+						not = { exists = var:religion }
+					}
+				}
+			}
+			#default the religion to that of the leader
+			scope:recipient = {
+				set_variable = {
+					name = religion
+					value = root.religion
+				}
+			}
+		}
+		scope:recipient = {
+			var:religion = {
+				add_international_organization = scope:recipient
+			}
+		}
+	}
+
+	on_left = {
+	}
+
+	monthly_effect = {
+		hidden_effect = {
+			random_international_organization_owned_location = {
+				#Add locations when high favor
+				if = {
+					limit = { root = { var:sect_favor > 60 } }
+					random_neighbor_location = {
+						limit = {
+							NOT = { is_owned_by_international_organization = root }
+							dominant_religion ?= root.var:religion
+						}
+						root = { add_location_to_international_organization = prev }
+					}
+				}
+				#Remove locations when low favor
+				if = {
+					limit = { root = { var:sect_favor < 40 } }
+					root = { remove_location_from_international_organization = prev }
+				}
+			
+				#Remove locations that are not the proper religion unless they have a monastery, except for Daoism as it was also spread through non-Buddhists
+				if = {
+					limit = {
+						dominant_religion !=  root.var:religion
+						AND = {
+							dominant_religion ?= {
+								OR = {
+									this = religion:mahayana
+									this = religion:shinto
+									this = religion:sanjiao
+								}
+							}
+							root.var:religion ?= {
+								OR = {
+									this = religion:mahayana
+									this = religion:shinto
+									this = religion:sanjiao
+								}
+							}
+						}
+						OR = {
+							AND = {
+								#root = { international_organization_has_policy = policy:daoism_policy } #P:A Removed vanilla reference
+								dominant_religion ?= { 
+									NOT = { group = religion_group:folk_asian_group }
+									NOT = { group = religion_group:buddhist }
+								}
+								always = no #P:A Removed vanilla reference
+							}
+							#root = { NOT = { international_organization_has_policy = policy:daoism_policy } } #P:A Removed vanilla reference
+						}
+						#location_building_level = { #P:A Removed vanilla reference
+							#building_type = building_type:monastery
+							#value = 0
+						#}
+						always = no #P:A Removed vanilla reference
+					}
+					root = { remove_location_from_international_organization = prev }
+				}
+			
+			}
+		}
+
+		#Auto-join countries when very high favor
+		if = {
+			limit = { 
+				root = { var:sect_favor > 80 }
+			}
+			every_international_organization_owned_location = {
+				limit = { is_capital = yes }
+				if = {
+					limit = { 
+						has_owner = yes
+						owner ?= {
+							NOT = { is_member_of_international_organization = root }
+							country_can_join_international_organization = root
+						}
+					}
+					root = {
+						add_country_to_international_organization = prev.owner
+					}
+				}
+				if = {
+					limit = {
+						any_foreign_building_countries_in_location ?= {
+							NOT = { is_member_of_international_organization = root }
+							country_can_join_international_organization = root
+						}
+					}
+					every_foreign_building_countries_in_location = {
+						limit = {
+							NOT = { is_member_of_international_organization = root }
+							country_can_join_international_organization = root
+						}
+						root = { add_country_to_international_organization = prev }
+					}
+				}
+			}
+		}
+	}
+	
+	ai_desire_to_join = {
+		#how useful is this branch?
+		add = {
+			value = "scope:recipient.modifier_utility(scope:actor)"
+		}
+		if = {
+			limit = {
+				scope:actor = { has_country_modifier = strengthened_ministry_of_rites }
+			}
+			add = {
+				desc = "ministry_of_rites"
+				value = 10
+			}
+		}
+	}
+	
+	ai_desire_to_allow_new_member = {
+		add = {
+			desc = "WE_WANT_THE_ORGANIZATION_TO_GROW"
+			value = 20
+		}
+	}
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/international_organizations/shinto.txt
+REPLACE_OR_CREATE:shinto = {
+	has_target = no
+	unique = yes
+	expel_members_who_are_targets_of_other_members = no
+	has_leader_country = yes
+	leader_type = none
+
+	create_visible_trigger = {
+		always = no
+	}
+
+	invite_visible_trigger = {
+		always = yes
+	}
+
+	can_declare_war = {
+		always = yes
+	}
+	
+	variables = {
+		#keep this as a var so it gets auto-added to the religion
+		religion = {
+			format = "RELIGION_FORMAT"
+			start = religion:shinto
+		}
+	}
+
+	can_lead_trigger = {
+		always = no
+	}
+
+	can_join_trigger = {
+		religion = religion:shinto
+	}
+	
+	can_leave_trigger = {
+		always = no
+	}
+	
+	auto_leave_trigger = {
+		not = {
+			religion = religion:shinto
+		}
+	}
+
+	auto_disband_trigger = {
+		always = no
+	}
+
+	on_joined = {
+		if = {
+			limit = {
+				scope:recipient = {
+					or = {
+						not = { has_variable = religion }
+						not = { exists = var:religion }
+					}
+				}
+			}
+			#default the religion to that of the leader
+			scope:recipient = {
+				set_variable = {
+					name = religion
+					value = root.religion
+				}
+			}
+		}
+		scope:recipient = {
+			var:religion = {
+				add_international_organization = scope:recipient
+			}
+		}
+	}
+
+	on_left = {
+	}
+	
+	ai_desire_to_join = {
+	}
+
+	ai_desire_to_allow_new_member = {
+		add = {
+			desc = "WE_WANT_THE_ORGANIZATION_TO_GROW"
+			value = 20
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/international_organizations/tribal_confederation.txt
+REPLACE_OR_CREATE:tribal_confederation = {
+	has_target = no
+	unique = no
+	expel_members_who_are_targets_of_other_members = yes
+	expel_members_who_are_attackers_at_war_with_other_members = yes
+	expel_members_who_are_defenders_at_war_with_other_members = yes
+	has_leader_country = yes
+	leader_type = country
+	custom_name = tribal_confederation_name
+	show_on_diplomatic_map = yes
+	leader_color = define:NMapColors|INTERNATIONAL_ORGANIZATION_LEADER_COLOR
+	#member_color = rgb { 255 0 0 }
+	
+	can_declare_war = {
+		trigger_if = {
+			limit = { scope:attacker ?= { is_member_of_international_organization = scope:recipient } }
+			scope:defender ?= { NOT = { is_member_of_international_organization = scope:recipient } }
+		}
+		trigger_else = {
+			always = yes
+		}
+	}
+
+	laws = {
+		mutual_defense_law = assured_defense_policy
+		mutual_offense_law = possible_offense_policy
+	}
+
+	modifier = {
+		scale = {
+			if = {
+				limit = {
+					exists = scope:recipient.leader_country
+					not = {
+						scope:recipient.leader_country = this
+					}
+				}
+				value = root.total_population
+				divide = -0.75
+				if = {
+					limit = { scope:recipient.leader_country.total_population > 0 }
+					divide = scope:recipient.leader_country.total_population
+				}
+				add = 1
+			}
+			else = {
+				value = 0
+			}
+		}
+		monthly_prestige = 0.02
+		monthly_tribal_cohesion = 0.02
+	}
+
+	leader_modifier = {
+		monthly_prestige = 0.05
+		monthly_tribal_cohesion = 0.05
+	}
+	
+	create_visible_trigger = {
+		root.government_type = government_type:tribe
+	}
+
+	invite_visible_trigger = {
+		always = yes
+	}
+
+	can_join_trigger = {
+		government_type = government_type:tribe
+		is_rebel_country = no
+		not = { 
+			is_member_of_international_organization_of_type = {
+				type = tribal_confederation
+			}
+		}
+	}
+	
+	can_leave_trigger = {
+	}
+	
+	auto_leave_trigger = {
+		NOT = { root.government_type = government_type:tribe }
+	}
+
+	auto_disband_trigger = {
+		total_members < 2
+	}
+
+	on_joined = {
+	}
+
+	on_left = {
+	}
+	
+	variables = {
+	}
+
+	ai_desire_to_join = {
+	}
+	
+	ai_desire_to_allow_new_member = {
+		add = {
+			desc = "WE_WANT_THE_ORGANIZATION_TO_GROW"
+			value = 20
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/international_organizations/union.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:union = {
+	has_target = no
+	disband_if_no_leader = no
+	expel_members_who_are_targets_of_other_members = no
+	custom_name = union_name
+
+	leader_change_trigger_type = rulerchange
+	leader_type = character
+	leader = {
+		every_international_organization_member = {
+			if = {
+				#normal case: an adult monarch (or an adult heir during a regency) leads the union
+				limit = { ruler_or_heir_if_regent ?= { is_adult = yes } }
+				ruler_or_heir_if_regent ?= { add_to_list = leaders }
+			}
+			else_if = {
+				#the nominal monarch is a child under regency: the regent leads in their stead, so the
+				#union keeps a valid adult leader instead of falling into interregnum (which left the Union panel empty)
+				limit = { has_regent = yes }
+				regent ?= { add_to_list = leaders }
+			}
+		}
+	}
+
+	laws = {
+		union_foundation_law = union_maintain_federal_status_policy
+		union_codified_inheritance_law = union_sovereign_succession_law
+	}
+	special_statuses_implemented = { senior_partner junior_partner }
+
+	annexation_min_years_before = {
+		value = 50
+		add = scope:recipient.modifier:years_to_annex_members
+	}
+	can_annex_members = {
+		is_subject = no
+		custom_tooltip = {
+			text = union_annexation_rule_tt
+			scope:target ?= {
+				modifier:is_senior_partner = no
+				trigger_if = {
+					limit = {
+						has_variable = integrated_in_union
+						scope:recipient = { modifier:union_integration_level > 0 }
+					}
+					var:integrated_in_union >= scope:recipient.modifier:union_integration_level
+				}
+				trigger_else = {
+					has_variable = integrated_in_union
+					scope:recipient = { modifier:union_integration_level > 0 }
+				}
+			}
+		}
+		scope:target ?= {
+			is_subject = no
+		}
+	}
+	can_annex_visible = {
+		has_special_status_in_international_organization = {
+			type = special_status:senior_partner
+			international_organization = scope:recipient
+		}
+		scope:recipient.modifier:enable_annexation_of_members = yes
+	}
+
+	diplomatic_capacity_cost = {
+		add = {
+			desc = "UPKEEP_UNION_PARTNER_WEIGHT"
+			value = union_partner_weight
+		}
+		scope:recipient = {
+			add = {
+				desc = "UPKEEP_UNION_INTEGRATION"
+				value = modifier:union_integration_level
+				multiply = total_members
+				multiply = 0.1
+			}
+			
+			add = {
+				desc = "UPKEEP_TOTAL_ECO_BASE"
+				value = international_organization_economical_base
+				multiply = 0.00025
+			}
+		}
+	}
+
+	#Baseline of a union, will never change
+	join_defensive_wars_always = {
+		always = yes
+	}
+
+	can_initiate_policy_votes = {
+		scope:recipient = {
+			has_member = root
+			OR = {
+				#NOT = { international_organization_has_policy = policy:union_establish_seniority_policy } #P:A Removed vanilla reference
+				country_is_senior_partner = { country = root }
+				AND = {
+					#international_organization_has_policy = policy:union_establish_seniority_policy #P:A Removed vanilla reference
+					#"active_resolution(resolution:policy_vote)" ?= { #P:A Removed vanilla reference
+						#"resolution_target(target)" ?= law:union_foundation_law
+					#}
+					always = no #P:A Removed vanilla reference
+				}
+			}
+		}
+	}
+
+	can_declare_war = {
+		trigger_if = {
+			limit = {
+				scope:attacker = {
+					is_member_of_international_organization = scope:recipient
+					modifier:union_blocked_from_declaring_war = yes
+				}
+			}
+			custom_tooltip = {
+				text = union_can_declare_war_at
+				scope:defender = {
+					is_member_of_international_organization = scope:recipient
+				}
+				scope:recipient = {
+					country_has_special_status = {
+						type = special_status:senior_partner
+						country = scope:defender
+					}
+				}
+			}
+		}
+		trigger_if = {
+			limit = { scope:defender = { is_member_of_international_organization = scope:recipient } }
+			trigger_if = {
+				#limit = { scope:recipient = { international_organization_has_policy = policy:union_establish_seniority_policy } } #P:A Removed vanilla reference
+				limit = { always = no } #P:A Removed vanilla reference
+				OR = {
+					scope:attacker = { NOT = { is_member_of_international_organization = scope:recipient } }
+					scope:recipient = {
+						country_has_special_status = {
+							type = special_status:senior_partner
+							country = scope:defender
+						}
+					}
+				}
+			}
+			trigger_else = {
+				scope:attacker = { NOT = { is_member_of_international_organization = scope:recipient } }
+			}
+		}
+		trigger_else = {
+			scope:defender = {
+				OR = {
+					is_subject = no
+					is_subject_of = scope:attacker	#you might now think "wait, then you can dow your own subjects, no?", and you were right if code wouldn't forbid anyway unless a special cb is used
+					overlord = { NOT = { is_member_of_international_organization = scope:recipient } }
+				}
+			}
+		}
+		trigger_if = {
+			limit = { scope:attacker = { NOT = { is_member_of_international_organization = scope:recipient } } }
+			NOT = {
+				scope:recipient = {
+					any_international_organization_member = {
+						is_allied_with = { target = scope:attacker }
+					}
+				}
+			}
+		}
+	}
+	
+	modifier = {
+	}
+
+	fog_of_war_lifted = yes
+	show_on_diplomatic_map = yes
+	#leader_color = define:NMapColors|DIPLOMACY_UNION_COLOR
+	#member_color = define:NMapColors|DIPLOMACY_UNION_COLOR
+	
+	create_visible_trigger = {
+		always = no
+	}
+
+	invite_visible_trigger = {
+		always = no
+	}
+
+	can_join_trigger = {
+		#these aren't things you can just join
+		always = no
+	}
+
+	can_leave_trigger = {
+		#these aren't things you can just leave
+		always = no
+	}
+
+	auto_leave_trigger = {
+		#happens in code
+		always = no
+	}
+	
+	auto_disband_trigger = {
+		total_members < 2
+	}
+
+	on_joined = {
+		recalculate_union_parliament_issue_support = { io = scope:recipient }
+		#ensure that new union members do not carry the old integration level over
+		#yes, if the individual integration level is lower than the union progress then they can keep it
+		#as a nice treat
+		if = {
+			limit = {
+				has_variable = integrated_in_union
+				var:integrated_in_union > scope:recipient.modifier:union_integration_level
+				NOT = { has_variable = union_no_integration_reset }
+			}
+			set_individual_integration_level = {
+				international_organization = scope:recipient
+				value = 0
+			}
+		}
+		else_if = {
+			limit = { has_variable = union_no_integration_reset }
+			remove_variable = union_no_integration_reset
+		}
+	}
+
+	on_left = {
+		recalculate_union_parliament_issue_support = { io = scope:recipient }
+	}
+
+	monthly_effect = {
+		hidden_effect = {
+			if = {
+				limit = {
+					has_active_senior_partner = yes
+					OR = {
+						NOT = { has_variable = union_senior_partner }
+						NOT = { country_exists = var:union_senior_partner }
+						var:union_senior_partner = {
+							NOT = { is_member_of_international_organization = root }
+						}
+					}
+				}
+				ordered_country_with_special_status_of_type = {
+					type = senior_partner
+					order_by = country_economical_base
+					check_range_bounds = no
+					max = 1
+					save_scope_as = target_country
+				}
+				if = {
+					limit = { exists = scope:target_country }
+					set_variable = {
+						name = union_senior_partner
+						value = scope:target_country
+					}
+				}
+			}
+			else_if = {
+				limit = {
+					has_active_senior_partner = no
+				}
+				remove_variable = union_senior_partner
+				remove_variable = union_ruler_character
+				remove_variable = union_heir_character
+			}
+			if = {
+				limit = {
+					has_variable = union_senior_partner
+					var:union_senior_partner = { has_ruler = yes }
+					OR = {
+						NOT = { has_variable = union_ruler_character }
+						NOT = { var:union_ruler_character = var:union_senior_partner.ruler }
+					}
+				}
+				set_variable = {
+					name = union_ruler_character
+					value = var:union_senior_partner.ruler
+				}
+			}
+			if = {
+				limit = {
+					has_variable = union_senior_partner
+					var:union_senior_partner = {
+						has_heir = yes
+					}
+					OR = {
+						NOT = { has_variable = union_heir_character }
+						NOT = { var:union_heir_character ?= var:union_senior_partner.heir }
+					}
+				}
+				set_variable = {
+					name = union_heir_character
+					value = var:union_senior_partner.heir
+				}
+			}
+			#make sure to keep ruler and heir in the senior partner..
+			if = {
+				limit = { has_variable = union_senior_partner }
+				if = {
+					limit = { has_variable = union_ruler_character }
+					#move the ruler always to the senior partner
+					if = {
+						limit = { var:union_ruler_character = { NOT = { owner = root.var:union_senior_partner } } }
+						var:union_ruler_character = { move_country = root.var:union_senior_partner }
+					}
+					#kick every other member who has a different ruler (or heir) from the union
+					every_international_organization_member = {
+						limit = {
+							OR = {
+								has_ruler = no
+								ruler != root.var:union_ruler_character
+							}
+							succession_law ?= {
+								uses_elections = no
+							}
+						}
+						if = {
+							limit = {
+								OR = {
+									root = { not = { has_variable = union_heir_character } }
+									has_heir = no
+									heir != root.var:union_heir_character
+								}
+							}
+							root = { remove_country_from_international_organization = { country = prev reason = LackOfValidHeir } }
+						}
+					}
+				}
+				if = {
+					limit = {
+						has_variable = union_heir_character
+						exists = var:union_heir_character
+						has_variable = union_senior_partner
+						var:union_heir_character = {
+							NOT = {
+								owner = root.var:union_senior_partner
+							}
+							is_ruler = no #don't move them if they're busy ruling somewhere
+						}
+					}
+					var:union_heir_character = {
+						move_country = root.var:union_senior_partner
+					}
+				}
+				var:union_senior_partner = {
+					if = {
+						limit = {
+							root.modifier:union_integration_level > 0
+							has_not_union_integration_level_as_union = yes
+						}
+						set_individual_integration_level = {
+							international_organization = root
+							value = root.modifier:union_integration_level
+						}
+					}
+				}
+			}
+		}
+	}
+	
+	variables = {
+	}
+
+	ai_desire_to_join = {}
+	
+	ai_desire_to_allow_new_member = {
+		add = {
+			desc = "WE_WANT_THE_ORGANIZATION_TO_GROW"
+			value = 20
+		}
+	}
+}

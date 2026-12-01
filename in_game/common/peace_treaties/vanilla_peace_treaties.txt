@@ -1,0 +1,1404 @@
+﻿#P:A Vanilla objects Project Alexander keeps, in its own version, over PA: Core. Each section names the vanilla file and the game version its text was last matched to, the base for the next patch's 3-way diff.
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/peace_treaties/abandon_colonies.txt
+REPLACE_OR_CREATE:abandon_colonies = {
+	cost = {
+		add = {
+			desc = "DIPLOREASON_BASE"
+			value = 5
+		}
+		add = {
+			desc = "game_concept_development"
+			value = scope:target.province_average_development
+			multiply = 0.1
+		}
+	}
+	
+	base_antagonism = 1
+	antagonism_type = antagonism_abandon_colonies
+
+	potential = {
+		scope:winner = {
+			country_type = pop
+		}
+	}
+	 
+	select_trigger = {
+		looking_for_a = province
+		source = recipient
+		target_flag = target
+        visible = {
+			scope:recipient = {
+				any_colonial_charter = {
+					province_definition = root.province_definition
+				}
+			}
+		}
+    }
+	
+	allow = {
+	}
+
+	effect = {
+		destroy_colonial_charter = scope:target
+	}
+
+	ai_desire = {
+		
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/peace_treaties/abandon_piracy.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:abandon_piracy = {
+	
+	cost = {
+		add = {
+			desc = "DIPLOREASON_BASE"
+			value = 5
+		}
+		add = {
+			desc = "game_concept_prestige"
+			value = scope:loser.prestige
+			multiply = 0.5
+		}
+	}
+
+	potential = {
+		scope:winner = { modifier:can_create_anti_piracy_cb = yes }
+		scope:loser = {
+			OR = {
+				has_reform = government_reform:pirate_brethren_reform
+				#has_reform = government_reform:galley_lords_reform #P:A Removed vanilla reference
+				#has_policy = state_piracy_policy #P:A Removed vanilla reference
+			}
+		}
+	}
+	
+	allow = {
+	}
+
+	effect = {
+		scope:winner = {
+		}
+		scope:loser = {
+			if = {
+				limit = { has_reform = government_reform:pirate_brethren_reform }
+				remove_reform = government_reform:pirate_brethren_reform
+			}
+			if = {
+				#limit = { has_reform = government_reform:galley_lords_reform } #P:A Removed vanilla reference
+				limit = { always = no } #P:A Removed vanilla reference
+				#remove_reform = government_reform:galley_lords_reform #P:A Removed vanilla reference
+			}
+			if = {
+				#limit = { has_policy = state_piracy_policy } #P:A Removed vanilla reference
+				limit = { always = no } #P:A Removed vanilla reference
+				#add_policy = policy:anti_piracy_policy #P:A Removed vanilla reference
+			}
+		}
+	}
+
+	ai_desire = {
+		if = {
+			limit = {
+				scope:winner = {
+					is_rival_of = scope:loser
+				}
+			}
+			add = {
+				desc = "game_concept_rival"
+				value = 5
+			}
+		}
+		if = {
+			limit = {
+				scope:winner.prestige < scope:loser.prestige
+			}
+			add = {
+				desc = "DIPLOREASON_LOWER_PRESTIGE"
+				value = scope:loser.prestige
+				subtract = scope:winner.prestige
+				multiply = 0.1
+			}
+		}
+	}
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/peace_treaties/assume_union_senority.txt
+REPLACE_OR_CREATE:assume_union_senority = {
+	cost = {
+		add = {
+			desc = "DIPLOREASON_BASE"
+			value = 80
+		}
+	}
+	base_antagonism = 10
+	antagonism_type = antagonism_assume_union_senority
+	
+	potential = {
+		scope:war = {
+			is_no_cb_war = no
+			casus_belli ?= casus_belli:cb_union_war_for_seniority
+		}
+		scope:winner = {
+			has_variable = pu_war_senior_partner
+			var:pu_war_senior_partner = scope:loser
+		}
+	}
+	allow = {
+	}
+
+	effect = {
+		scope:loser = {
+			if = {
+				limit = {
+					exists = union
+					union = { country_is_senior_partner = { country = scope:loser } }
+				}
+				union = {
+					every_international_organization_member = {
+						limit = {
+							NOT = { this = scope:loser }
+						}
+						add_to_list = old_union_members
+					}
+				}
+			}
+		}
+		scope:winner = {
+			remove_variable = pu_war_senior_partner
+			if = {
+				limit = { NOT = { in_union_with = scope:loser } }
+				force_union = scope:loser
+			}
+			set_senior_partner = yes
+		}
+		every_in_list = {
+			list = old_union_members
+			scope:winner = { force_union = prev }
+		}
+	}
+
+	ai_desire = {
+		value = 1000
+	}
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/peace_treaties/block_foreign_buildings.txt
+REPLACE_OR_CREATE:block_foreign_building_treaty = {
+	blocks_full_annexation = yes
+
+	cost = {
+		add = {
+			desc = "DIPLOREASON_BASE"
+			value = 20
+		}
+	}
+
+	potential = {
+	}
+	
+	allow = {
+	}
+
+	effect = {
+		create_relation = { 
+			first = scope:winner
+			second = scope:loser 
+			type = relation_type:block_foreign_building
+		}
+	}
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/peace_treaties/break_from_union.txt
+REPLACE_OR_CREATE:break_from_union = {
+	cost = {
+		add = {
+			desc = "DIPLOREASON_BASE"
+			value = 50
+		}
+	}
+	
+	potential = {
+		scope:war = {
+			is_no_cb_war = no
+			OR = {
+				casus_belli ?= casus_belli:cb_union_independence
+				casus_belli ?= casus_belli:cb_union_war_for_seniority
+			}
+		}
+		scope:winner = {
+			has_variable = pu_war_senior_partner
+			var:pu_war_senior_partner = scope:loser
+		}
+	}
+	allow = {
+	}
+
+	effect = {
+		scope:winner = {
+			break_union = { target = scope:loser }
+		}
+	}
+
+	ai_desire = {
+		value = 1000
+	}
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/peace_treaties/cancel_debt.txt
+REPLACE_OR_CREATE:cancel_debt = {
+	
+	cost = {
+		value = {
+			add = {
+				desc = "game_concept_debts"
+				scope:winner = {
+					every_loan = {
+						limit = { owner ?= scope:loser }
+						add = remaining_debt
+					}
+					
+				}
+			}
+			if = {
+				limit = { scope:winner.monthly_income_trade_and_tax != 0 }
+				divide = {
+					desc = "AUTO_MODIFIER_NAME_monthly_income_impact"
+					value = scope:winner.monthly_income_trade_and_tax
+				}
+			}
+		}
+		max = 100
+		min = 1
+	}
+	
+	potential = {
+		scope:winner = {
+			any_loan = {
+				owner ?= scope:loser
+				loan_amount > 0
+			}
+		}
+	}
+	 
+	
+	allow = {
+	}
+
+	effect = {
+		scope:winner = {
+			every_loan = {
+				limit = {
+					owner ?= scope:loser
+					loan_amount > 0
+				}
+				change_loan_amount = {
+					value = loan_amount
+					multiply = -1
+				}
+			}
+		}
+	}
+
+	ai_desire = {
+		add = {
+			desc = "loans"
+			scope:winner = {
+				every_loan = {
+					limit = { owner ?= scope:loser }
+					add = remaining_debt
+				}
+			}
+			if = {
+				limit = { scope:winner.monthly_income_trade_and_tax != 0 }
+				divide = { value = scope:winner.monthly_income_trade_and_tax }
+			}
+		}
+	}
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/peace_treaties/demand_tariff_exemption.txt
+#P:A TODO Review imported vanilla file (1.4.7)
+REPLACE_OR_CREATE:demand_tariff_exemption = {
+	cost = {
+		add = {
+			desc = "DIPLOREASON_BASE"
+			value = 20
+		}
+	}
+
+	potential = {
+		scope:loser = {
+			has_markets = yes
+			NOT = {
+				giving_scripted_relation = {
+					type = relation_type:enforced_tariff_exemption
+					target = scope:winner
+				}
+			}
+		}
+	}
+	allow = {
+	}
+
+	effect = {
+		scope:winner = {
+			create_relation = {
+				first = scope:loser
+				second = scope:winner
+				type = relation_type:enforced_tariff_exemption
+			}
+		}
+	}
+
+	ai_desire = {
+		add = {
+			desc = "BASE"
+			value = 10
+		}
+
+		if = {
+			limit = {
+				scope:winner = {
+					"tariffs_paid_to(scope:loser)" <= 0
+				}
+			}
+			add = {
+				desc = "DEMAND_TARIFF_EXEMPTION_NO_TARIFFS"
+				value = -1000
+			}
+		}
+
+		if = {
+			limit = {
+				exists = scope:war
+				scope:war ?= {
+					has_casus_belli = yes
+					casus_belli = casus_belli:cb_tariff_dispute
+				}
+			}
+			add = {
+				desc = "DIPLOREASON_USED_CASUSBELLI"
+				value = 50
+			}
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/peace_treaties/disband_kontor.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:disband_kontor = {
+	
+	cost = {
+		add = {
+			desc = "DIPLOREASON_BASE"
+			value = "scope:target.location_peace_cost(scope:loser|scope:winner)"
+			multiply = 0.75
+		}
+	}
+	
+	base_antagonism = 1
+	antagonism_type = antagonism_disband_kontor
+
+	potential = {
+		scope:war = {
+			or = {
+				has_casus_belli = no
+				casus_belli = {
+					is_trade_cb = no
+				}
+			}
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = location
+		source = recipient
+		target_flag = target
+        visible = {
+			#location_building_level = {  #P:A Removed vanilla reference
+				#building_type = building_type:hanseatic_kontor 
+				#value > 0 
+				#owner = scope:recipient
+			#}
+        	always = no #P:A Removed vanilla reference
+		}
+    }
+	
+	allow = {
+	}
+
+	effect = {
+		scope:target = {
+			if = {
+				limit = {
+					#location_building_level = { #P:A Removed vanilla reference
+						#building_type = building_type:hanseatic_kontor
+						#value > 0
+						#owner = scope:recipient
+					#}
+					always = no #P:A Removed vanilla reference
+				}
+				#destroy_building_forcefully = "building(building_type:hanseatic_kontor|scope:recipient)" #P:A Removed vanilla reference
+			}
+		}
+	}
+
+	ai_desire = {
+		value = 10
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/peace_treaties/dismantle_fort.txt
+REPLACE_OR_CREATE:dismantle_fortifications = {
+	
+	category = dismantle_fort
+	cost = {
+		add = {
+			desc = "DIPLOREASON_BASE"
+			value = "scope:target.location_peace_cost(scope:loser|scope:winner)"
+			multiply = 1
+		}
+	}
+	
+	base_antagonism = 1
+	antagonism_type = antagonism_dismantle_fortifications
+
+	are_targets_exclusive = yes
+
+	potential = {
+	}
+	 
+	select_trigger = {
+		looking_for_a = location
+		source = recipient
+		target_flag = target
+        visible = {
+			has_fort = yes 
+			owner = scope:recipient
+		}
+    }
+	
+	allow = {
+	}
+
+	effect = {
+		scope:target = { 
+		
+			every_buildings_in_location = {
+				limit = {
+					building_category = defense_category
+				}
+				location = { destroy_building = prev }
+			}
+		}
+	}
+
+	ai_desire = {
+		if = {
+			limit = {
+				scope:target = {
+					is_neighbor_of = scope:winner
+				}
+			}
+			add = {
+				desc = "DIPLOREASON_NEARBY_FORT"
+				value = 2
+			}
+		}
+
+		if = {
+			limit = {
+				scope:loser = {
+					is_rebel_country = yes
+
+				}
+			}
+			multiply = {
+				desc = "DIPLOREASON_CIVIL_WAR"
+				value = 0
+			}
+		}
+	}
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/peace_treaties/dissolve_coalition.txt
+REPLACE_OR_CREATE:dissolve_coalition = {
+	cost = {
+		add = {
+			desc = "DIPLOREASON_BASE"
+			value = 20
+		}
+	}
+
+	potential = {
+		scope:winner = { is_war_leader_of = scope:war }
+		scope:loser = {
+			is_war_leader_of = scope:war
+			is_member_of_international_organization_of_type = {
+				type = coalition
+				target = scope:winner
+			}
+		}
+		scope:war = {
+			casus_belli ?= casus_belli:cb_coalition
+		}
+	}
+	
+	allow = {
+	}
+
+	effect = {
+		scope:war = {
+			if = {
+				limit = {
+					is_an_attacker = scope:winner
+				}
+				every_defender = {
+					create_relation = {
+						type = relation_type:anti_coalition_treaty
+						first = this
+						second = scope:winner
+						years = 15
+					}
+				}				
+			}
+			else = {
+				every_attacker = {
+					create_relation = {
+						type = relation_type:anti_coalition_treaty
+						first = this
+						second = scope:winner
+						years = 15
+					}
+				}
+			}
+		}
+	}
+
+	ai_desire = {
+		add = {
+			value = 50
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/peace_treaties/dissolve_league.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:dissolve_league_peace_deal = {
+	
+	cost = {
+		add = {
+			desc = "DIPLOREASON_BASE"
+			value = 25
+		}
+		add = {
+			desc = "SCALE_WITH_NUM_MEMBERS"
+			scope:loser = {
+				if = {
+					#limit = { is_leader_of_international_organization = international_organization:foreign_league_france } #P:A Removed vanilla reference
+					limit = { always = no } #P:A Removed vanilla reference
+					#value = international_organization:foreign_league_france.total_members #P:A Removed vanilla reference
+					add = 25
+				}
+				else_if = {
+					#limit = { is_leader_of_international_organization = international_organization:foreign_league_iberia } #P:A Removed vanilla reference
+					limit = { always = no } #P:A Removed vanilla reference
+					#value = international_organization:foreign_league_iberia.total_members #P:A Removed vanilla reference
+					add = 25
+				}
+				else_if = {
+					#limit = { is_leader_of_international_organization = international_organization:foreign_league_hre } #P:A Removed vanilla reference
+					limit = { always = no } #P:A Removed vanilla reference
+					#value = international_organization:foreign_league_hre.total_members #P:A Removed vanilla reference
+					add = 25
+				}
+				else_if = {
+					#limit = { is_leader_of_international_organization = international_organization:italian_league_1 } #P:A Removed vanilla reference
+					limit = { always = no } #P:A Removed vanilla reference
+					#value = international_organization:italian_league_1.total_members #P:A Removed vanilla reference
+					add = 25
+				}
+				else_if = {
+					#limit = { is_leader_of_international_organization = international_organization:italian_league_2 } #P:A Removed vanilla reference
+					limit = { always = no } #P:A Removed vanilla reference
+					#value = international_organization:italian_league_2.total_members #P:A Removed vanilla reference
+					add = 25
+				}
+				else_if = {
+					#limit = { is_leader_of_international_organization = international_organization:italian_league_3 } #P:A Removed vanilla reference
+					limit = { always = no } #P:A Removed vanilla reference
+					#value = international_organization:italian_league_3.total_members #P:A Removed vanilla reference
+					add = 25
+				}
+				else_if = {
+					#limit = { is_leader_of_international_organization = international_organization:foreign_league_balkan } #P:A Removed vanilla reference
+					limit = { always = no } #P:A Removed vanilla reference
+					#value = international_organization:foreign_league_balkan.total_members #P:A Removed vanilla reference
+					add = 25
+				}
+			}
+
+		}
+		max = 100
+	}
+
+	potential = {
+		scope:war = {
+			or = {
+				has_casus_belli = no
+				casus_belli = {
+					is_trade_cb = no
+				}
+			}
+		}
+		#is_situation_active = situation:italian_wars #P:A Removed vanilla reference
+		scope:winner = {
+			is_leader_of_any_league = yes
+		}
+		scope:loser = { 
+			is_leader_of_any_league = yes
+		}
+		always = no #P:A Removed vanilla reference
+	}
+
+	effect = {
+		# League dissolution is a major tension release
+		iw_increase_tension_effect = { value = iw_tension_loss_very_high }
+		scope:loser = {
+			if = {
+				#limit = { is_leader_of_international_organization = international_organization:foreign_league_france } #P:A Removed vanilla reference
+				limit = { always = no } #P:A Removed vanilla reference
+				#destroy_international_organization = { target = international_organization:foreign_league_france } #P:A Removed vanilla reference
+			}
+			else_if = {
+				#limit = { is_leader_of_international_organization = international_organization:foreign_league_iberia } #P:A Removed vanilla reference
+				limit = { always = no } #P:A Removed vanilla reference
+				#destroy_international_organization = { target = international_organization:foreign_league_iberia } #P:A Removed vanilla reference
+			}
+			else_if = {
+				#limit = { is_leader_of_international_organization = international_organization:foreign_league_hre } #P:A Removed vanilla reference
+				limit = { always = no } #P:A Removed vanilla reference
+				#destroy_international_organization = { target = international_organization:foreign_league_hre } #P:A Removed vanilla reference
+			}
+			else_if = {
+				#limit = { is_leader_of_international_organization = international_organization:italian_league_1 } #P:A Removed vanilla reference
+				limit = { always = no } #P:A Removed vanilla reference
+				#destroy_international_organization = { target = international_organization:italian_league_1 } #P:A Removed vanilla reference
+				hidden_effect = {
+					set_global_variable = {
+						name = recently_destroyed_a_league_variable
+						years = 5
+					}
+				}
+			}
+			else_if = {
+				#limit = { is_leader_of_international_organization = international_organization:italian_league_2 } #P:A Removed vanilla reference
+				limit = { always = no } #P:A Removed vanilla reference
+				#destroy_international_organization = { target = international_organization:italian_league_2 } #P:A Removed vanilla reference
+				hidden_effect = {
+					set_global_variable = {
+						name = recently_destroyed_a_league_variable
+						years = 5
+					}
+				}
+			}
+			else_if = {
+				#limit = { is_leader_of_international_organization = international_organization:italian_league_3 } #P:A Removed vanilla reference
+				limit = { always = no } #P:A Removed vanilla reference
+				#destroy_international_organization = { target = international_organization:italian_league_3 } #P:A Removed vanilla reference
+				hidden_effect = {
+					set_global_variable = {
+						name = recently_destroyed_a_league_variable
+						years = 5
+					}
+				}
+			}
+			else_if = {
+				#limit = { is_leader_of_international_organization = international_organization:foreign_league_balkan } #P:A Removed vanilla reference
+				limit = { always = no } #P:A Removed vanilla reference
+				#destroy_international_organization = { target = international_organization:foreign_league_balkan } #P:A Removed vanilla reference
+			}
+		}
+
+	}
+
+	ai_desire = 1000
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/peace_treaties/execute_ruler.txt
+REPLACE_OR_CREATE:execute_ruler = {
+	
+	cost = {
+		add = {
+			desc = "DIPLOREASON_BASE"
+			value = 5
+		}
+		add = {
+			desc = "game_concept_prestige"
+			value = scope:loser.prestige
+			multiply = 0.5
+		}
+	}
+
+	base_antagonism = 5
+	antagonism_type = antagonism_execute_ruler
+	
+	potential = {
+		scope:war = {
+			or = {
+				has_casus_belli = no
+				casus_belli = {
+					is_trade_cb = no
+				}
+			}
+		}
+	}
+	
+	allow = {
+		scope:winner = {
+			modifier:can_execute_characters = yes
+			prestige >= {
+				value = prestige_severe_penalty
+				multiply = -1
+			}
+		}
+		scope:loser = {
+			has_ruler = yes
+			ruler = {
+				NOR = {
+					AND = {
+						exists = scope:winner.ruler
+						this = scope:winner.ruler
+					}
+					AND = {
+						exists = scope:winner.heir
+						this = scope:winner.heir
+					}
+					AND = {
+						exists = scope:winner.consort
+						this = scope:winner.consort
+					}
+				}
+				is_general = no
+				is_admiral = no
+				is_explorer = no
+				location.controller ?= scope:winner
+			}
+		}
+		scope:winner.ruler_or_regent ?= {
+			this != scope:loser.ruler
+		}
+	}
+
+	effect = {
+		scope:loser = {
+			ruler ?= {
+				kill_character = {
+					target = this
+					reason = execution
+					killer = scope:winner.ruler_or_regent
+				}
+				every_ruling_countries = {
+					add_opinion = {
+						target = scope:winner
+						modifier = opinion_executed_our_ruler
+					}
+				}
+			}
+		}
+		scope:winner = {
+			add_prestige = prestige_severe_penalty
+			add_country_modifier = { 
+				modifier = executed_a_ruler
+				years = 50
+				mode = add_and_extend
+			}
+		}
+	}
+
+	ai_desire = {
+		value = -50
+		if = {
+			limit = {
+				scope:loser = {
+					heir ?= {
+						OR = {
+							AND = {
+								exists = scope:winner.ruler
+								this = scope:winner.ruler
+							}
+							AND = {
+								exists = scope:winner.heir
+								this = scope:winner.heir
+							}
+							AND = {
+								exists = scope:winner.consort
+								this = scope:winner.consort
+							}
+						}
+					}
+				}
+			}
+			add = 1000
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/peace_treaties/force_convert.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:force_convert = {
+	cost = {
+		add = {
+			desc = "DIPLOREASON_COUNTRY_COST"
+			value = 60
+		}
+		if = {
+			limit = {
+				AND = {
+					#scope:winner = { religion = religion:catholic } #P:A Removed vanilla reference
+					#scope:loser = { religion = religion:hussite } #P:A Removed vanilla reference
+					#is_situation_active = situation:hussite_wars #P:A Removed vanilla reference
+					always = no #P:A Removed vanilla reference
+				}
+			}
+			add = {
+				desc = "hussite_wars"
+				value = 10
+			}
+			if = {
+				#limit = { scope:loser = c:BOH } #P:A Removed vanilla reference
+				limit = { always = no } #P:A Removed vanilla reference
+				#add = { #P:A Removed vanilla reference
+					#desc = "[loser.GetAdjective] [ShowReligionName('hussite')] [population|e]"
+					#value = {
+						#add = "scope:loser.religion_percentage_in_country(religion:hussite)"
+						#multiply = 50
+					#}
+				#}
+			}
+			else = { 
+				#add = { #P:A Removed vanilla reference
+					#desc = "[loser.GetAdjective] [ShowReligionName('hussite')] [population|e]"
+					#value = {
+						#add = "scope:loser.religion_percentage_in_country(religion:hussite)"
+						#multiply = 25
+					#}
+				#}
+			}
+		}
+	}	
+	base_antagonism = 1
+	antagonism_type = antagonism_force_convert
+	potential = {
+		scope:loser = {
+			modifier:blocked_from_conversion = no
+		}
+		OR = {
+			scope:war = {
+				is_religious_war = yes
+			}
+			AND = {
+				#scope:winner = { religion = religion:catholic } #P:A Removed vanilla reference
+				#scope:loser = { religion = religion:hussite } #P:A Removed vanilla reference
+				#is_situation_active = situation:hussite_wars #P:A Removed vanilla reference
+				always = no #P:A Removed vanilla reference
+			}
+			
+		}
+	}
+	allow = {
+		scope:winner.religion != scope:loser.religion
+		trigger_if = {
+			limit = {
+				scope:war = {
+					is_religious_war = no
+				}
+			}
+			scope:winner.religion.group = scope:loser.religion.group
+		}
+	}
+
+	effect = {
+		force_convert_religion = yes
+		if = {
+			limit = {
+				#scope:winner = { religion = religion:catholic } #P:A Removed vanilla reference
+				#scope:loser = { religion = religion:hussite } #P:A Removed vanilla reference
+				#is_situation_active = situation:hussite_wars #P:A Removed vanilla reference
+				always = no #P:A Removed vanilla reference
+			}
+		}
+	}
+
+	ai_desire = {
+		if = {
+			limit = {
+				scope:winner = {
+					government_type = government_type:theocracy
+				}
+			}
+			add = {
+				desc = "is_theocracy"
+				value = 100
+			}
+		}
+		if = {
+			limit = {
+				scope:winner = {
+					ruler_or_regent ?= {
+						has_trait = zealot
+					}
+				}
+			}
+			add = {
+				desc = "is_zealot"
+				value = 50
+			}
+		}
+		if = {
+			limit = {
+				scope:war = {
+					is_religious_war = no
+				}
+			}
+			add = {
+				desc = "religious_war"
+				value = 200
+			}
+		}
+	}
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/peace_treaties/force_tributary.txt
+REPLACE_OR_CREATE:force_tributary = {
+	cost = {
+		add = {
+			desc = "DIPLOREASON_BASE"
+			value = 20
+		}
+		add = {
+			desc = "RELATIVE_TAX_BASE"
+			value = 100
+			multiply = "scope:loser.country_economical_base"
+			divide = {
+				value = "scope:winner.country_economical_base"
+				min = 1
+			}
+			max = 100
+			min = 0
+		}
+	}
+
+	base_antagonism = 20
+	antagonism_type = antagonism_force_tributary
+
+	category = country
+	
+	potential = {
+		scope:war = {
+			is_no_cb_war = no
+			casus_belli ?= casus_belli:cb_make_tributary
+		}
+		scope:loser = {
+			can_make_subject_of = {
+				target = scope:winner
+				type = subject_type:tributary
+				ignore_war_limitation = yes	#casus_belli:cb_make_tributary disables all forms of subjugation
+			}
+		}
+	}
+	allow = {
+	}
+
+	effect = {
+		scope:loser = {
+			make_subject_of = {
+				target = scope:winner
+				type = subject_type:tributary
+				war = scope:war
+			}
+		}
+	}
+
+	ai_desire = {
+		value = 1000
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/peace_treaties/humiliate.txt
+REPLACE_OR_CREATE:peace_humiliate = {
+	
+	blocks_full_annexation = yes
+
+	cost = {
+		add = {
+			desc = "DIPLOREASON_BASE"
+			value = 5
+		}
+		add = {
+			desc = "game_concept_prestige"
+			value = scope:loser.prestige
+			multiply = 0.5
+		}
+	}
+
+	effect = {
+		scope:winner = {
+			add_prestige = {
+				value = scope:loser.prestige
+				multiply =  0.2
+				min = 5
+			}
+			if = {
+				limit = {
+					scope:loser = { is_rival_of = scope:winner }
+				}
+				set_variable = {
+					name = recently_humiliated_rival_variable
+					years = 10
+				}
+			}
+		}
+		scope:loser = { 
+			add_prestige = prestige_extreme_penalty 
+		}
+	}
+
+	ai_desire = {
+		if = {
+			limit = {
+				scope:winner = {
+					is_rival_of = scope:loser
+				}
+			}
+			add = {
+				desc = "game_concept_rival"
+				value = 5
+			}
+		}
+		if = {
+			limit = {
+				scope:winner.prestige < scope:loser.prestige
+			}
+			add = {
+				desc = "DIPLOREASON_LOWER_PRESTIGE"
+				value = scope:loser.prestige
+				subtract = scope:winner.prestige
+				divide = 5
+			}
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/peace_treaties/peace_seize_opposition_leadership.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:peace_seize_opposition_leadership = {
+	
+	cost = 25
+
+	potential = {
+		scope:war = {
+			or = {
+				has_casus_belli = no
+				casus_belli = {
+					is_trade_cb = no
+				}
+			}
+		}
+		trigger_if = {
+			limit = {
+				exists = scope:loser
+				exists = scope:winner
+				#situation:fall_of_delhi = {  #P:A Removed vanilla reference
+					#situation_is_active = yes
+					#any_active_resolution = { this.resolution = resolution:fall_of_delhi_resolution }
+					#has_variable = strongest_claimant_capital 
+					#has_voted_for = {
+						#voter = scope:winner
+						#resolution = resolution:fall_of_delhi_resolution
+						#vote = "active_resolution(resolution:fall_of_delhi_resolution).resolution_proposer"
+					#}
+				#}
+				always = no #P:A Removed vanilla reference
+			}
+			#situation:fall_of_delhi = { var:strongest_claimant_capital = scope:loser.capital } #P:A Removed vanilla reference
+			scope:winner = { 
+				has_variable = delhi_claimants_variable 
+				is_subject = no
+			}
+			always = no #P:A Removed vanilla reference
+		}
+		trigger_else = {
+			always = no
+		}
+	}
+	
+	allow = { }
+
+	effect = {
+		custom_tooltip = {
+			text = gain_leadership_during_situation_tt
+			#situation:fall_of_delhi = {remove_variable = strongest_claimant_capital } #P:A Removed vanilla reference
+			scope:loser = { 
+				remove_country_modifier = dlh_situation_modifier 
+				add_prestige = prestige_extreme_penalty
+				add_government_power = government_power_extreme_penalty
+			}
+			scope:winner = {
+				add_country_modifier = {
+					modifier = dlh_situation_modifier
+					months = -1
+					mode = add_and_extend
+				}
+				add_prestige = prestige_extreme_bonus
+				add_government_power = government_power_extreme_bonus
+				#situation:fall_of_delhi = { #P:A Removed vanilla reference
+					#set_variable = {
+						#name = strongest_claimant_capital
+						#value = scope:winner.capital
+					#}
+				#}
+			}
+		}
+	}
+
+	ai_desire = 1000
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/peace_treaties/reinstate_the_monarchy.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:reinstate_the_monarchy = {
+	cost = {
+		add = {
+			desc = "DIPLOREASON_BASE"
+			value = 50
+		}
+	}
+	
+	potential = {
+		scope:war = {
+			is_no_cb_war = no
+			#casus_belli ?= casus_belli:crush_the_revolution_cb #P:A Removed vanilla reference
+			always = no #P:A Removed vanilla reference
+		}
+	}
+	allow = { }
+	effect = {
+		scope:loser = {
+			change_government_type = government_type:monarchy
+			add_stability = stability_extreme_penalty
+			change_societal_value = { type = aristocracy_vs_plutocracy value = societal_value_huge_move_to_left }
+			if = {
+				limit = { is_revolutionary = yes }
+				set_revolution = no
+			}
+			if = {
+				limit = { is_revolution_target = yes }
+				set_revolution_target = no
+			}
+			
+		}
+	}
+
+	ai_desire = {
+		value = 1000
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/peace_treaties/religious_supremacy.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:religious_supremacy = {
+	cost = {
+		add = {
+			desc = "DIPLOREASON_BASE"
+			value = 50
+		}
+	}
+
+	
+	potential = {
+        #exists = international_organization:hre #P:A Removed vanilla reference
+		scope:war = {
+			is_no_cb_war = no
+			casus_belli ?= casus_belli:cb_religious_superiority
+		}
+		always = no #P:A Removed vanilla reference
+	}
+	allow = {
+		scope:loser = {
+			is_war_leader_of = scope:war
+		}
+		scope:winner = {
+			is_war_leader_of = scope:war
+		}
+	}
+	effect = {
+		scope:loser = {
+			add_stability = stability_extreme_penalty
+			change_societal_value = { type = aristocracy_vs_plutocracy value = societal_value_huge_move_to_left }
+		}
+		#international_organization:hre ?= { #P:A Removed vanilla reference
+			#if = {
+				#limit = {
+					#scope:winner = {
+						#is_member_of_international_organization = international_organization:protestant_union
+					#}
+				#}
+				#if = {
+					#limit = { scope:winner.religion = religion:hussite }
+					#add_policy_to_international_organization = policy:hre_religion_hussite
+				#}
+				#else_if = {
+					#limit = { scope:winner.religion = religion:calvinist }
+					#add_policy_to_international_organization = policy:hre_religion_calvinist
+				#}
+				#else = {
+					#add_policy_to_international_organization = policy:hre_religion_lutheran
+				#}
+			#}
+			#else = {
+				#add_policy_to_international_organization = policy:hre_religion_catholic
+			#}
+		#}
+		#end_situation = situation:war_of_religions #P:A Removed vanilla reference
+	}
+
+	ai_force_add = yes #bypass alliance war score split etc
+	ai_desire = {
+		value = 1000
+	}
+}
+
+#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/peace_treaties/steal_pops.txt
+REPLACE_OR_CREATE:steal_pops = {
+	potential = {
+		scope:winner = {
+            country_type = pop
+		}
+        scope:loser = {
+            country_type = pop
+        }
+	}
+
+    allow = {
+	}
+
+	select_trigger = {
+		looking_for_a = province_definition
+		source = recipient
+		target_flag = target
+        visible = {
+            scope:recipient = {
+                any_owned_nomad_pop = {
+                    location.province_definition = root
+                }
+            }
+        }
+    }
+
+    cost = {
+		add = {
+			desc = "DIPLOREASON_BASE"
+			value = 5
+		}
+		add = {
+			desc = "game_concept_development"
+			value = scope:target.development
+			multiply = 0.1
+		}
+	}
+	
+	base_antagonism = 1
+	antagonism_type = antagonism_steal_pops
+
+	effect = {
+		#transfer ownership of all pops in the province
+        scope:target = {
+            every_location_in_province_definition = {
+                every_pop = {
+                    limit = {
+                        owner = scope:loser
+                    }
+                    change_pop_owner = scope:winner
+                }
+            }
+        }
+	}
+
+	ai_desire = {
+		
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/peace_treaties/take_over_market_center.txt
+REPLACE_OR_CREATE:peace_take_over_market_center = {
+	cost = {
+		add = {
+			desc = "DIPLOREASON_BASE"
+			value = 5
+		}
+
+		add = {
+			desc = "game_concept_trade_income"
+			value = scope:loser.monthly_trade_income
+		}
+		max = 100
+	}
+
+	potential = {
+		scope:loser = {
+			any_market_center_in_country = {
+				any_location_in_market = {
+					owner ?= scope:winner
+					not = { integration_level = conquered }
+				}
+			}
+		}
+	}
+	allow = {
+	}
+
+	select_trigger = {
+		looking_for_a = market
+		source = recipient
+		target_flag = target_market
+        visible = {
+			any_location_in_market = {
+				owner ?= scope:actor
+			}
+		}
+    }
+
+	effect = {
+		scope:target_market = {
+			if = {
+				limit = {
+					any_location_in_market = { this = scope:winner.capital }
+				}
+				relocate_market = scope:winner.capital
+			}
+			else = {
+				ordered_location_in_market = {
+					limit = { 
+						has_owner = yes
+						owner = scope:winner
+						not = { integration_level = conquered }
+					}
+					order_by = population
+					max = 1
+
+					save_scope_as = target_location
+				}
+				relocate_market = scope:target_location
+			}
+		}
+	}
+
+	ai_desire = {
+		# disable for now
+		add = -10
+	}
+}

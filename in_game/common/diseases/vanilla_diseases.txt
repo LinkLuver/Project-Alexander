@@ -1,0 +1,1241 @@
+﻿#P:A Vanilla objects Project Alexander keeps, in its own version, over PA: Core. Each section names the vanilla file and the game version its text was last matched to, the base for the next patch's 3-way diff.
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/diseases/bubonic_plague.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:bubonic_plague = {
+	monthly_spawn_chance = {
+		#Has the Black Death spawned already?
+		if = {
+			#It has happened already
+			limit = {
+				#situation:black_death = { #P:A Removed vanilla reference
+					#situation_is_active = no
+					#situation_has_ended = yes
+				#}
+				always = no #P:A Removed vanilla reference
+			}
+			value = 0.005 #Should happen around once per 20 years
+		}
+		else_if = {
+			#It is ongoing
+			limit = {
+				#situation:black_death = { #P:A Removed vanilla reference
+					#situation_is_active = yes
+					#situation_has_ended = no
+				#}
+				always = no #P:A Removed vanilla reference
+			}
+			#We wait untill it ends
+			value = 0
+		}
+		else = {
+			#It has not started
+			if = {
+				limit = {
+					OR = {
+						disease_is_active = scope:disease
+						has_game_rule = black_death_date_off
+					}
+				}
+				value = 0
+			}
+			else_if = {
+				limit = { has_game_rule = black_death_date_historical }
+				if = {
+					limit = { current_date > 1346.10.1  }
+					value = 1.0
+				}
+				else_if = {
+					limit = { current_date > 1346.1.1  }
+					value = 0.2
+				}
+				else = { value = 0 }
+			}
+			else_if = {
+				limit = { has_game_rule = black_death_date_random }
+
+				if = {
+					#limit = { current_age = age_2_renaissance } #P:A Removed vanilla reference
+					limit = { always = no } #P:A Removed vanilla reference
+					value = 0.005 #  # median time it occurs will be around 100 years
+				}
+				else_if = {
+					# come on lets hurry you up a little
+					#limit = { current_age = age_3_discovery } #P:A Removed vanilla reference
+					limit = { always = no } #P:A Removed vanilla reference
+					value = 0.01
+				}
+				else_if = {
+					# we've spent enough time waiting!
+					#limit = { current_age = age_4_reformation } #P:A Removed vanilla reference
+					limit = { always = no } #P:A Removed vanilla reference
+					value = 1.0
+				}
+				else = {  value = 0 } 
+			}
+			else = { value = 0 }
+		}
+	}
+
+	monthly_resistance_reduction = 0.0002  # Slow decay; old value (0.0001) took 833 years, doubled here
+
+	spawn = {
+		#Has the Black Death spawned already?
+		if = {
+			#It has happened already
+			limit = {
+				#situation:black_death = { #P:A Removed vanilla reference
+					#situation_is_active = no
+					#situation_has_ended = yes
+				#}
+				always = no #P:A Removed vanilla reference
+			}
+			random_ownable_location = {
+				limit = {
+					#Not empty location
+					population > 1
+					is_endemic_bubonic_plague_location = yes
+					#If the Columbian Exchange has not happened yet, exclude America
+					trigger_if = {
+						limit = {
+							#situation:black_death = { #P:A Removed vanilla reference
+								#situation_is_active = no
+								#situation_has_ended = no
+							#}
+							always = no #P:A Removed vanilla reference
+						}
+						#Endemic regions
+						OR = {
+							continent = continent:asia
+							continent = continent:europe
+							continent = continent:africa
+							continent = continent:oceania
+						}
+					}
+	
+					"disease_resistance(scope:disease)" < 0.5
+	
+					#If we can't find an appropiate location we don't spawn
+				}
+				spawn_disease = {
+					disease = scope:disease
+					value = 1
+					#save the outbreak created for later
+					save_scope_as = outbreak
+				}
+			}			
+		}
+		else_if = {
+			#It is ongoing
+			limit = {
+				#situation:black_death = { #P:A Removed vanilla reference
+					#situation_is_active = yes
+					#situation_has_ended = no
+				#}
+				always = no #P:A Removed vanilla reference
+			}
+			#We wait untill it ends
+		}
+		else = {
+			random_ownable_location = {
+				limit = {
+					population > 1
+					OR = {
+						AND = {
+							has_game_rule = black_death_origin_historical
+							OR = {
+								area = area:desht_kipchak_area
+								area = area:astrakhan_area
+								area = area:lower_yik_area
+							}
+						}
+						AND = {
+							has_game_rule = black_death_origin_random
+							OR = {
+								continent = continent:asia
+								continent = continent:europe
+								sub_continent = sub_continent:north_africa
+							}
+						}
+					}
+					"disease_resistance(scope:disease)" < 0.5
+				}
+				spawn_disease = {
+					disease = scope:disease
+					value = 1
+
+					#save the outbreak created for later
+					save_scope_as = outbreak
+				}
+				if = {
+					limit = {
+						#situation:black_death = { #P:A Removed vanilla reference
+							#situation_is_active = no
+							#situation_has_ended = no
+						#}
+						always = no #P:A Removed vanilla reference
+					}
+					#activate_situation = situation:black_death #P:A Removed vanilla reference
+					#situation:black_death = { #P:A Removed vanilla reference
+						#set_variable = {
+							#name = original_outbreak
+							#value = scope:outbreak
+						#}
+					#}
+				}
+			}
+		}
+	}
+
+	#range between 1.5599 to 1.9332 
+	r0 = { 
+		#base
+		if = {
+			limit = {
+				OR = {
+					topography = mountains
+					topography = wetlands
+					vegetation = desert
+					vegetation = jungle
+					climate = arctic
+					climate = tropical
+					location_rank ?= location_rank:rural_settlement
+				}
+			}
+			value = { 1.1 1.3 }
+		}
+		else_if = {
+			limit = {
+				location_rank ?= location_rank:town
+			}
+			value = { 1.3 1.6 }
+		}
+		else = {
+			value = { 1.5 1.9 }
+		}
+		#markets spread more person to person
+		if = {
+			limit = {
+				OR = {
+					has_building_with_at_least_one_level = market_village
+					has_building_with_at_least_one_level = marketplace
+					has_building_with_at_least_one_level = slave_market
+					has_building_with_at_least_one_level = entrepot
+					has_building_with_at_least_one_level = trading_hub
+					#has_building_with_at_least_one_level = stock_exchange #P:A Removed vanilla reference
+				}
+			}
+			multiply = 1.2
+		}
+		#stagnation reduces R0
+		if = {
+			limit = {
+				OR = {
+					disease_has_stagnated = scope:disease
+					"disease_resistance(scope:disease)" > 0.5
+				}
+			}
+			subtract = { 0.2 0.7 }
+			#if low and we have stagnation, move to kill it off quickly
+			if = {
+				limit  = {
+					disease_presence = {
+						disease = scope:disease
+						value <= 0.2
+					}
+				}
+				subtract = 0.3
+			}
+		}
+	}
+
+	calc_interval_days = 25
+
+	location_stagnation_chance = {
+		#some locations will spread it much more easily than others. 
+		#For this disease, rural places have much more distance between people so spread it less
+		if = {
+			limit = {
+				location_rank ?= location_rank:rural_settlement
+			}
+			value = 0.08
+		}
+		else_if = {
+			limit = {
+				location_rank ?= location_rank:town
+			}
+			value = 0.04
+		}
+		else = {
+			value = 0.02
+			if = { #It can easily die out in low density areas
+				limit = {
+					location_population_percentage < 0.1
+				}
+				add = 0.1
+			}
+		}
+
+		if = { #It can easily die out in difficult terrain
+			limit = {
+				OR = {
+					topography = mountains
+					topography = wetlands
+					vegetation = desert
+					vegetation = jungle
+					climate = arctic
+					climate = tropical
+				}
+			}
+			add = 0.2
+		}
+		
+		#if we've got a bit of resistance then stagnation chance will go up
+		if = {
+			limit = {
+				"disease_resistance(scope:disease)" > 0.5
+			}
+			add = {
+				value = "disease_resistance(scope:disease)"
+				subtract = 0.5
+				multiply = 0.25
+			}
+		}
+		if = {
+			limit = {
+				"disease_resistance(scope:disease)" > 0.95
+			}
+			add = 0.05
+		}
+		if = {
+			limit = {
+				"disease_resistance(scope:disease)" > 0.98
+			}
+			add = 0.1
+		}
+
+		#We need a minimum spread for the black death to work, we make it immune for a small radius so it can move outside of the Golden horde
+		if = {
+			limit = {				
+				distance_to_squared = {
+					location = scope:disease.origin
+					value < 150000
+				}				
+			}
+			value = 0
+		}	
+	}
+
+	percentage_to_meet_their_fate_on_calc = {
+		value = 0.25
+	}
+
+	#general bad effects on locations that have this
+	location_modifier = {
+		local_forced_attrition = 5
+		max_attrition = 10
+		
+		local_pop_promotion_speed_modifier = -2.0
+		local_pop_demotion_speed_modifier = 0.5
+		
+		local_prosperity_decay = 0.1
+		local_monthly_control = -0.002
+
+		local_monthly_development = -0.01
+
+		local_migration_attraction = -5.0
+		local_migration_speed = 0.01
+	}
+
+	# If untreated, the mortality rate is between 40% and 70%
+	mortality_rate = { 0.3 0.6 }
+
+	character_trait = bubonic_plague_trait
+
+	character_mortality_chance = {
+		value = 0.08
+		if = {
+			limit = {
+				NOT = { 
+					owner = { 
+						has_country_modifier = hiding_from_black_death
+					}
+				}
+			}
+			add = 0.08
+		}
+		multiply = "disease_presence(scope:disease)"
+	}
+
+	on_spread_to_country = {
+		#trigger_event_non_silently = black_death.2 #P:A TODO Associated event was removed
+	}
+
+	map_color = {
+		lerp = {
+			min_color = define:NMapColors|DISEASE_BUBONIC_PLAGUE_MIN
+			max_color = define:NMapColors|DISEASE_BUBONIC_PLAGUE_MAX
+			factor = "disease_presence(scope:disease)"
+		}
+	}
+	
+	secondary_map_color = {
+		if = {
+			limit = {
+				disease_affects_pops_here = scope:disease
+			}
+			value = rgb { 100  120  188 }
+		}
+	}
+
+	# script value for the minimum percentage there has to be in a location before it will start spreading
+	# to new locations. 
+	#(root is the location, scope:disease is the disease, 
+	# scope:disease_outbreak is the specific outbreak, 
+	# scope:current_presence is the current disease presence in the location)
+	location_spread_threshold = {
+		value = 0.30 #30% of the people need to be infected to spread to neighbors
+		if = {#Reduce the spread in difficult terrain locations or rural
+			limit = {
+				num_roads = 0
+				OR = {
+					topography = mountains
+					topography = wetlands
+					vegetation = desert
+					vegetation = jungle
+					climate = arctic
+					location_rank ?= location_rank:rural_settlement
+				}
+			}
+			multiply = 1.75
+		}#If there is a road reduce it
+		else_if = {
+			limit = {
+				num_roads >= 0
+			}
+			multiply = 0.50
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/diseases/influenza.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:influenza = { #https://en.wikipedia.org/wiki/Influenza
+
+	#script value for how likely the disease is to spawn per month (0..1)
+	monthly_spawn_chance = {
+		value = 0.25
+	}
+
+	#effect to spawn the disease somewhere when we've decided it should spawn.
+	spawn = {
+		random_ownable_location = {
+			limit = {
+				#Not empty location
+				population > 1
+				
+				OR = {
+					winter_level = normal
+					winter_level = severe
+				}
+				
+				
+				#If the great_pestilence has not happened yet, exclude America
+				trigger_if = {
+					limit = {
+						#situation:great_pestilence = { #P:A Removed vanilla reference
+							#situation_is_active = no
+							#situation_has_ended = no
+						#}
+						always = no #P:A Removed vanilla reference
+					}
+					#Endemic regions
+					OR = {
+						continent = continent:asia
+						continent = continent:europe
+						continent = continent:africa
+						continent = continent:oceania
+					}
+				}
+				#If we can't find an appropriate location we don't spawn
+			}
+		
+			spawn_disease = {
+				disease = scope:disease
+				value = 0.5
+		
+				#save the outbreak created for later
+				save_scope_as = outbreak_scope
+			}
+		}
+	}
+
+	#script value to get the R0 number of the disease, or 
+	#how many people one person will spread the disease to per interval
+	#A variety of factors likely encourage influenza transmission, including lower temperature, 
+	#lower absolute and relative humidity, less ultraviolet radiation from the Sun, and crowding
+	r0 = { 
+		#base
+		value = { 1 2 }
+		if = {
+			limit = {
+				#Climate preferences
+				OR = {
+					climate = continental
+					climate = cold_arid
+				}
+			}
+			multiply = 1.2
+		}
+		#markets spread more person to person
+		if = {
+			limit = {
+				OR = {
+					has_building_with_at_least_one_level = market_village
+					has_building_with_at_least_one_level = marketplace
+					has_building_with_at_least_one_level = slave_market
+					has_building_with_at_least_one_level = entrepot
+					has_building_with_at_least_one_level = trading_hub
+					#has_building_with_at_least_one_level = stock_exchange #P:A Removed vanilla reference
+				}
+			}
+			multiply = 1.2
+		}
+		multiply = {
+			value = "disease_presence(scope:disease)"
+			multiply = 2
+			add = 1
+		}
+	}
+
+	#script value for how long between spread calculations. 
+	#A lower number = possible faster spread, depending on the effect in spread. 
+	#Nothing in the scope, this will usually just be a number, but could be a random range
+	#the incubation period) is one to four days, 
+	#The standard influenza symptoms typically last for two to eight days
+	calc_interval_days = {4 12}
+
+	#script value for how much chance there is of the disease stagnating in a location, 
+	#slowing its advance greatly. (0..1)
+	location_stagnation_chance = {
+		if = {
+			limit = {
+				"disease_presence(scope:disease)" > 0.05
+			}
+			value = "distance_to_squared(scope:disease.origin)"
+			multiply = 0.0006
+			multiply = 0.005
+		}
+		else = {
+			value = "distance_to_squared(scope:disease.origin)"
+			multiply = 0.00006
+		}
+	}
+
+	#script value for how many of the affected should have their fate decided (live and become resistant, or die) 
+	#per calc interval (0..1)
+	percentage_to_meet_their_fate_on_calc = {
+		value = 0.25
+	}
+
+	#modifier applied to locations that have the disease (multiplied by the presence %age)
+	#general bad effects on locations that have this
+	location_modifier = {
+		#Nothing
+	}
+
+	# Influenza immunity wanes over a few years; major flu outbreaks recur roughly every decade
+	monthly_resistance_reduction = 0.002
+
+	#script value for mortality rate of the disease (0..1)
+	#the flu kills around 100 people per 100,000
+	mortality_rate = {
+		value = 0.001
+	}
+
+	#script value for how likely it is that a character will die per calc interval (0..1)
+	character_mortality_chance = {
+		value = 0.05
+		multiply = "disease_presence(scope:disease)"
+	}
+
+	#event sent when the disease spreads to a country
+	on_spread_to_country = {
+		#trigger_event_non_silently = diseases.1 #P:A TODO Associated event was removed
+	}
+
+	#map color for the disease
+	map_color = {
+		lerp = { #Blue
+			min_color = rgb { 150  177  188 }
+			max_color = rgb { 2 113 141 }
+			factor = "disease_presence(scope:disease)"
+		}
+	}
+	
+	secondary_map_color = {
+		if = {
+			limit = {
+				disease_affects_pops_here = scope:disease
+			}
+			value = rgb { 100  120  188 }
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/diseases/malaria.txt
+REPLACE_OR_CREATE:malaria = {
+	monthly_spawn_chance = {
+		#malaria is endemic - doesn't "spawn"
+		value = 0
+	}
+
+	spawn = {
+	}
+
+	monthly_resistance_reduction = 0
+
+	r0 = { 
+		#doesn't pass from person to person
+		value = 0
+	}
+
+	environmental_infection = {
+		value = 0.05
+		
+		if = {
+			limit = {
+				OR = {
+					climate = arid
+					climate = cold_arid
+					climate = mediterranean
+				}
+			}
+			multiply = 0.15
+		}
+		else_if = {
+			limit = {
+				OR = {
+					climate = continental
+					climate = arctic
+				}
+			}
+			multiply = 0
+		}
+		else_if = {
+			limit = { climate = oceanic }
+			multiply = 0.10
+		}
+		else_if = {
+			limit = { climate = subtropical }
+			multiply = 1.75
+		}
+		else_if = {
+			limit = { climate = tropical }
+			multiply = 2
+		}
+		#Vegetation
+		if = {
+			limit = {
+				OR = {
+					vegetation = farmland
+					vegetation = grasslands
+				}
+			}
+			multiply = 0.75
+		}
+		else_if = {
+			limit = { vegetation = desert }
+			multiply = 0
+		}
+		else_if = {
+			limit = { vegetation = sparse }
+			multiply = 0.25
+		}
+		else_if = {
+			limit = { vegetation = woods }
+			multiply = 0.8
+		}
+		else_if = {
+			limit = { vegetation = jungle }
+			multiply = 1.25
+		}
+		else_if = {
+			limit = { vegetation = forest }
+			multiply = 1
+		}
+		
+		#Topography		
+		if = {
+			limit = { topography = mountains }
+			multiply = 0
+		}
+		else_if = {
+			limit = { topography = wetlands }
+			multiply = 3
+		}
+
+		if = {
+			limit = {
+				is_coastal = yes
+				is_land = yes
+			}
+			multiply = 0.10
+		}
+	}
+
+	calc_interval_days = { 10 15 }
+
+	location_stagnation_chance = {
+		value = 0
+	}
+
+	percentage_to_meet_their_fate_on_calc = {
+		value = 1
+	}
+
+	location_modifier = {
+		#Nothing
+	}
+
+	mortality_rate = { 
+		value = { 0.85 0.95 }
+	}
+
+	character_mortality_chance = {
+		value = { 0.1 0.5 }
+		multiply = "disease_presence(scope:disease)"
+	}
+
+	on_spread_to_country = {
+	}
+
+	map_color = {
+		lerp = { #Dark Blue
+			min_color = rgb { 100  120  188 }
+			max_color = rgb { 2 30 70 }
+			factor = "disease_presence(scope:disease)"
+		}
+	}
+
+	secondary_map_color = {
+		if = {
+			limit = {
+				disease_has_outbreak_here = scope:disease
+			}
+			value = rgb { 100  120  188 }
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/diseases/measles.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:measles = { #https://en.wikipedia.org/wiki/Measles
+
+	#script value for how likely the disease is to spawn per month (0..1)
+	monthly_spawn_chance = {
+		#Around 1 outbreaks around the world
+		value = 0.1
+	}
+
+	#effect to spawn the disease somewhere when we've decided it should spawn.
+	spawn = {
+		random_ownable_location = {
+			limit = {
+				#Not empty location
+				population > 1
+				#If the great_pestilence has not happened yet, exclude America
+				trigger_if = {
+					limit = {
+						#situation:great_pestilence = { #P:A Removed vanilla reference
+							#situation_is_active = no
+							#situation_has_ended = no
+						#}
+						always = no #P:A Removed vanilla reference
+					}
+					#Endemic regions
+					OR = {
+						continent = continent:asia
+						continent = continent:europe
+						continent = continent:africa
+						continent = continent:oceania
+					}
+				}
+
+				#If we can't find an appropiate location we don't spawn
+			}
+		
+			spawn_disease = {
+				disease = scope:disease
+				value = 0.5
+		
+				#save the outbreak created for later
+				save_scope_as = outbreak_scope
+			}
+		}
+	}
+
+	#script value to get the R0 number of the disease, or 
+	#how many people one person will spread the disease to per interval
+	#Measles is the most contagious viral disease, with a basic reproduction number (R0) of 12–18.
+	r0 = { 
+		#base
+		if = {
+			limit = {
+				location_rank ?= location_rank:rural_settlement
+			}
+			value = { 10 15 }
+		}
+		else_if = {
+			limit = {
+				location_rank ?= location_rank:town
+			}
+			value = {12 18 }
+		}
+		else = {
+			value = { 18 20 }
+		}
+		#markets spread more person to person
+		if = {
+			limit = {
+				OR = {
+					has_building_with_at_least_one_level = market_village
+					has_building_with_at_least_one_level = marketplace
+					has_building_with_at_least_one_level = slave_market
+					has_building_with_at_least_one_level = entrepot
+					has_building_with_at_least_one_level = trading_hub
+					#has_building_with_at_least_one_level = stock_exchange #P:A Removed vanilla reference
+				}
+			}
+			multiply = 1.2
+		}
+		multiply = {
+			value = "disease_presence(scope:disease)"
+			multiply = 2
+			add = 1
+		}
+	}
+
+	#script value for how long between spread calculations. 
+	#A lower number = possible faster spread, depending on the effect in spread. 
+	#Nothing in the scope, this will usually just be a number, but could be a random range
+	#Symptoms usually develop 10–12 days after exposure to an infected person and last 7–10 days
+	calc_interval_days = {20 24}
+
+	#script value for how much chance there is of the disease stagnating in a location, 
+	#slowing its advance greatly. (0..1)
+	#Most people do not get the disease more than once.So we should double the stagnation chance
+	location_stagnation_chance = {
+		if = {
+			limit = {
+				"disease_presence(scope:disease)" > 0.05
+			}
+			value = "distance_to_squared(scope:disease.origin)"
+			multiply = 0.0006
+			multiply = 0.005
+		}
+		else = {
+			value = "distance_to_squared(scope:disease.origin)"
+			multiply = 0.00006
+		}
+	}
+
+	#script value for how many of the affected should have their fate decided (live and become resistant, or die) 
+	#per calc interval (0..1)
+	percentage_to_meet_their_fate_on_calc = {
+		value = 0.25
+	}
+
+	#modifier applied to locations that have the disease (multiplied by the presence %age)
+	#general bad effects on locations that have this
+	location_modifier = {
+		#Nothing
+	}
+
+	# Measles burns through susceptibles fast; new unimmunized generations make it endemic every ~15 years
+	monthly_resistance_reduction = 0.002
+
+	#script value for mortality rate of the disease (0..1)
+	# 1–2 in 1,000 will die
+	mortality_rate = {
+		0.001 0.002
+	}
+
+	#script value for how likely it is that a character will die per calc interval (0..1)
+	character_mortality_chance = {
+		value = 0.05
+		multiply = "disease_presence(scope:disease)"
+	}
+
+	#event sent when the disease spreads to a country
+	on_spread_to_country = {
+		#trigger_event_non_silently = diseases.1 #P:A TODO Associated event was removed
+	}
+
+	#map color for the disease
+	map_color = {
+		lerp = { #Orange
+			min_color = rgb { 244  187  119 }
+			max_color = rgb { 252 136 0 }
+			factor = "disease_presence(scope:disease)"
+		}
+	}
+	
+	secondary_map_color = {
+		if = {
+			limit = {
+				disease_affects_pops_here = scope:disease
+			}
+			value = rgb { 100  120  188 }
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/diseases/smallpox.txt
+#P:A TODO Manual cleanup of file required
+REPLACE_OR_CREATE:smallpox = { #https://en.wikipedia.org/wiki/Smallpox
+
+	#script value for how likely the disease is to spawn per month (0..1)
+	monthly_spawn_chance = {
+		#Around 1 outbreak every year globally
+		value = 0.08
+	}
+
+	#effect to spawn the disease somewhere when we've decided it should spawn.
+	#Include a spawn_disease effect here
+	spawn = {
+		random_ownable_location = {
+			limit = {
+				#Not empty location
+				population > 1
+				#Climate preferences
+				OR = {
+					climate = mediterranean
+					climate = continental
+					climate = oceanic
+					climate = cold_arid
+					climate = tropical
+					climate = subtropical
+				}
+				#If the great_pestilence has not happened yet, exclude America
+				trigger_if = {
+					limit = {
+						#situation:great_pestilence = { #P:A Removed vanilla reference
+							#situation_is_active = no
+							#situation_has_ended = no
+						#}
+						always = no #P:A Removed vanilla reference
+					}
+					#Endemic regions
+					OR = {
+						continent = continent:asia
+						continent = continent:europe
+						continent = continent:africa
+						continent = continent:oceania
+					}
+				}
+
+
+				#If we can't find an appropiate location we don't spawn
+			}
+			spawn_disease = {
+				disease = scope:disease
+				value = 0.5
+				#save the outbreak created for later
+				save_scope_as = outbreak
+			}
+		}
+	}
+
+	#script value to get the R0 number of the disease, or 
+	#how many people one person will spread the disease to per interval
+	#In isolated pre-twentieth century populations with negligible herd immunity, 
+	#the numbers of cases initially rose exponentially, with an R0 between 3.5 and 6.
+	r0 = { 
+		#base
+		if = {
+			limit = {
+				location_rank ?= location_rank:rural_settlement
+			}
+			value = { 3 6 }
+		}
+		else_if = {
+			limit = {
+				location_rank ?= location_rank:town
+			}
+			value = {5 10 }
+		}
+		else = {
+			value = { 10 15 }
+		}
+		#markets spread more person to person
+		if = {
+			limit = {
+				OR = {
+					has_building_with_at_least_one_level = market_village
+					has_building_with_at_least_one_level = marketplace
+					has_building_with_at_least_one_level = slave_market
+					has_building_with_at_least_one_level = entrepot
+					has_building_with_at_least_one_level = trading_hub
+					#has_building_with_at_least_one_level = stock_exchange #P:A Removed vanilla reference
+				}
+			}
+			multiply = 1.2
+		}
+		multiply = {
+			value = "disease_presence(scope:disease)"
+			multiply = 2
+			add = 1
+		}
+	}
+
+	#script value for how long between spread calculations. 
+	#A lower number = possible faster spread, depending on the effect in spread. 
+	#Nothing in the scope, this will usually just be a number, but could be a random range
+	#Smallpox was highly contagious, but generally spread more slowly and less widely than some other viral diseases
+	calc_interval_days = {4 12}
+
+	#script value for how much chance there is of the disease stagnating in a location, 
+	#slowing its advance greatly. (0..1)
+	location_stagnation_chance = {
+		if = {
+			limit = {
+				"disease_presence(scope:disease)" > 0.05
+			}
+			value = "distance_to_squared(scope:disease.origin)"
+			multiply = 0.0006
+			multiply = 0.0035
+		}
+		else = {
+			value = "distance_to_squared(scope:disease.origin)"
+			multiply = 0.00004
+		}
+	}
+
+	#script value for how many of the affected should have their fate decided (live and become resistant, or die)
+	#per calc interval (0..1)
+	percentage_to_meet_their_fate_on_calc = {
+		value = 0.25
+	}
+
+	#minimum presence in a location before it will seed new locations.
+	#Without this, lightly-infected edges keep creeping into neighbors forever.
+	location_spread_threshold = {
+		value = 0.15
+	}
+
+	#modifier applied to locations that have the disease (multiplied by the presence %age)
+	#general bad effects on locations that have this
+	location_modifier = {
+		#Nothing
+	}
+
+	# Smallpox immunity is durable but population turnover creates new susceptible cohorts every 20-30 years
+	monthly_resistance_reduction = 0.0007
+
+	#script value for mortality rate of the disease (0..1)
+	#By the 16th century, smallpox had become entrenched across most of Europe,[3] where it had a mortality rate as high as 30 percent
+	mortality_rate = {
+		0.05 0.3
+	}
+
+	character_trait = smallpox_trait
+
+	#script value for how likely it is that a character will die per calc interval (0..1)
+	character_mortality_chance = {
+		value = 0.04
+		multiply = "disease_presence(scope:disease)"
+	}
+
+	#event sent when the disease spreads to a country
+	on_spread_to_country = {
+		#trigger_event_non_silently = diseases.1 #P:A TODO Associated event was removed
+	}
+
+	#map color for the disease
+	map_color = {
+		lerp = { #Green
+			min_color = rgb { 133  195  136 }
+			max_color = rgb { 2 120 9 }
+			factor = "disease_presence(scope:disease)"
+		}
+	}
+	
+	secondary_map_color = {
+		if = {
+			limit = {
+				disease_affects_pops_here = scope:disease
+			}
+			value = rgb { 100  120  188 }
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/diseases/typhus.txt
+REPLACE_OR_CREATE:typhus = { #https://en.wikipedia.org/wiki/Typhus
+	#It is actually 3 different diseases
+	#Scrub typhus https://en.wikipedia.org/wiki/Scrub_typhus
+		#Location: This extends from northern Japan and far-eastern Russia in the north, 
+		#to the territories around the Solomon Sea into northern Australia in the south, 
+		#and to Pakistan and Afghanistan in the west
+		#areas of heavy scrub vegetation
+		#Mortality:  4–40%
+		#Vector: Harvest mites on humans or rodents
+	#Epidemic typhus https://en.wikipedia.org/wiki/Epidemic_typhus
+		#Vector: Fleas on rats
+		#Timeline: 2 weeks from contact, After 5–6 days, a macular skin eruption develops
+	#Murine typhus https://en.wikipedia.org/wiki/Murine_typhus
+		#Location:  in tropical and subtropical areas of the world
+		#Vector: Body louse
+
+
+	#script value for how likely the disease is to spawn per month (0..1)
+	monthly_spawn_chance = {
+		#Around 1 outbreaks around the world
+		value = 0.1
+	}
+
+	#effect to spawn the disease somewhere when we've decided it should spawn.
+	spawn = {
+		random_ownable_location = {
+			limit = {
+				#Is there a location with all our triggers and being sieged?
+				trigger_if = {
+					limit = {
+						#Not empty location
+						population > 1
+						is_endemic_typhus_location = yes
+						has_siege = yes
+					}
+					#We search for it
+					#Not empty location
+					population > 1
+					is_endemic_typhus_location = yes
+					has_siege = yes
+				}
+				#If there was no location being sieged, we apply only the other triggers
+				trigger_else = {
+					#Not empty location
+					population > 1
+					is_endemic_typhus_location = yes
+				}
+				#If we can't find an appropiate location we don't spawn
+			}
+			spawn_disease = {
+				disease = scope:disease
+				value = 0.5
+				#save the outbreak created for later
+				save_scope_as = outbreak_scope
+			}
+		}
+	}
+
+	#script value to get the R0 number of the disease, or 
+	#how many people one person will spread the disease to per interval
+	r0 = { 
+		#base
+		value = { 0.5 0.9 }
+
+		#If there is devastation we supose that hygiene conditions are worse and the plague spreads further
+		if = {
+			limit = {
+				prosperity < 0
+			}
+			multiply = 5
+		}
+		multiply = {
+			value = "disease_presence(scope:disease)"
+			multiply = 2
+			add = 1
+		}
+	}
+
+	#script value for how long between spread calculations. 
+	#A lower number = possible faster spread, depending on the effect in spread. 
+	#Nothing in the scope, this will usually just be a number, but could be a random range
+	calc_interval_days = {24 36}
+
+	#script value for how much chance there is of the disease stagnating in a location, 
+	#slowing its advance greatly. (0..1)
+	location_stagnation_chance = {
+		if = {
+			limit = {
+				"disease_presence(scope:disease)" > 0.05
+			}
+			value = "distance_to_squared(scope:disease.origin)"
+			multiply = 0.0006
+			multiply = 0.005
+		}
+		else = {
+			value = "distance_to_squared(scope:disease.origin)"
+			multiply = 0.00006
+		}
+	}
+
+	sub_unit_stagnation_chance = {
+		value = 0.5
+		subtract = {
+			value = "disease_presence(scope:disease)"
+			multiply = 0.5
+		}
+	}
+
+	#script value for how many of the affected should have their fate decided (live and become resistant, or die) 
+	#per calc interval (0..1)
+	percentage_to_meet_their_fate_on_calc = {
+		value = 0.25
+	}
+
+	#modifier applied to locations that have the disease (multiplied by the presence %age)
+	#general bad effects on locations that have this
+	location_modifier = {
+		#Nothing
+	}
+
+	# Typhus returns quickly in poor conditions; immunity is relatively short-lived
+	monthly_resistance_reduction = 0.002
+
+	#script value for mortality rate of the disease (0..1)
+	mortality_rate = {
+		0.04 0.4
+	}
+
+	#script value for how likely it is that a character will die per calc interval (0..1)
+	character_mortality_chance = {
+		value = 0.04
+		multiply = "disease_presence(scope:disease)"
+	}
+
+	#event sent when the disease spreads to a country
+	on_spread_to_country = {
+		#trigger_event_non_silently = diseases.1 #P:A TODO Associated event was removed
+	}
+
+	#map color for the disease
+	map_color = {
+		lerp = { #Brown
+			min_color = rgb { 211  157  128 }
+			max_color = rgb { 129 47 3 }
+			factor = "disease_presence(scope:disease)"
+		}
+	}
+	
+	secondary_map_color = {
+		if = {
+			limit = {
+				disease_affects_pops_here = scope:disease
+			}
+			value = rgb { 100  120  188 }
+		}
+	}
+
+	specific_pop_type_effect = {
+		pop_type = nobles multiplier = 0.3
+	}
+	specific_pop_type_effect = {
+		pop_type = clergy multiplier = 0.1
+	}
+	specific_pop_type_effect = {
+		pop_type = burghers multiplier = 0.5
+	}
+}

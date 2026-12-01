@@ -1,0 +1,540 @@
+﻿#P:A Vanilla objects Project Alexander keeps, in its own version, over PA: Core. Each section names the vanilla file and the game version its text was last matched to, the base for the next patch's 3-way diff.
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/disasters/coup_attempt.txt
+REPLACE_OR_CREATE:coup_attempt = {
+
+	image = "gfx/interface/illustrations/disaster/coup_attempt.dds"
+
+	monthly_spawn_chance = monthly_spawn_chance_very_low
+
+	can_start = { #P:A TODO Need to test/balance it in our environment so it doesnt trigger too often/rarely
+		NOT = { current_age = age_1_princes } #P:A Changed to our ages
+		government_type = government_type:monarchy
+		government_power < 30
+		any_estate = {
+			estate_type != estate_type:crown_estate
+			power > "root.estate_power(estate_type:crown_estate)"
+		}
+		"estate_power(estate_type:crown_estate)" < 0.5
+		in_civil_war = no
+		custom_tooltip = {
+			text = recently_had_coup_attempt_inconclusive_tt
+			NOT = { has_variable = recently_had_coup_attempt_inconclusive_or_negative_variable }
+		}
+		has_any_active_disaster = no
+	}
+	
+	can_end = { coup_attempt_end_trigger = yes }
+	modifier = {
+		global_crown_estate_power = -0.25
+		country_cabinet_efficiency = -0.2
+		court_spending_efficiency = -0.2
+	}
+	
+	on_start = {
+		#trigger_event_non_silently = coup_attempt.1 #P:A TODO Associated event was removed
+	}
+	on_end = {
+		if = {
+			limit = { government_type = government_type:monarchy }
+			if = {
+				limit = {
+					OR = {
+						had_disaster_for_years = {
+							disaster_type = scope:disaster
+							years >= 5
+						}
+						has_variable = recently_had_coup_attempt_inconclusive_or_negative_variable
+						any_character = {
+							has_variable = potential_conspirator_variable
+							is_ruler_of = root
+						}
+					}
+				}
+				#trigger_event_non_silently = coup_attempt.100 #Inconclusive Ending #P:A TODO Associated event was removed
+			}
+			#else = { trigger_event_non_silently = coup_attempt.101 } #Conspirators eliminated or restored Legitimacy #P:A TODO Associated event was removed
+		}
+		#else = { trigger_event_non_silently = coup_attempt.200 } #Weird Ending #P:A TODO Associated event was removed
+
+		every_character = {
+			limit = { has_variable = potential_conspirator_variable }
+			remove_variable = potential_conspirator_variable
+		}
+	}
+	
+	on_monthly = {
+		random_list = {
+			175 = { custom_tooltip = an_event_occurs_tt }
+			825 = { custom_tooltip = no_event_occurs_tt }
+		}
+		hidden_effect = {
+			random_list = {
+				#50 = { trigger_event_silently = coup_attempt.3 }	#~5% Chance #P:A TODO Associated event was removed
+				#50 = { trigger_event_silently = coup_attempt.2 }	#~5% Chance #P:A TODO Associated event was removed
+				#50 = { trigger_event_silently = coup_attempt.5 }	#~5% Chance #P:A TODO Associated event was removed
+				#50 = { trigger_event_silently = coup_attempt.8 }	#~5% Chance #P:A TODO Associated event was removed
+			    800 = { }											#~75% Chance
+			}
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/disasters/decline_of_empire.txt
+REPLACE_OR_CREATE:decline_of_empire = {
+
+	image = "gfx/interface/illustrations/disaster/decline_of_empire.dds"
+	
+	monthly_spawn_chance = monthly_spawn_chance_low
+
+	can_start = { #P:A TODO Need to test/balance it in our environment so it doesnt trigger too often/rarely
+		NOT = { current_age = age_1_princes } #P:A Changed to our ages
+		has_any_active_disaster = no
+		stability < 0
+		country_rank = country_rank:rank_empire
+		is_subject = no
+		OR = {
+			switch = { #P:A Changed to our ages
+				trigger = current_age
+				age_2_imperialism = { average_control_in_home_region < 0.4 }
+				age_3_TBD = { average_control_in_home_region < 0.45 }
+				#age_4_reformation = { average_control_in_home_region < 0.5 }
+				#age_5_absolutism = { average_control_in_home_region < 0.55 }
+				#age_6_revolutions = { average_control_in_home_region < 0.6 }
+			}
+			total_not_tolerated_culture_population > {
+				value = total_population
+				divide = 3
+			}
+		}
+
+		custom_tooltip = { 
+			text = has_not_had_decline_of_empire_last_25_years 
+			NOT = { has_variable = had_doe_disaster_variable }
+		}
+
+		custom_tooltip = {
+			text = not_recently_become_empire_tt
+			NOT = { has_variable = recently_became_empire_variable }
+		}
+	}
+	
+	can_end = {
+		decline_of_empire_end_trigger = yes
+	}
+
+	modifier = {
+		global_estate_target_satisfaction = larger_permanent_target_satisfaction_penalty
+		monthly_rebel_growth = 0.003
+		bank_interest = 0.05
+		global_manpower_modifier = -0.3
+		regiment_recruit_speed = -0.3
+		discipline = -0.10
+		land_morale_modifier = -0.10
+		global_institution_growth_modifier = -0.5
+		global_mercenaries_modifier = -0.5
+		monthly_prestige = -0.5
+		monthly_legitimacy = -0.3
+		country_cabinet_efficiency = -0.2
+		research_speed_modifier = -0.5
+	}
+	
+	on_start = {
+		#trigger_event_non_silently = decline_of_empire.1  #P:A TODO Associated event was removed
+		set_variable = {	#Declares the target control in home region for the trigger
+			name = average_control_in_home_region_target_variable
+			value = {
+				add = average_control_in_home_region
+				multiply = 1.2
+				min = 0.5
+				max = 0.8
+			}
+		}
+	}
+	on_end = {
+		set_variable = {
+			name = had_doe_disaster_variable
+			years = 25 
+		}
+		#trigger_event_non_silently = decline_of_empire.2  #P:A TODO Associated event was removed
+	}
+	
+	on_monthly = {
+		random_list = {
+			5 = { custom_tooltip = an_event_occurs_tt }
+			95 = { custom_tooltip = no_event_occurs_tt }
+		}
+		hidden_effect = {
+			random_list = {
+				96 = { }
+				#1 = { trigger_event_silently = decline_of_empire.3 } #P:A TODO Associated event was removed
+				#1 = { trigger_event_silently = decline_of_empire.4 } #P:A TODO Associated event was removed
+				#1 = { trigger_event_silently = decline_of_empire.6 } #P:A TODO Associated event was removed
+				#1 = { trigger_event_silently = decline_of_empire.9 } #P:A TODO Associated event was removed
+			}
+
+			random_list = {
+				95 = { }
+				5 = {
+					trigger = {
+						any_neighbor_country = {
+							NOT = { has_casus_belli_on = root }
+							NOT = { any_active_disaster = { disaster_type = disaster_type:decline_of_empire } }
+							at_war = no
+							is_during_bankruptcy = no
+							NOR = {
+								in_union_with = root
+								has_mutual_scripted_relation = {
+									type = relation_type:alliance
+									target = root
+								}
+								has_truce_with = root
+								is_at_war_with = root
+								is_fighting_war_together_with = root
+								ROOT = { is_subject_of = prev }
+							}
+						}
+					}
+					random_neighbor_country = {
+						limit = {
+							NOT = { any_active_disaster = { disaster_type = disaster_type:decline_of_empire } }
+							at_war = no
+							is_during_bankruptcy = no
+							can_declare_war_on = root
+							NOR = {
+								in_union_with = root
+								has_mutual_scripted_relation = {
+									type = relation_type:alliance
+									target = root
+								}
+								has_truce_with = root
+								is_at_war_with = root
+								is_fighting_war_together_with = root
+								ROOT = { is_subject_of = prev }
+							}
+						}
+						#trigger_event_silently = decline_of_empire.5 #P:A TODO Associated event was removed
+					}
+				}
+			}
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/disasters/horde_civil_war.txt
+REPLACE_OR_CREATE:horde_civil_war = {
+
+	image = "gfx/interface/illustrations/disaster/horde_civil_war.dds"
+
+	monthly_spawn_chance = monthly_spawn_chance_very_high
+	can_start = {
+		has_any_active_disaster = no
+		government_type = government_type:steppe_horde
+		is_rebel_country = no
+		is_subject = no
+		OR = {
+			horde_unity <= 40
+			AND = {
+				horde_unity <= 75
+				OR = {
+					has_regent = yes 
+					AND = {
+						has_heir = yes 
+						horde_unity <= 60
+					}
+				}
+			}
+		}
+		in_civil_war = no
+		OR = {
+			at_war = no
+			capital.province = {	#Capital province is at least unoccupied
+				any_location_in_province = {
+					OR = {
+						NOT = { owner = root }
+						AND = {
+							owner = root
+							controller = root
+						}
+					}
+				}
+			}
+		}
+		capital = {
+			custom_tooltip = {
+				text = horde_civil_war_capital_has_neighbor_province_tt
+				OR = {
+					any_coast_border_location = {
+						hidden_trigger = {
+							province ?= {
+								root.capital.province != this
+							}
+						}
+					}
+					any_connected_location = {
+						hidden_trigger = {
+							province ?= {
+								root.capital.province != this
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+	can_end = {
+		horde_civil_war_end_trigger = yes
+	}
+	modifier = {
+		discipline = -0.1
+		global_crown_estate_power = -0.2
+		global_estate_target_satisfaction = small_permanent_target_satisfaction_penalty
+		horde_unity_hit_at_ruler_death = 50
+		monthly_horde_unity = 0.05
+		subject_loyalty = -10
+	}
+	
+	on_start = {
+		if = {
+			limit = { NOT = { has_variable = horde_civil_war_disaster_counter } }
+			set_variable = { name = horde_civil_war_disaster_counter value = 1 }
+		}
+		else = {
+			change_variable = { name = horde_civil_war_disaster_counter add = 1 }
+		}
+			#trigger_event_non_silently = horde_civil_war.1 #P:A TODO Associated event was removed
+	}
+	on_end = {
+		every_character = {
+			limit = { has_character_modifier = plotting_rebellion_modifier }
+			remove_character_modifier = plotting_rebellion_modifier
+		}
+		if = {
+			limit = { exists = var:pretender_rebel_character }
+			var:pretender_rebel_character = {
+				remove_variable = scope_horde_pretender_var
+			}
+		}
+		if = {
+			limit = { exists = var:horde_civil_war_pretender_variable }
+			destroy_rebel = var:horde_civil_war_pretender_variable
+		}
+		remove_variable = horde_civil_war_pretender_variable
+		remove_variable = pretender_rebel_character
+		#trigger_event_non_silently = horde_civil_war.100 #P:A TODO Associated event was removed
+	}
+	
+	on_monthly = {
+
+		random_list = {
+			16 = { custom_tooltip = an_event_occurs_tt }
+			84 = { custom_tooltip = no_event_occurs_tt }
+		}
+
+		hidden_effect = {
+			random_list = {
+				250 = {}
+				#10 = { trigger_event_non_silently = horde_civil_war.7 } #P:A TODO Associated event was removed
+				#5 = { trigger_event_non_silently = horde_civil_war.8 } #P:A TODO Associated event was removed
+				#10 = { trigger_event_non_silently = horde_civil_war.9 } #P:A TODO Associated event was removed
+				#10 = { trigger_event_non_silently = horde_civil_war.10 } #P:A TODO Associated event was removed
+				#10 = { trigger_event_non_silently = horde_civil_war.1000 } #P:A TODO Associated event was removed
+			}
+			#trigger_event_non_silently = horde_civil_war.11 #P:A TODO Associated event was removed
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/disasters/reform_society.txt
+REPLACE_OR_CREATE:reform_society = {
+
+	image = "gfx/interface/illustrations/disaster/reform_society.dds"
+
+	monthly_spawn_chance = monthly_spawn_chance_unique
+
+	can_start = {
+		religion = religion:nahuatl 
+		has_any_active_disaster = no
+		custom_tooltip = {
+			text = eligible_for_reform_society_disaster_tt
+			has_variable = eligible_for_reform_society_disaster_variable
+			NOT = { has_variable = completed_nahuatl_reform_society_disaster_variable }
+		}
+	}
+	
+
+	can_end = {
+		reform_society_end_trigger = yes
+	}
+	modifier = {
+		monthly_towards_centralization = societal_value_significant_monthly_move
+		monthly_rebel_growth = 0.005
+		annexation_speed_modifier = 0.5
+	}
+	
+	on_start = {
+		#trigger_event_non_silently = reform_society.1 #P:A TODO Associated event was removed
+
+		set_variable = {
+			name = total_locations_required_variable
+			value = num_locations
+		}
+
+		every_subject = {
+			root = {
+				change_variable = {
+					name = total_locations_required_variable
+					add = {
+						value = prev.num_locations
+						multiply = 0.25
+					}
+				}
+			}
+		}
+	}
+	on_end = {
+		#This removes the variable that made us eligible for the disaster
+		remove_variable = eligible_for_reform_society_disaster_variable
+
+		#This ensures we do not get the disaster again back-to-back
+		set_variable = completed_nahuatl_reform_society_disaster_variable
+		#trigger_event_non_silently = reform_society.2 #P:A TODO Associated event was removed
+	}
+	
+	on_monthly = {
+	
+		show_as_tooltip = {
+			random_list = {
+				95 = { custom_tooltip = no_event_occurs_tt }
+				5 = { custom_tooltip = an_event_occurs_tt }
+			}
+		}
+		hidden_effect = {
+			random_list = {
+				95 = { }
+				5 = {
+					random_list = {
+						#5 = { trigger_event_silently = reform_society.3 } #P:A TODO Associated event was removed
+						#5 = { trigger_event_silently = reform_society.4 } #P:A TODO Associated event was removed
+						#5 = { trigger_event_silently = reform_society.5 } #P:A TODO Associated event was removed
+						#5 = { trigger_event_silently = reform_society.6 } #P:A TODO Associated event was removed
+						#5 = { trigger_event_silently = reform_society.7 } #P:A TODO Associated event was removed
+						#5 = { trigger_event_silently = reform_society.8 } #P:A TODO Associated event was removed
+					}
+				}
+			}
+		}
+	}
+}
+
+#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/disasters/succession_crisis.txt
+REPLACE_OR_CREATE:succession_crisis = {
+
+	image = "gfx/interface/illustrations/disaster/succession_crisis.dds"
+	
+	monthly_spawn_chance = monthly_spawn_chance_very_low
+	can_start = {
+		has_any_active_disaster = no
+		government_type = government_type:monarchy
+		num_provinces > 2
+		trigger_if = {
+			limit = {
+				OR = {
+					has_heir = no
+					has_regent = yes
+					heir ?= { total_abilities < 150 }
+				}
+			}
+			custom_tooltip = no_heir_or_regent_or_bad_heir_tt
+			stability < 10
+			legitimacy < 50
+		}
+		trigger_else = {
+			stability < 0
+			legitimacy < 40
+		}
+		in_civil_war = no
+		trigger_if = {
+			limit = {
+				tag = HOL
+				NOT = { has_variable = hol_trigger_sc_instead_of_hacw }
+				#current_later_age_3_discovery_trigger = no #P:A Removed vanilla reference
+			}
+			OR = {
+				NOT = { tag = HOL }
+				custom_tooltip = {
+					text = hol_trigger_sc_instead_of_hacw_tt
+					has_variable = hol_trigger_sc_instead_of_hacw
+				}
+				#current_later_age_3_discovery_trigger = yes #P:A Removed vanilla reference
+			}
+		}
+		trigger_if = {
+			limit = { tag = BYZ }
+			current_year > 1350
+		}
+		trigger_if = {
+			limit = { tag = CHI }
+			current_year > 1350
+		}
+	}
+	
+	can_end = {
+		succession_crisis_end_trigger = yes
+	}
+	modifier = {
+		monthly_pretender_rebel_growth = 0.01
+		global_crown_estate_power = -0.2
+		global_estate_target_satisfaction = larger_permanent_target_satisfaction_penalty
+		blocked_from_creating_subjects = yes
+	}
+	
+	on_start = { 
+		add_country_modifier = {
+			modifier = ai_succession_disaster_targets
+			years = -1
+			mode = add_and_extend
+		}
+
+		#trigger_event_non_silently = succession_crisis.1  #P:A TODO Associated event was removed
+	}
+	
+	on_end = {
+		every_character = {
+			limit = { has_character_modifier = plotting_rebellion_modifier }
+			remove_character_modifier = plotting_rebellion_modifier
+		}
+		remove_country_modifier = ai_succession_disaster_targets
+		remove_variable = pretender_rebel_character
+		clear_gui_variable = { type = pretender_rebel_character }
+		add_legitimacy = legitimacy_extreme_bonus
+		if = {
+			limit = { exists = var:succession_crisis_pretender_variable }
+			destroy_rebel = var:succession_crisis_pretender_variable
+		}
+		if = {
+			limit = { has_variable = ccw_active }
+			remove_variable = ccw_active
+			#trigger_event_non_silently = castilian_civil_war.100 #P:A TODO Associated event was removed
+		}
+		else = {
+			#trigger_event_non_silently = succession_crisis.100 #P:A TODO Associated event was removed
+		}
+	}
+	
+	on_monthly = {
+		random_list = {
+			14 = { custom_tooltip = an_event_occurs_tt }
+			86 = { custom_tooltip = no_event_occurs_tt }
+		}
+		hidden_effect = {
+			random_list = {
+				250 = {}
+				#10 = { trigger_event_silently = succession_crisis.2 } #P:A TODO Associated event was removed
+				#8 = { trigger_event_silently = succession_crisis.3 } #P:A TODO Associated event was removed
+				#8 = { trigger_event_silently = succession_crisis.4 } #P:A TODO Associated event was removed
+				#10 = { trigger_event_silently = succession_crisis.5 } #P:A TODO Associated event was removed
+			}
+		}
+	}
+}
