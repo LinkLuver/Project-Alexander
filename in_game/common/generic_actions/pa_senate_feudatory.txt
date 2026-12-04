@@ -1,0 +1,33 @@
+pa_senate_propose_feudatory = {
+	type = owncountry
+	show_in_gui_list = no
+	potential = { scope:actor = { tag = ROM government_type = government_type:republic } }
+	allow = { scope:actor = { has_variable = pa_senate_initialized var:pa_senate_size > 0 is_active_parliament = no NOT = { has_variable = pa_senate_motion_cooldown } exists = international_organization:pa_roman_senate international_organization:pa_roman_senate = { is_active_parliament = no } } }
+	select_trigger = {
+		looking_for_a = province
+		interaction_source_list = { scope:actor = { every_province = { add_to_list = source } } }
+		target_flag = target_province
+		name = "pa_senate_feudatory_select_province"
+		none_available_msg_key = "pa_senate_feudatory_no_province"
+		column = { data = name }
+		visible = {
+			NOT = { this = scope:actor.capital.province }
+			any_location_in_province = { owner = scope:actor integration_level = conquered }
+			NOT = { any_location_in_province = { NOT = { owner ?= scope:actor } } }
+			NOT = { any_location_in_province = { OR = { integration_level = integrated integration_level = core integration_level = colonized } } }
+		}
+	}
+	effect = {
+		scope:actor = {
+			if = {
+				limit = { exists = scope:target_province }
+				pa_senate_prepare_motion_vote = yes
+				set_variable = { name = pa_senate_feudatory_province value = scope:target_province }
+				pa_senate_open_motion_debate = { issue = parliament_issue:pa_senate_feudatory_debate }
+				set_variable = { name = pa_senate_motion_cooldown value = yes months = 6 }
+			}
+		}
+	}
+	ai_tick = never
+	ai_will_do = { add = 0 }
+}

@@ -13,6 +13,8 @@ pa_roman_consular_election_dispatch = {
 pa_senate_monthly_pulse = {
     trigger = { tag = ROM government_type = government_type:republic exists = ruler }
     effect = {
+		# Give the Senate federation laws their balanced starting level.
+		pa_senate_initialize_reform_laws = yes
 		# Six monthly checks while at war unlock the emergency proposal.
 		if = {
 			limit = { at_war = yes }
@@ -78,22 +80,37 @@ pa_senate_monthly_pulse = {
 			random_list = { 1 = { pa_senate_autonomous_proposal = yes } 99 = {} }
 		}
 		# The primary consul is elected annually by the normal election event.
-		# Repair existing saves if the policy was enacted before its succession hook existed.
-		if = { limit = { has_policy = pa_roman_dictatorship_policy OR = { NOT = { succession_law ?= heir_selection:pa_roman_dictator_succession } NOT = { has_variable = pa_roman_dictatorship_active } } } pa_establish_roman_dictatorship = yes }
-		if = { limit = { NOT = { has_policy = pa_roman_dictatorship_policy } has_variable = pa_roman_dictatorship_active } pa_restore_consular_constitution = yes }
+		# Migrate the former country-scoped constitution once, preserving a live dictator.
 		if = {
-			limit = { has_policy = pa_roman_dictatorship_policy has_variable = pa_roman_dictatorship_active NOT = { has_variable = pa_dictator_stepdown_wait } NOT = { has_variable = pa_dictator_stepdown_pending } NOT = { has_variable = pa_dictator_stepdown_cooldown } NOT = { has_variable = pa_dictator_stepdown_dispatch_retry } }
+			limit = { exists = international_organization:pa_roman_senate NOT = { has_variable = pa_roman_io_constitution_migrated } }
+			if = {
+				limit = { OR = { has_variable = pa_roman_dictatorship_active succession_law ?= heir_selection:pa_roman_dictator_succession } }
+				international_organization:pa_roman_senate = { add_policy_to_international_organization = policy:pa_roman_dictatorship_policy }
+				if = { limit = { pa_roman_is_dictatorship = yes } set_variable = pa_roman_io_constitution_migrated error_log = "PA_DICTATORSHIP_DIAG migrated dictator to Roman Senate policy" }
+				else = { error_log = "PA_DICTATORSHIP_DIAG ERROR could not migrate dictator to Roman Senate policy" }
+			}
+			else = {
+				international_organization:pa_roman_senate = { add_policy_to_international_organization = policy:pa_roman_consular_constitution }
+				if = { limit = { pa_roman_is_consular = yes } set_variable = pa_roman_io_constitution_migrated error_log = "PA_DICTATORSHIP_DIAG initialized Roman Senate constitution" }
+				else = { error_log = "PA_DICTATORSHIP_DIAG ERROR could not initialize Roman Senate constitution" }
+			}
+		}
+		# Repair existing saves if the policy was enacted before its succession hook existed.
+		if = { limit = { pa_roman_is_dictatorship = yes OR = { NOT = { succession_law ?= heir_selection:pa_roman_dictator_succession } NOT = { has_variable = pa_roman_dictatorship_active } } } pa_establish_roman_dictatorship = yes }
+		if = { limit = { has_variable = pa_roman_io_constitution_migrated NOT = { pa_roman_is_dictatorship = yes } has_variable = pa_roman_dictatorship_active } pa_restore_consular_constitution = yes }
+		if = {
+			limit = { pa_roman_is_dictatorship = yes has_variable = pa_roman_dictatorship_active NOT = { has_variable = pa_dictator_stepdown_wait } NOT = { has_variable = pa_dictator_stepdown_pending } NOT = { has_variable = pa_dictator_stepdown_cooldown } NOT = { has_variable = pa_dictator_stepdown_dispatch_retry } }
 			set_variable = { name = pa_dictator_stepdown_dispatch_retry value = yes years = 1 }
 			trigger_event_non_silently = pa_dictatorship.1
 		}
 		if = {
-			limit = { NOT = { has_policy = pa_roman_dictatorship_policy } has_variable = pa_restoration_election_in_progress NOT = { succession_law ?= heir_selection:pa_roman_consular_election } }
+			limit = { has_variable = pa_roman_io_constitution_migrated NOT = { pa_roman_is_dictatorship = yes } has_variable = pa_restoration_election_in_progress NOT = { succession_law ?= heir_selection:pa_roman_consular_election } }
 			change_heir_selection = heir_selection:pa_roman_consular_election
 			if = { limit = { succession_law ?= heir_selection:pa_roman_consular_election } set_variable = pa_consular_election_failed error_log = "PA_DICTATORSHIP_DIAG consular succession recovered; election will retry" }
 			else = { error_log = "PA_DICTATORSHIP_DIAG ERROR consular succession repair failed" }
 		}
 		if = {
-			limit = { NOT = { has_variable = pa_senate_consular_constitution } NOT = { has_policy = pa_roman_dictatorship_policy } }
+			limit = { has_variable = pa_roman_io_constitution_migrated NOT = { has_variable = pa_senate_consular_constitution } NOT = { pa_roman_is_dictatorship = yes } }
 			change_heir_selection = heir_selection:pa_roman_consular_election
 			set_variable = pa_senate_consular_constitution
 		}
@@ -162,7 +179,7 @@ pa_senate_monthly_pulse = {
 			trigger_event_silently = pa_roman_election.1
 		}
 		if = {
-			limit = { NOT = { has_policy = pa_roman_dictatorship_policy } NOT = { has_variable = pa_restoration_election_in_progress } NOT = { has_variable = pa_consular_election_pending } NOT = { var:pa_senate_primary_consul ?= { this = c:ROM.ruler } } }
+			limit = { NOT = { pa_roman_is_dictatorship = yes } NOT = { has_variable = pa_restoration_election_in_progress } NOT = { has_variable = pa_consular_election_pending } NOT = { var:pa_senate_primary_consul ?= { this = c:ROM.ruler } } }
 			if = { limit = { has_variable = pa_senate_primary_consul } var:pa_senate_co_consul ?= { set_variable = { name = pa_senate_consul_reentry_ban value = yes years = 10 } } }
 			set_variable = { name = pa_senate_primary_consul value = ruler }
 			remove_variable = pa_senate_co_consul
@@ -305,7 +322,7 @@ pa_senate_monthly_pulse = {
 		# primary consul but no second office. Fill it as soon as party leaders
 		# exist, always excluding the mechanical ruler.
 		if = {
-			limit = { NOT = { has_policy = pa_roman_dictatorship_policy } NOT = { has_variable = pa_restoration_election_in_progress } NOT = { has_variable = pa_consular_election_pending } NOT = { var:pa_senate_co_consul ?= { is_alive = yes is_female = no age_in_years >= 30 owner = c:ROM this != c:ROM.ruler } } }
+			limit = { NOT = { pa_roman_is_dictatorship = yes } NOT = { has_variable = pa_restoration_election_in_progress } NOT = { has_variable = pa_consular_election_pending } NOT = { var:pa_senate_co_consul ?= { is_alive = yes is_female = no age_in_years >= 30 owner = c:ROM this != c:ROM.ruler } } }
 			var:pa_senate_co_consul ?= { if = { limit = { is_alive = yes } set_variable = { name = pa_senate_consul_reentry_ban value = yes years = 10 } } }
 			remove_variable = pa_senate_co_consul
 			if = { limit = { ruler = character:publius_sempronius_sophus character:publius_sulpicius_saverrio ?= { is_alive = yes is_female = no age_in_years >= 30 owner = c:ROM NOT = { has_variable = pa_senate_consul_reentry_ban } } } set_variable = { name = pa_senate_co_consul value = character:publius_sulpicius_saverrio } }

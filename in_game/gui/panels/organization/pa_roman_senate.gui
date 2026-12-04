@@ -52,52 +52,572 @@
 # One compact Imperator-style composition: consuls, mandates, agenda and factions.
 organization_panel = {
 	blockoverride "organization_panel_overview_visible" { visible = "[And(And(InternationalOrganizationsView.Vars.NotExistOrHasValue('organizations', 'overview'), Or(InternationalOrganizationsView.HasOverview, InternationalOrganizationsView.HasActions)), Not(EqualTo_string(InternationalOrganizationsView.GetInternationalOrganization.GetType.GetNameKey, 'pa_roman_senate')))]" }
+	# Roman Senate only: a Main Actions card with "Propose a Feudatory" sits above the laws in the Laws tab.
+	blockoverride "organization_laws_header" {
+		vbox = {
+			visible = "[EqualTo_string(InternationalOrganizationsView.GetInternationalOrganization.GetType.GetNameKey, 'pa_roman_senate')]"
+			layoutpolicy_horizontal = expanding
+			margin = { 10 6 }
+			spacing = 4
+			hbox = {
+				layoutpolicy_horizontal = expanding
+				using = bg_card_header_01_government
+				using = bg_cabinet_card_frame
+				margin = { 10 4 }
+				expand = {}
+				text_single = { text = "pa_senate_main_actions" default_format = "#yellow_titles" align = center fontsize = 15 }
+				expand = {}
+			}
+			pa_senate_native_request = {
+				blockoverride "request_action" { scripted_action_tooltip = { click_type = left click_mode = single action_name = "pa_senate_propose_feudatory" actor = "[Player]" } }
+				blockoverride "request_text" { text = "pa_senate_propose_feudatory" }
+				blockoverride "request_cost_visible" { visible = no }
+			}
+		}
+	}
 	blockoverride "organization_custom_tab_visible" { visible = "[EqualTo_string(InternationalOrganizationsView.GetInternationalOrganization.GetType.GetNameKey, 'pa_roman_senate')]" }
 	blockoverride "organization_custom_tab_text" { text = "pa_senate_laws_tab" }
 	blockoverride "organization_custom_content_visible" {
 		visible = "[And(EqualTo_string(InternationalOrganizationsView.GetInternationalOrganization.GetType.GetNameKey, 'pa_roman_senate'), InternationalOrganizationsView.Vars.HasValue('organizations', 'custom'))]"
 	}
-	blockoverride "organization_laws_tab_visible" { visible = "[And(InternationalOrganizationsView.HasLaws, Not(EqualTo_string(InternationalOrganizationsView.GetInternationalOrganization.GetType.GetNameKey, 'pa_roman_senate')))]" }
 	blockoverride "organization_custom_content" {
 		scrollarea = {
 			using = layoutpolicy_expanding
 			scrollbarpolicy_horizontal = always_off
 			scrollbar_vertical = { using = Scrollbar_Vertical }
 			scrollwidget = {
+		# Styled like the Battle for the Strait situation, using base-game textures only (that screen's art
+		# belongs to a DLC): a framed illustration carrying the balance bar, the laws, then Main Actions.
+		# Text wraps (text_multi + max_width) so nothing widens the card past the panel.
 		vbox = {
 			layoutpolicy_horizontal = expanding
+			layoutpolicy_vertical = expanding
+			margin = { 10 8 }
 			spacing = 6
 			using = bg_paper_card
 			using = bg_cabinet_card_frame
+
+			# Header, matching the Senate Overview cards.
 			hbox = {
 				layoutpolicy_horizontal = expanding
-				size = { -1 45 }
-				using = bg_card_header_01_diplomacy
+				size = { -1 42 }
+				using = bg_card_header_01_government
 				using = bg_cabinet_card_frame
 				margin = { 10 6 }
 				spacing = 8
-				icon = { size = { 28 28 } texture = "gfx/interface/icons/flat_icons/parliament.dds" }
-				text_single = { text = "pa_senate_country_laws_title" default_format = "#yellow_titles" align = left|vcenter fontsize = 16 }
+				icon = { size = { 28 28 } texture = "gfx/interface/icons/shared_icons/senate_power.dds" }
+				text_single = { text = "pa_senate_structure_title" default_format = "#yellow_titles" align = left|vcenter fontsize = 17 }
+				expand = {}
 			}
-			text_single = { text = "pa_senate_laws_description" align = center fontsize = 12 }
-			button = { layoutpolicy_horizontal = expanding size = { -1 34 } using = button_regular_texture using = button_common_template visible = "[Player.MakeScope.GetVariable('pa_senate_ten_year_proposal').IsSet]" onclick = "[GetScriptedGui('pa_senate_veto_ten_year_measure').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" text_single = { parentanchor = center text = "pa_senate_veto_bill" align = center fontsize = 12 } }
-			text_single = { text = "pa_senate_measures_military" align = center default_format = "#yellow_titles" fontsize = 15 }
-			button = { layoutpolicy_horizontal = expanding size = { -1 34 } using = button_regular_texture using = button_common_template enabled = "[Not(Player.MakeScope.GetVariable('pa_senate_motion_cooldown').IsSet)]" onclick = "[GetScriptedGui('pa_senate_propose_manpower_measure').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" text_single = { parentanchor = center text = "pa_senate_ten_year_manpower_button" align = center fontsize = 11 } }
-			button = { layoutpolicy_horizontal = expanding size = { -1 34 } using = button_regular_texture using = button_common_template enabled = "[Not(Player.MakeScope.GetVariable('pa_senate_motion_cooldown').IsSet)]" onclick = "[GetScriptedGui('pa_senate_propose_levies_measure').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" text_single = { parentanchor = center text = "pa_senate_ten_year_levies_button" align = center fontsize = 11 } }
-			text_single = { text = "pa_senate_measures_civil" align = center default_format = "#yellow_titles" fontsize = 15 }
-			button = { layoutpolicy_horizontal = expanding size = { -1 34 } using = button_regular_texture using = button_common_template enabled = "[Not(Player.MakeScope.GetVariable('pa_senate_motion_cooldown').IsSet)]" onclick = "[GetScriptedGui('pa_senate_propose_works_measure').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" text_single = { parentanchor = center text = "pa_senate_ten_year_works_button" align = center fontsize = 11 } }
-			button = { layoutpolicy_horizontal = expanding size = { -1 34 } using = button_regular_texture using = button_common_template enabled = "[Not(Player.MakeScope.GetVariable('pa_senate_motion_cooldown').IsSet)]" onclick = "[GetScriptedGui('pa_senate_propose_registers_measure').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" text_single = { parentanchor = center text = "pa_senate_ten_year_registers_button" align = center fontsize = 11 } }
-			button = { layoutpolicy_horizontal = expanding size = { -1 34 } using = button_regular_texture using = button_common_template enabled = "[Not(Player.MakeScope.GetVariable('pa_senate_motion_cooldown').IsSet)]" onclick = "[GetScriptedGui('pa_senate_propose_holdings_measure').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" text_single = { parentanchor = center text = "pa_senate_ten_year_holdings_button" align = center fontsize = 11 } }
-			text_single = { text = "pa_senate_measures_economic" align = center default_format = "#yellow_titles" fontsize = 15 }
-			button = { layoutpolicy_horizontal = expanding size = { -1 34 } using = button_regular_texture using = button_common_template enabled = "[Not(Player.MakeScope.GetVariable('pa_senate_motion_cooldown').IsSet)]" onclick = "[GetScriptedGui('pa_senate_propose_tax_measure').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" text_single = { parentanchor = center text = "pa_senate_ten_year_tax_button" align = center fontsize = 11 } }
-			button = { layoutpolicy_horizontal = expanding size = { -1 34 } using = button_regular_texture using = button_common_template enabled = "[Not(Player.MakeScope.GetVariable('pa_senate_motion_cooldown').IsSet)]" onclick = "[GetScriptedGui('pa_senate_propose_grain_measure').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" text_single = { parentanchor = center text = "pa_senate_ten_year_grain_button" align = center fontsize = 11 } }
-			button = { layoutpolicy_horizontal = expanding size = { -1 34 } using = button_regular_texture using = button_common_template enabled = "[Not(Player.MakeScope.GetVariable('pa_senate_motion_cooldown').IsSet)]" onclick = "[GetScriptedGui('pa_senate_propose_farms_measure').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" text_single = { parentanchor = center text = "pa_senate_ten_year_farms_button" align = center fontsize = 11 } }
-			button = { layoutpolicy_horizontal = expanding size = { -1 34 } using = button_regular_texture using = button_common_template enabled = "[Not(Player.MakeScope.GetVariable('pa_senate_motion_cooldown').IsSet)]" onclick = "[GetScriptedGui('pa_senate_propose_industry_measure').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" text_single = { parentanchor = center text = "pa_senate_ten_year_industry_button" align = center fontsize = 11 } }
-			button = { layoutpolicy_horizontal = expanding size = { -1 34 } using = button_regular_texture using = button_common_template enabled = "[Not(Player.MakeScope.GetVariable('pa_senate_motion_cooldown').IsSet)]" onclick = "[GetScriptedGui('pa_senate_propose_aristocracy_measure').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" text_single = { parentanchor = center text = "pa_senate_ten_year_aristocracy_button" align = center fontsize = 11 } }
-			button = { layoutpolicy_horizontal = expanding size = { -1 34 } using = button_regular_texture using = button_common_template enabled = "[Not(Player.MakeScope.GetVariable('pa_senate_motion_cooldown').IsSet)]" onclick = "[GetScriptedGui('pa_senate_propose_construction_measure').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" text_single = { parentanchor = center text = "pa_senate_ten_year_construction_button" align = center fontsize = 11 } }
-			button = { layoutpolicy_horizontal = expanding size = { -1 34 } using = button_regular_texture using = button_common_template enabled = "[Not(Player.MakeScope.GetVariable('pa_senate_motion_cooldown').IsSet)]" onclick = "[GetScriptedGui('pa_senate_propose_distribution_measure').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" text_single = { parentanchor = center text = "pa_senate_ten_year_distribution_button" align = center fontsize = 11 } }
-			button = { layoutpolicy_horizontal = expanding size = { -1 34 } using = button_regular_texture using = button_common_template enabled = "[Not(Player.MakeScope.GetVariable('pa_senate_motion_cooldown').IsSet)]" onclick = "[GetScriptedGui('pa_senate_propose_foodworks_measure').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" text_single = { parentanchor = center text = "pa_senate_ten_year_foodworks_button" align = center fontsize = 11 } }
 
+			# Framed Senate chamber with the balance dial on top and the tug-of-war bar along the bottom.
+			widget = {
+				size = { 470 187 }
+				layoutpolicy_horizontal = fixed
+				using = bg_header_golden_frame
+				icon = { position = { 1 1 } size = { 468 185 } texture = "gfx/interface/event_window/Event_senate_debate.dds" }
+
+				# One block pinned to the bottom of the picture: the balance score above the tug-of-war bar.
+				# widgetanchor makes the block's own bottom edge sit on the picture's bottom edge.
+				vbox = {
+					parentanchor = bottom|hcenter
+					widgetanchor = bottom|hcenter
+					position = { 0 -6 }
+					size = { 456 64 }
+					margin = { 8 4 }
+					spacing = 2
+					using = bg_text_mask_container_dark_blue
+					tooltip = "pa_senate_federal_score_tt"
+					text_single = { text = "pa_senate_federal_score_line" default_format = "#yellow_titles" align = center fontsize = 15 }
+				hbox = {
+					layoutpolicy_horizontal = expanding
+					spacing = 6
+					icon = { size = { 26 26 } texture = "gfx/interface/icons/flat_icons/diplomacy_flat_icon.dds" }
+					text_single = { text = "pa_senate_federation_side" default_format = "#yellow_titles" align = left|vcenter fontsize = 12 }
+					widget = {
+						layoutpolicy_horizontal = expanding
+						size = { -1 16 }
+						background = { texture = "gfx/interface/progressbars/progress_bar_grey_alt.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 12 0 } }
+						widget = {
+							parentanchor = left|top
+							size = { 50% 100% }
+							progressbar = {
+								size = { 100% 100% }
+								mirror = horizontal
+								noprogresstexture = "gfx/interface/icons/unit_view/moral_bar_transparent.dds"
+								progresstexture = "gfx/interface/progressbars/progress_bar_red.dds"
+								texture_density = 2
+								spriteType = Corneredstretched
+								spriteborder = { 12 0 }
+								min = 0
+								max = 100
+								value = "[Max_float(Multiply_float('(float)-1.0', FixedPointToFloat(Player.MakeScope.GetVariable('pa_senate_federal_score').GetValue)), '(float)0')]"
+							}
+						}
+						widget = {
+							parentanchor = right|top
+							size = { 50% 100% }
+							progressbar = {
+								size = { 100% 100% }
+								noprogresstexture = "gfx/interface/icons/unit_view/moral_bar_transparent.dds"
+								progresstexture = "gfx/interface/progressbars/progress_bar_red.dds"
+								texture_density = 2
+								spriteType = Corneredstretched
+								spriteborder = { 12 0 }
+								min = 0
+								max = 100
+								value = "[Max_float(FixedPointToFloat(Player.MakeScope.GetVariable('pa_senate_federal_score').GetValue), '(float)0')]"
+							}
+						}
+						icon = { ignore_layout = yes parentanchor = hcenter|vcenter widgetanchor = hcenter|vcenter size = { 2 100% } using = color_white_texture alpha = 0.6 }
+					}
+					text_single = { text = "pa_senate_unification_side" default_format = "#yellow_titles" align = right|vcenter fontsize = 12 }
+					icon = { size = { 26 26 } texture = "gfx/interface/icons/flat_icons/integration_status.dds" }
+				}
+				}
+			}
+
+			# Each law as a sliding scale: five steps from Federal to Unified, the current step in red and
+			# the current policy named on the right. Laws are changed in the Laws tab.
+			widget = { layoutpolicy_horizontal = expanding size = { -1 14 } using = bg_divider_flavor_01 }
+			text_single = { text = "pa_senate_laws_section" default_format = "#yellow_titles" align = center fontsize = 15 }
+			text_multi = { max_width = 440 autoresize = yes text = "pa_senate_reforms_explanation" align = hcenter|nobaseline fontsize = 11 default_format = "#weak" }
+			vbox = {
+				layoutpolicy_horizontal = expanding
+				margin = { 6 3 }
+				spacing = 2
+				tooltip = "pa_senate_provincial_government_law_desc"
+				hbox = {
+					layoutpolicy_horizontal = expanding
+					text_single = { text = "pa_senate_provincial_government_law" default_format = "#yellow_titles" align = left|vcenter fontsize = 12 }
+					expand = {}
+					text_single = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_provincial').GetValue, '(CFixedPoint)1')]" text = "pa_senate_provincial_self_rule_policy" align = right|vcenter fontsize = 11 }
+					text_single = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_provincial').GetValue, '(CFixedPoint)2')]" text = "pa_senate_local_magistrates_policy" align = right|vcenter fontsize = 11 }
+					text_single = { visible = "[Or(EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_provincial').GetValue, '(CFixedPoint)3'), Not(Player.MakeScope.GetVariable('pa_senate_reform_level_provincial').IsSet))]" text = "pa_senate_mixed_administration_policy" align = right|vcenter fontsize = 11 }
+					text_single = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_provincial').GetValue, '(CFixedPoint)4')]" text = "pa_senate_appointed_prefects_policy" align = right|vcenter fontsize = 11 }
+					text_single = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_provincial').GetValue, '(CFixedPoint)5')]" text = "pa_senate_roman_governors_policy" align = right|vcenter fontsize = 11 }
+				}
+				hbox = {
+					layoutpolicy_horizontal = expanding
+					spacing = 3
+					text_single = { text = "pa_senate_scale_federal" default_format = "#weak" align = left|vcenter fontsize = 10 }
+					widget = {
+						layoutpolicy_horizontal = expanding
+						size = { -1 12 }
+						background = { texture = "gfx/interface/progressbars/progress_bar_grey_alt.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+						icon = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_provincial').GetValue, '(CFixedPoint)1')]" size = { 100% 100% } texture = "gfx/interface/progressbars/progress_bar_red.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+					}
+					widget = {
+						layoutpolicy_horizontal = expanding
+						size = { -1 12 }
+						background = { texture = "gfx/interface/progressbars/progress_bar_grey_alt.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+						icon = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_provincial').GetValue, '(CFixedPoint)2')]" size = { 100% 100% } texture = "gfx/interface/progressbars/progress_bar_red.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+					}
+					widget = {
+						layoutpolicy_horizontal = expanding
+						size = { -1 12 }
+						background = { texture = "gfx/interface/progressbars/progress_bar_grey_alt.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+						icon = { visible = "[Or(EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_provincial').GetValue, '(CFixedPoint)3'), Not(Player.MakeScope.GetVariable('pa_senate_reform_level_provincial').IsSet))]" size = { 100% 100% } texture = "gfx/interface/progressbars/progress_bar_red.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+					}
+					widget = {
+						layoutpolicy_horizontal = expanding
+						size = { -1 12 }
+						background = { texture = "gfx/interface/progressbars/progress_bar_grey_alt.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+						icon = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_provincial').GetValue, '(CFixedPoint)4')]" size = { 100% 100% } texture = "gfx/interface/progressbars/progress_bar_red.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+					}
+					widget = {
+						layoutpolicy_horizontal = expanding
+						size = { -1 12 }
+						background = { texture = "gfx/interface/progressbars/progress_bar_grey_alt.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+						icon = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_provincial').GetValue, '(CFixedPoint)5')]" size = { 100% 100% } texture = "gfx/interface/progressbars/progress_bar_red.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+					}
+					text_single = { text = "pa_senate_scale_unified" default_format = "#weak" align = right|vcenter fontsize = 10 }
+				}
+			}
+			vbox = {
+				layoutpolicy_horizontal = expanding
+				margin = { 6 3 }
+				spacing = 2
+				tooltip = "pa_senate_citizenship_law_desc"
+				hbox = {
+					layoutpolicy_horizontal = expanding
+					text_single = { text = "pa_senate_citizenship_law" default_format = "#yellow_titles" align = left|vcenter fontsize = 12 }
+					expand = {}
+					text_single = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_citizenship').GetValue, '(CFixedPoint)1')]" text = "pa_senate_allied_communities_policy" align = right|vcenter fontsize = 11 }
+					text_single = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_citizenship').GetValue, '(CFixedPoint)2')]" text = "pa_senate_latin_rights_policy" align = right|vcenter fontsize = 11 }
+					text_single = { visible = "[Or(EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_citizenship').GetValue, '(CFixedPoint)3'), Not(Player.MakeScope.GetVariable('pa_senate_reform_level_citizenship').IsSet))]" text = "pa_senate_civitas_sine_suffragio_policy" align = right|vcenter fontsize = 11 }
+					text_single = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_citizenship').GetValue, '(CFixedPoint)4')]" text = "pa_senate_extended_citizenship_policy" align = right|vcenter fontsize = 11 }
+					text_single = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_citizenship').GetValue, '(CFixedPoint)5')]" text = "pa_senate_universal_citizenship_policy" align = right|vcenter fontsize = 11 }
+				}
+				hbox = {
+					layoutpolicy_horizontal = expanding
+					spacing = 3
+					text_single = { text = "pa_senate_scale_federal" default_format = "#weak" align = left|vcenter fontsize = 10 }
+					widget = {
+						layoutpolicy_horizontal = expanding
+						size = { -1 12 }
+						background = { texture = "gfx/interface/progressbars/progress_bar_grey_alt.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+						icon = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_citizenship').GetValue, '(CFixedPoint)1')]" size = { 100% 100% } texture = "gfx/interface/progressbars/progress_bar_red.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+					}
+					widget = {
+						layoutpolicy_horizontal = expanding
+						size = { -1 12 }
+						background = { texture = "gfx/interface/progressbars/progress_bar_grey_alt.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+						icon = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_citizenship').GetValue, '(CFixedPoint)2')]" size = { 100% 100% } texture = "gfx/interface/progressbars/progress_bar_red.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+					}
+					widget = {
+						layoutpolicy_horizontal = expanding
+						size = { -1 12 }
+						background = { texture = "gfx/interface/progressbars/progress_bar_grey_alt.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+						icon = { visible = "[Or(EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_citizenship').GetValue, '(CFixedPoint)3'), Not(Player.MakeScope.GetVariable('pa_senate_reform_level_citizenship').IsSet))]" size = { 100% 100% } texture = "gfx/interface/progressbars/progress_bar_red.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+					}
+					widget = {
+						layoutpolicy_horizontal = expanding
+						size = { -1 12 }
+						background = { texture = "gfx/interface/progressbars/progress_bar_grey_alt.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+						icon = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_citizenship').GetValue, '(CFixedPoint)4')]" size = { 100% 100% } texture = "gfx/interface/progressbars/progress_bar_red.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+					}
+					widget = {
+						layoutpolicy_horizontal = expanding
+						size = { -1 12 }
+						background = { texture = "gfx/interface/progressbars/progress_bar_grey_alt.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+						icon = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_citizenship').GetValue, '(CFixedPoint)5')]" size = { 100% 100% } texture = "gfx/interface/progressbars/progress_bar_red.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+					}
+					text_single = { text = "pa_senate_scale_unified" default_format = "#weak" align = right|vcenter fontsize = 10 }
+				}
+			}
+			vbox = {
+				layoutpolicy_horizontal = expanding
+				margin = { 6 3 }
+				spacing = 2
+				tooltip = "pa_senate_allied_levies_law_desc"
+				hbox = {
+					layoutpolicy_horizontal = expanding
+					text_single = { text = "pa_senate_allied_levies_law" default_format = "#yellow_titles" align = left|vcenter fontsize = 12 }
+					expand = {}
+					text_single = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_levies').GetValue, '(CFixedPoint)1')]" text = "pa_senate_socii_contingents_policy" align = right|vcenter fontsize = 11 }
+					text_single = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_levies').GetValue, '(CFixedPoint)2')]" text = "pa_senate_allied_cohorts_policy" align = right|vcenter fontsize = 11 }
+					text_single = { visible = "[Or(EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_levies').GetValue, '(CFixedPoint)3'), Not(Player.MakeScope.GetVariable('pa_senate_reform_level_levies').IsSet))]" text = "pa_senate_mixed_levies_policy" align = right|vcenter fontsize = 11 }
+					text_single = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_levies').GetValue, '(CFixedPoint)4')]" text = "pa_senate_integrated_legions_policy" align = right|vcenter fontsize = 11 }
+					text_single = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_levies').GetValue, '(CFixedPoint)5')]" text = "pa_senate_unified_legions_policy" align = right|vcenter fontsize = 11 }
+				}
+				hbox = {
+					layoutpolicy_horizontal = expanding
+					spacing = 3
+					text_single = { text = "pa_senate_scale_federal" default_format = "#weak" align = left|vcenter fontsize = 10 }
+					widget = {
+						layoutpolicy_horizontal = expanding
+						size = { -1 12 }
+						background = { texture = "gfx/interface/progressbars/progress_bar_grey_alt.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+						icon = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_levies').GetValue, '(CFixedPoint)1')]" size = { 100% 100% } texture = "gfx/interface/progressbars/progress_bar_red.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+					}
+					widget = {
+						layoutpolicy_horizontal = expanding
+						size = { -1 12 }
+						background = { texture = "gfx/interface/progressbars/progress_bar_grey_alt.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+						icon = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_levies').GetValue, '(CFixedPoint)2')]" size = { 100% 100% } texture = "gfx/interface/progressbars/progress_bar_red.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+					}
+					widget = {
+						layoutpolicy_horizontal = expanding
+						size = { -1 12 }
+						background = { texture = "gfx/interface/progressbars/progress_bar_grey_alt.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+						icon = { visible = "[Or(EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_levies').GetValue, '(CFixedPoint)3'), Not(Player.MakeScope.GetVariable('pa_senate_reform_level_levies').IsSet))]" size = { 100% 100% } texture = "gfx/interface/progressbars/progress_bar_red.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+					}
+					widget = {
+						layoutpolicy_horizontal = expanding
+						size = { -1 12 }
+						background = { texture = "gfx/interface/progressbars/progress_bar_grey_alt.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+						icon = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_levies').GetValue, '(CFixedPoint)4')]" size = { 100% 100% } texture = "gfx/interface/progressbars/progress_bar_red.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+					}
+					widget = {
+						layoutpolicy_horizontal = expanding
+						size = { -1 12 }
+						background = { texture = "gfx/interface/progressbars/progress_bar_grey_alt.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+						icon = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_levies').GetValue, '(CFixedPoint)5')]" size = { 100% 100% } texture = "gfx/interface/progressbars/progress_bar_red.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+					}
+					text_single = { text = "pa_senate_scale_unified" default_format = "#weak" align = right|vcenter fontsize = 10 }
+				}
+			}
+			vbox = {
+				layoutpolicy_horizontal = expanding
+				margin = { 6 3 }
+				spacing = 2
+				tooltip = "pa_senate_tribute_law_desc"
+				hbox = {
+					layoutpolicy_horizontal = expanding
+					text_single = { text = "pa_senate_tribute_law" default_format = "#yellow_titles" align = left|vcenter fontsize = 12 }
+					expand = {}
+					text_single = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_tribute').GetValue, '(CFixedPoint)1')]" text = "pa_senate_allied_tribute_policy" align = right|vcenter fontsize = 11 }
+					text_single = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_tribute').GetValue, '(CFixedPoint)2')]" text = "pa_senate_shared_revenues_policy" align = right|vcenter fontsize = 11 }
+					text_single = { visible = "[Or(EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_tribute').GetValue, '(CFixedPoint)3'), Not(Player.MakeScope.GetVariable('pa_senate_reform_level_tribute').IsSet))]" text = "pa_senate_mixed_revenues_policy" align = right|vcenter fontsize = 11 }
+					text_single = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_tribute').GetValue, '(CFixedPoint)4')]" text = "pa_senate_central_aerarium_policy" align = right|vcenter fontsize = 11 }
+					text_single = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_tribute').GetValue, '(CFixedPoint)5')]" text = "pa_senate_imperial_treasury_policy" align = right|vcenter fontsize = 11 }
+				}
+				hbox = {
+					layoutpolicy_horizontal = expanding
+					spacing = 3
+					text_single = { text = "pa_senate_scale_federal" default_format = "#weak" align = left|vcenter fontsize = 10 }
+					widget = {
+						layoutpolicy_horizontal = expanding
+						size = { -1 12 }
+						background = { texture = "gfx/interface/progressbars/progress_bar_grey_alt.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+						icon = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_tribute').GetValue, '(CFixedPoint)1')]" size = { 100% 100% } texture = "gfx/interface/progressbars/progress_bar_red.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+					}
+					widget = {
+						layoutpolicy_horizontal = expanding
+						size = { -1 12 }
+						background = { texture = "gfx/interface/progressbars/progress_bar_grey_alt.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+						icon = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_tribute').GetValue, '(CFixedPoint)2')]" size = { 100% 100% } texture = "gfx/interface/progressbars/progress_bar_red.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+					}
+					widget = {
+						layoutpolicy_horizontal = expanding
+						size = { -1 12 }
+						background = { texture = "gfx/interface/progressbars/progress_bar_grey_alt.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+						icon = { visible = "[Or(EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_tribute').GetValue, '(CFixedPoint)3'), Not(Player.MakeScope.GetVariable('pa_senate_reform_level_tribute').IsSet))]" size = { 100% 100% } texture = "gfx/interface/progressbars/progress_bar_red.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+					}
+					widget = {
+						layoutpolicy_horizontal = expanding
+						size = { -1 12 }
+						background = { texture = "gfx/interface/progressbars/progress_bar_grey_alt.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+						icon = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_tribute').GetValue, '(CFixedPoint)4')]" size = { 100% 100% } texture = "gfx/interface/progressbars/progress_bar_red.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+					}
+					widget = {
+						layoutpolicy_horizontal = expanding
+						size = { -1 12 }
+						background = { texture = "gfx/interface/progressbars/progress_bar_grey_alt.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+						icon = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_tribute').GetValue, '(CFixedPoint)5')]" size = { 100% 100% } texture = "gfx/interface/progressbars/progress_bar_red.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+					}
+					text_single = { text = "pa_senate_scale_unified" default_format = "#weak" align = right|vcenter fontsize = 10 }
+				}
+			}
+			vbox = {
+				layoutpolicy_horizontal = expanding
+				margin = { 6 3 }
+				spacing = 2
+				tooltip = "pa_senate_colonies_law_desc"
+				hbox = {
+					layoutpolicy_horizontal = expanding
+					text_single = { text = "pa_senate_colonies_law" default_format = "#yellow_titles" align = left|vcenter fontsize = 12 }
+					expand = {}
+					text_single = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_colonies').GetValue, '(CFixedPoint)1')]" text = "pa_senate_allied_foundations_policy" align = right|vcenter fontsize = 11 }
+					text_single = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_colonies').GetValue, '(CFixedPoint)2')]" text = "pa_senate_latin_colonies_policy" align = right|vcenter fontsize = 11 }
+					text_single = { visible = "[Or(EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_colonies').GetValue, '(CFixedPoint)3'), Not(Player.MakeScope.GetVariable('pa_senate_reform_level_colonies').IsSet))]" text = "pa_senate_mixed_colonies_policy" align = right|vcenter fontsize = 11 }
+					text_single = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_colonies').GetValue, '(CFixedPoint)4')]" text = "pa_senate_citizen_colonies_policy" align = right|vcenter fontsize = 11 }
+					text_single = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_colonies').GetValue, '(CFixedPoint)5')]" text = "pa_senate_veteran_colonies_policy" align = right|vcenter fontsize = 11 }
+				}
+				hbox = {
+					layoutpolicy_horizontal = expanding
+					spacing = 3
+					text_single = { text = "pa_senate_scale_federal" default_format = "#weak" align = left|vcenter fontsize = 10 }
+					widget = {
+						layoutpolicy_horizontal = expanding
+						size = { -1 12 }
+						background = { texture = "gfx/interface/progressbars/progress_bar_grey_alt.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+						icon = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_colonies').GetValue, '(CFixedPoint)1')]" size = { 100% 100% } texture = "gfx/interface/progressbars/progress_bar_red.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+					}
+					widget = {
+						layoutpolicy_horizontal = expanding
+						size = { -1 12 }
+						background = { texture = "gfx/interface/progressbars/progress_bar_grey_alt.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+						icon = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_colonies').GetValue, '(CFixedPoint)2')]" size = { 100% 100% } texture = "gfx/interface/progressbars/progress_bar_red.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+					}
+					widget = {
+						layoutpolicy_horizontal = expanding
+						size = { -1 12 }
+						background = { texture = "gfx/interface/progressbars/progress_bar_grey_alt.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+						icon = { visible = "[Or(EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_colonies').GetValue, '(CFixedPoint)3'), Not(Player.MakeScope.GetVariable('pa_senate_reform_level_colonies').IsSet))]" size = { 100% 100% } texture = "gfx/interface/progressbars/progress_bar_red.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+					}
+					widget = {
+						layoutpolicy_horizontal = expanding
+						size = { -1 12 }
+						background = { texture = "gfx/interface/progressbars/progress_bar_grey_alt.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+						icon = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_colonies').GetValue, '(CFixedPoint)4')]" size = { 100% 100% } texture = "gfx/interface/progressbars/progress_bar_red.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+					}
+					widget = {
+						layoutpolicy_horizontal = expanding
+						size = { -1 12 }
+						background = { texture = "gfx/interface/progressbars/progress_bar_grey_alt.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+						icon = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_colonies').GetValue, '(CFixedPoint)5')]" size = { 100% 100% } texture = "gfx/interface/progressbars/progress_bar_red.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+					}
+					text_single = { text = "pa_senate_scale_unified" default_format = "#weak" align = right|vcenter fontsize = 10 }
+				}
+			}
+			vbox = {
+				layoutpolicy_horizontal = expanding
+				margin = { 6 3 }
+				spacing = 2
+				tooltip = "pa_senate_religion_law_desc"
+				hbox = {
+					layoutpolicy_horizontal = expanding
+					text_single = { text = "pa_senate_religion_law" default_format = "#yellow_titles" align = left|vcenter fontsize = 12 }
+					expand = {}
+					text_single = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_religion').GetValue, '(CFixedPoint)1')]" text = "pa_senate_local_cults_policy" align = right|vcenter fontsize = 11 }
+					text_single = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_religion').GetValue, '(CFixedPoint)2')]" text = "pa_senate_tolerated_cults_policy" align = right|vcenter fontsize = 11 }
+					text_single = { visible = "[Or(EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_religion').GetValue, '(CFixedPoint)3'), Not(Player.MakeScope.GetVariable('pa_senate_reform_level_religion').IsSet))]" text = "pa_senate_interpretatio_romana_policy" align = right|vcenter fontsize = 11 }
+					text_single = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_religion').GetValue, '(CFixedPoint)4')]" text = "pa_senate_roman_rites_policy" align = right|vcenter fontsize = 11 }
+					text_single = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_religion').GetValue, '(CFixedPoint)5')]" text = "pa_senate_state_cult_policy" align = right|vcenter fontsize = 11 }
+				}
+				hbox = {
+					layoutpolicy_horizontal = expanding
+					spacing = 3
+					text_single = { text = "pa_senate_scale_federal" default_format = "#weak" align = left|vcenter fontsize = 10 }
+					widget = {
+						layoutpolicy_horizontal = expanding
+						size = { -1 12 }
+						background = { texture = "gfx/interface/progressbars/progress_bar_grey_alt.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+						icon = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_religion').GetValue, '(CFixedPoint)1')]" size = { 100% 100% } texture = "gfx/interface/progressbars/progress_bar_red.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+					}
+					widget = {
+						layoutpolicy_horizontal = expanding
+						size = { -1 12 }
+						background = { texture = "gfx/interface/progressbars/progress_bar_grey_alt.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+						icon = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_religion').GetValue, '(CFixedPoint)2')]" size = { 100% 100% } texture = "gfx/interface/progressbars/progress_bar_red.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+					}
+					widget = {
+						layoutpolicy_horizontal = expanding
+						size = { -1 12 }
+						background = { texture = "gfx/interface/progressbars/progress_bar_grey_alt.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+						icon = { visible = "[Or(EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_religion').GetValue, '(CFixedPoint)3'), Not(Player.MakeScope.GetVariable('pa_senate_reform_level_religion').IsSet))]" size = { 100% 100% } texture = "gfx/interface/progressbars/progress_bar_red.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+					}
+					widget = {
+						layoutpolicy_horizontal = expanding
+						size = { -1 12 }
+						background = { texture = "gfx/interface/progressbars/progress_bar_grey_alt.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+						icon = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_religion').GetValue, '(CFixedPoint)4')]" size = { 100% 100% } texture = "gfx/interface/progressbars/progress_bar_red.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+					}
+					widget = {
+						layoutpolicy_horizontal = expanding
+						size = { -1 12 }
+						background = { texture = "gfx/interface/progressbars/progress_bar_grey_alt.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+						icon = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_religion').GetValue, '(CFixedPoint)5')]" size = { 100% 100% } texture = "gfx/interface/progressbars/progress_bar_red.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+					}
+					text_single = { text = "pa_senate_scale_unified" default_format = "#weak" align = right|vcenter fontsize = 10 }
+				}
+			}
+			vbox = {
+				layoutpolicy_horizontal = expanding
+				margin = { 6 3 }
+				spacing = 2
+				tooltip = "pa_senate_courts_law_desc"
+				hbox = {
+					layoutpolicy_horizontal = expanding
+					text_single = { text = "pa_senate_courts_law" default_format = "#yellow_titles" align = left|vcenter fontsize = 12 }
+					expand = {}
+					text_single = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_courts').GetValue, '(CFixedPoint)1')]" text = "pa_senate_local_law_policy" align = right|vcenter fontsize = 11 }
+					text_single = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_courts').GetValue, '(CFixedPoint)2')]" text = "pa_senate_treaty_law_policy" align = right|vcenter fontsize = 11 }
+					text_single = { visible = "[Or(EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_courts').GetValue, '(CFixedPoint)3'), Not(Player.MakeScope.GetVariable('pa_senate_reform_level_courts').IsSet))]" text = "pa_senate_praetorian_edicts_policy" align = right|vcenter fontsize = 11 }
+					text_single = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_courts').GetValue, '(CFixedPoint)4')]" text = "pa_senate_ius_civile_policy" align = right|vcenter fontsize = 11 }
+					text_single = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_courts').GetValue, '(CFixedPoint)5')]" text = "pa_senate_universal_roman_law_policy" align = right|vcenter fontsize = 11 }
+				}
+				hbox = {
+					layoutpolicy_horizontal = expanding
+					spacing = 3
+					text_single = { text = "pa_senate_scale_federal" default_format = "#weak" align = left|vcenter fontsize = 10 }
+					widget = {
+						layoutpolicy_horizontal = expanding
+						size = { -1 12 }
+						background = { texture = "gfx/interface/progressbars/progress_bar_grey_alt.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+						icon = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_courts').GetValue, '(CFixedPoint)1')]" size = { 100% 100% } texture = "gfx/interface/progressbars/progress_bar_red.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+					}
+					widget = {
+						layoutpolicy_horizontal = expanding
+						size = { -1 12 }
+						background = { texture = "gfx/interface/progressbars/progress_bar_grey_alt.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+						icon = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_courts').GetValue, '(CFixedPoint)2')]" size = { 100% 100% } texture = "gfx/interface/progressbars/progress_bar_red.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+					}
+					widget = {
+						layoutpolicy_horizontal = expanding
+						size = { -1 12 }
+						background = { texture = "gfx/interface/progressbars/progress_bar_grey_alt.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+						icon = { visible = "[Or(EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_courts').GetValue, '(CFixedPoint)3'), Not(Player.MakeScope.GetVariable('pa_senate_reform_level_courts').IsSet))]" size = { 100% 100% } texture = "gfx/interface/progressbars/progress_bar_red.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+					}
+					widget = {
+						layoutpolicy_horizontal = expanding
+						size = { -1 12 }
+						background = { texture = "gfx/interface/progressbars/progress_bar_grey_alt.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+						icon = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_courts').GetValue, '(CFixedPoint)4')]" size = { 100% 100% } texture = "gfx/interface/progressbars/progress_bar_red.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+					}
+					widget = {
+						layoutpolicy_horizontal = expanding
+						size = { -1 12 }
+						background = { texture = "gfx/interface/progressbars/progress_bar_grey_alt.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+						icon = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_courts').GetValue, '(CFixedPoint)5')]" size = { 100% 100% } texture = "gfx/interface/progressbars/progress_bar_red.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+					}
+					text_single = { text = "pa_senate_scale_unified" default_format = "#weak" align = right|vcenter fontsize = 10 }
+				}
+			}
+			vbox = {
+				layoutpolicy_horizontal = expanding
+				margin = { 6 3 }
+				spacing = 2
+				tooltip = "pa_senate_roads_law_desc"
+				hbox = {
+					layoutpolicy_horizontal = expanding
+					text_single = { text = "pa_senate_roads_law" default_format = "#yellow_titles" align = left|vcenter fontsize = 12 }
+					expand = {}
+					text_single = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_roads').GetValue, '(CFixedPoint)1')]" text = "pa_senate_local_tracks_policy" align = right|vcenter fontsize = 11 }
+					text_single = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_roads').GetValue, '(CFixedPoint)2')]" text = "pa_senate_allied_roads_policy" align = right|vcenter fontsize = 11 }
+					text_single = { visible = "[Or(EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_roads').GetValue, '(CFixedPoint)3'), Not(Player.MakeScope.GetVariable('pa_senate_reform_level_roads').IsSet))]" text = "pa_senate_shared_roads_policy" align = right|vcenter fontsize = 11 }
+					text_single = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_roads').GetValue, '(CFixedPoint)4')]" text = "pa_senate_consular_roads_policy" align = right|vcenter fontsize = 11 }
+					text_single = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_roads').GetValue, '(CFixedPoint)5')]" text = "pa_senate_viae_publicae_policy" align = right|vcenter fontsize = 11 }
+				}
+				hbox = {
+					layoutpolicy_horizontal = expanding
+					spacing = 3
+					text_single = { text = "pa_senate_scale_federal" default_format = "#weak" align = left|vcenter fontsize = 10 }
+					widget = {
+						layoutpolicy_horizontal = expanding
+						size = { -1 12 }
+						background = { texture = "gfx/interface/progressbars/progress_bar_grey_alt.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+						icon = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_roads').GetValue, '(CFixedPoint)1')]" size = { 100% 100% } texture = "gfx/interface/progressbars/progress_bar_red.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+					}
+					widget = {
+						layoutpolicy_horizontal = expanding
+						size = { -1 12 }
+						background = { texture = "gfx/interface/progressbars/progress_bar_grey_alt.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+						icon = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_roads').GetValue, '(CFixedPoint)2')]" size = { 100% 100% } texture = "gfx/interface/progressbars/progress_bar_red.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+					}
+					widget = {
+						layoutpolicy_horizontal = expanding
+						size = { -1 12 }
+						background = { texture = "gfx/interface/progressbars/progress_bar_grey_alt.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+						icon = { visible = "[Or(EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_roads').GetValue, '(CFixedPoint)3'), Not(Player.MakeScope.GetVariable('pa_senate_reform_level_roads').IsSet))]" size = { 100% 100% } texture = "gfx/interface/progressbars/progress_bar_red.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+					}
+					widget = {
+						layoutpolicy_horizontal = expanding
+						size = { -1 12 }
+						background = { texture = "gfx/interface/progressbars/progress_bar_grey_alt.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+						icon = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_roads').GetValue, '(CFixedPoint)4')]" size = { 100% 100% } texture = "gfx/interface/progressbars/progress_bar_red.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+					}
+					widget = {
+						layoutpolicy_horizontal = expanding
+						size = { -1 12 }
+						background = { texture = "gfx/interface/progressbars/progress_bar_grey_alt.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+						icon = { visible = "[EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_level_roads').GetValue, '(CFixedPoint)5')]" size = { 100% 100% } texture = "gfx/interface/progressbars/progress_bar_red.dds" texture_density = 2 spriteType = Corneredstretched spriteborder = { 6 0 } }
+					}
+					text_single = { text = "pa_senate_scale_unified" default_format = "#weak" align = right|vcenter fontsize = 10 }
+				}
+			}
+			# Main Actions, as in the Strait screen.
+			widget = { layoutpolicy_horizontal = expanding size = { -1 14 } using = bg_divider_flavor_01 }
+			hbox = {
+				layoutpolicy_horizontal = expanding
+				size = { -1 34 }
+				using = bg_card_header_01_government
+				using = bg_cabinet_card_frame
+				margin = { 10 4 }
+				expand = {}
+				text_single = { text = "pa_senate_main_actions" default_format = "#yellow_titles" align = center fontsize = 15 }
+				expand = {}
+			}
+			vbox = {
+				layoutpolicy_horizontal = expanding
+				margin = { 6 4 }
+				spacing = 6
+				text_multi = { max_width = 440 autoresize = yes visible = "[Not(Or(Player.MakeScope.GetVariable('pa_senate_reform_proposal_law').IsSet, Player.MakeScope.GetVariable('pa_senate_ten_year_proposal').IsSet))]" text = "pa_senate_no_decree" align = hcenter|nobaseline fontsize = 11 default_format = "#weak" }
+				button = { layoutpolicy_horizontal = expanding size = { -1 34 } using = button_regular_texture using = button_common_template visible = "[Or(Player.MakeScope.GetVariable('pa_senate_reform_proposal_law').IsSet, Player.MakeScope.GetVariable('pa_senate_ten_year_proposal').IsSet)]" onclick = "[GetScriptedGui('pa_senate_veto_reform_proposal').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" text_single = { parentanchor = center text = "pa_senate_veto_bill" align = center fontsize = 12 } }
+			}
+			expand = {}
 		}
 			}
 		}
@@ -1769,8 +2289,17 @@ organization_panel = {
 					vbox = {
 						layoutpolicy_horizontal = expanding
 						text_single = { text = "pa_senate_agenda" align = center default_format = "#yellow_titles" fontsize = 12 }
-						button = { layoutpolicy_horizontal = expanding size = { -1 30 } using = button_regular_texture using = button_common_template visible = "[Player.MakeScope.GetVariable('pa_senate_ten_year_proposal').IsSet]" onclick = "[GetScriptedGui('pa_senate_veto_ten_year_measure').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" text_single = { parentanchor = center text = "pa_senate_veto_bill" align = center fontsize = 11 } }
-						text_single = { layoutpolicy_horizontal = expanding visible = "[And(Not(Player.MakeScope.GetVariable('pa_senate_ten_year_proposal').IsSet), Not(Or(Or(Or(Player.MakeScope.GetVariable('pa_senate_agenda_stability').IsSet, Player.MakeScope.GetVariable('pa_senate_agenda_holdings').IsSet), Or(Player.MakeScope.GetVariable('pa_senate_agenda_works').IsSet, Player.MakeScope.GetVariable('pa_senate_agenda_law').IsSet)), Or(Player.MakeScope.GetVariable('pa_senate_agenda_war').IsSet, Player.MakeScope.GetVariable('pa_senate_agenda_alliance').IsSet))))]" text = "pa_senate_no_agenda" align = center fontsize = 11 }
+						button = { layoutpolicy_horizontal = expanding size = { -1 30 } using = button_regular_texture using = button_common_template visible = "[Or(Player.MakeScope.GetVariable('pa_senate_reform_proposal_law').IsSet, Player.MakeScope.GetVariable('pa_senate_ten_year_proposal').IsSet)]" onclick = "[GetScriptedGui('pa_senate_veto_reform_proposal').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).End)]" text_single = { parentanchor = center text = "pa_senate_veto_bill" align = center fontsize = 11 } }
+						text_single = { layoutpolicy_horizontal = expanding visible = "[And(Not(Player.MakeScope.GetVariable('pa_senate_reform_proposal_law').IsSet), And(Not(Player.MakeScope.GetVariable('pa_senate_feudatory_province').IsSet), And(Not(Player.MakeScope.GetVariable('pa_senate_ten_year_proposal').IsSet), Not(Or(Or(Or(Player.MakeScope.GetVariable('pa_senate_agenda_stability').IsSet, Player.MakeScope.GetVariable('pa_senate_agenda_holdings').IsSet), Or(Player.MakeScope.GetVariable('pa_senate_agenda_works').IsSet, Player.MakeScope.GetVariable('pa_senate_agenda_law').IsSet)), Or(Player.MakeScope.GetVariable('pa_senate_agenda_war').IsSet, Player.MakeScope.GetVariable('pa_senate_agenda_alliance').IsSet))))))]" text = "pa_senate_no_agenda" align = center fontsize = 11 }
+						text_single = { visible = "[Player.MakeScope.GetVariable('pa_senate_feudatory_province').IsSet]" text = "pa_senate_feudatory_debate" align = center fontsize = 11 }
+						text_single = { visible = "[And(Player.MakeScope.GetVariable('pa_senate_reform_proposal_law_id').IsSet, EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_proposal_law_id').GetValue, '(CFixedPoint)1'))]" text = "pa_senate_reform_agenda_provincial" align = center fontsize = 11 }
+						text_single = { visible = "[And(Player.MakeScope.GetVariable('pa_senate_reform_proposal_law_id').IsSet, EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_proposal_law_id').GetValue, '(CFixedPoint)2'))]" text = "pa_senate_reform_agenda_citizenship" align = center fontsize = 11 }
+						text_single = { visible = "[And(Player.MakeScope.GetVariable('pa_senate_reform_proposal_law_id').IsSet, EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_proposal_law_id').GetValue, '(CFixedPoint)3'))]" text = "pa_senate_reform_agenda_levies" align = center fontsize = 11 }
+						text_single = { visible = "[And(Player.MakeScope.GetVariable('pa_senate_reform_proposal_law_id').IsSet, EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_proposal_law_id').GetValue, '(CFixedPoint)4'))]" text = "pa_senate_reform_agenda_tribute" align = center fontsize = 11 }
+						text_single = { visible = "[And(Player.MakeScope.GetVariable('pa_senate_reform_proposal_law_id').IsSet, EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_proposal_law_id').GetValue, '(CFixedPoint)5'))]" text = "pa_senate_reform_agenda_colonies" align = center fontsize = 11 }
+						text_single = { visible = "[And(Player.MakeScope.GetVariable('pa_senate_reform_proposal_law_id').IsSet, EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_proposal_law_id').GetValue, '(CFixedPoint)6'))]" text = "pa_senate_reform_agenda_religion" align = center fontsize = 11 }
+						text_single = { visible = "[And(Player.MakeScope.GetVariable('pa_senate_reform_proposal_law_id').IsSet, EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_proposal_law_id').GetValue, '(CFixedPoint)7'))]" text = "pa_senate_reform_agenda_courts" align = center fontsize = 11 }
+						text_single = { visible = "[And(Player.MakeScope.GetVariable('pa_senate_reform_proposal_law_id').IsSet, EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_reform_proposal_law_id').GetValue, '(CFixedPoint)8'))]" text = "pa_senate_reform_agenda_roads" align = center fontsize = 11 }
 						text_single = { visible = "[And(Player.MakeScope.GetVariable('pa_senate_ten_year_proposal').IsSet, EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_ten_year_proposal').GetValue, '(CFixedPoint)1'))]" text = "pa_senate_ten_year_tax_button" align = center fontsize = 11 }
 						text_single = { visible = "[And(Player.MakeScope.GetVariable('pa_senate_ten_year_proposal').IsSet, EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_ten_year_proposal').GetValue, '(CFixedPoint)2'))]" text = "pa_senate_ten_year_manpower_button" align = center fontsize = 11 }
 						text_single = { visible = "[And(Player.MakeScope.GetVariable('pa_senate_ten_year_proposal').IsSet, EqualTo_CFixedPoint(Player.MakeScope.GetVariable('pa_senate_ten_year_proposal').GetValue, '(CFixedPoint)3'))]" text = "pa_senate_ten_year_grain_button" align = center fontsize = 11 }

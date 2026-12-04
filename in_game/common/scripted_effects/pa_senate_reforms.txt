@@ -1,0 +1,228 @@
+﻿# Senate federation laws (in_game/common/laws/pa_roman_senate_federation_laws.txt).
+# Rome mirrors each law's level in pa_senate_reform_level_<law> (1 federal .. 5 unified), where <law> is
+# provincial, citizenship, levies, tribute, colonies, religion, courts or roads.
+#
+# Flow: the player clicks an adjacent level in the IO Laws tab. The policy's on_activate sees no
+# pa_senate_reform_enacting flag, so it records the click as a proposal and fires pa_senate_reform.1 the
+# next day. That event puts the previous level back and opens the Senate debate. A passed debate enacts
+# the proposed level with the flag set; a failed one leaves the law where it was.
+# To add a law: define it in the laws file, then add it to pa_senate_restore_proposed_law,
+# pa_senate_enact_proposed_law_level and pa_senate_initialize_reform_laws below, and give it a GUI agenda line.
+
+# Root = Roman Senate IO (policy on_activate). $id$ (1-8) lets the GUI name the law.
+pa_senate_reform_policy_activated = {
+	leader_country ?= {
+		if = {
+			limit = { OR = { has_variable = pa_senate_reform_enacting NOT = { has_variable = pa_senate_reform_level_$law$ } } }
+			set_variable = { name = pa_senate_reform_level_$law$ value = $level$ }
+			pa_senate_update_federal_score = yes
+		}
+		else_if = {
+			limit = { NOT = { has_variable = pa_senate_reform_proposal_law } }
+			set_variable = { name = pa_senate_reform_proposal_law value = flag:$law$ }
+			set_variable = { name = pa_senate_reform_proposal_law_id value = $id$ }
+			set_variable = { name = pa_senate_reform_proposal_level value = $level$ }
+			trigger_event_silently = { id = pa_senate_reform.1 days = 1 }
+		}
+	}
+}
+
+# Root = Rome. Clears other pending proposals and computes each faction's vote, shared by Senate motions.
+pa_senate_prepare_motion_vote = {
+	remove_variable = pa_senate_agenda_stability
+	remove_variable = pa_senate_agenda_holdings
+	remove_variable = pa_senate_agenda_works
+	remove_variable = pa_senate_agenda_law
+	remove_variable = pa_senate_agenda_war
+	remove_variable = pa_senate_agenda_alliance
+	remove_variable = pa_senate_ten_year_proposal
+	set_variable = { name = pa_senate_vote_opt value = { value = var:pa_senate_optimates_seats multiply = var:pa_senate_optimates_approval divide = 125 subtract = var:pa_senate_optimates_defectors } }
+	set_variable = { name = pa_senate_vote_boni value = { value = var:pa_senate_boni_seats multiply = var:pa_senate_boni_approval divide = 125 subtract = var:pa_senate_boni_defectors } }
+	set_variable = { name = pa_senate_vote_pop value = { value = var:pa_senate_populares_seats multiply = var:pa_senate_populares_approval divide = 125 subtract = var:pa_senate_populares_defectors } }
+}
+
+# Root = Rome (pa_senate_reform.1). Undoes the Laws-tab click, then opens the debate if the Senate can sit.
+pa_senate_start_reform_debate = {
+	if = {
+		limit = { has_variable = pa_senate_reform_proposal_law }
+		pa_senate_restore_proposed_law = yes
+		if = {
+			limit = { pa_senate_reform_senate_ready = yes }
+			pa_senate_prepare_motion_vote = yes
+			pa_senate_open_motion_debate = { issue = parliament_issue:pa_senate_reform_debate }
+			set_variable = { name = pa_senate_motion_cooldown value = yes months = 6 }
+		}
+		else = {
+			pa_senate_clear_reform_proposal = yes
+			error_log = "PA_SENATE_DIAG reform click undone; the Senate could not sit"
+		}
+	}
+}
+
+# Root = Rome. Puts the proposed law back on its recorded level until the Senate decides.
+pa_senate_restore_proposed_law = {
+	if = { limit = { var:pa_senate_reform_proposal_law = flag:provincial } set_variable = { name = pa_senate_reform_apply_level value = var:pa_senate_reform_level_provincial } }
+	else_if = { limit = { var:pa_senate_reform_proposal_law = flag:citizenship } set_variable = { name = pa_senate_reform_apply_level value = var:pa_senate_reform_level_citizenship } }
+	else_if = { limit = { var:pa_senate_reform_proposal_law = flag:levies } set_variable = { name = pa_senate_reform_apply_level value = var:pa_senate_reform_level_levies } }
+	else_if = { limit = { var:pa_senate_reform_proposal_law = flag:tribute } set_variable = { name = pa_senate_reform_apply_level value = var:pa_senate_reform_level_tribute } }
+	else_if = { limit = { var:pa_senate_reform_proposal_law = flag:colonies } set_variable = { name = pa_senate_reform_apply_level value = var:pa_senate_reform_level_colonies } }
+	else_if = { limit = { var:pa_senate_reform_proposal_law = flag:religion } set_variable = { name = pa_senate_reform_apply_level value = var:pa_senate_reform_level_religion } }
+	else_if = { limit = { var:pa_senate_reform_proposal_law = flag:courts } set_variable = { name = pa_senate_reform_apply_level value = var:pa_senate_reform_level_courts } }
+	else_if = { limit = { var:pa_senate_reform_proposal_law = flag:roads } set_variable = { name = pa_senate_reform_apply_level value = var:pa_senate_reform_level_roads } }
+	pa_senate_enact_proposed_law_level = yes
+}
+
+# Root = Rome. Enacts the level the Senate approved, then clears the proposal.
+pa_senate_resolve_reform_proposal = {
+	if = {
+		limit = { has_variable = pa_senate_reform_proposal_level }
+		set_variable = { name = pa_senate_reform_apply_level value = var:pa_senate_reform_proposal_level }
+		pa_senate_enact_proposed_law_level = yes
+	}
+	pa_senate_clear_reform_proposal = yes
+}
+
+# Root = Rome. Enacts var:pa_senate_reform_apply_level on the law named by var:pa_senate_reform_proposal_law.
+pa_senate_enact_proposed_law_level = {
+	if = {
+		limit = { var:pa_senate_reform_proposal_law = flag:provincial }
+		pa_senate_enact_reform_level = {
+			law = provincial
+			p1 = pa_senate_provincial_self_rule_policy p2 = pa_senate_local_magistrates_policy p3 = pa_senate_mixed_administration_policy
+			p4 = pa_senate_appointed_prefects_policy p5 = pa_senate_roman_governors_policy
+		}
+	}
+	else_if = {
+		limit = { var:pa_senate_reform_proposal_law = flag:citizenship }
+		pa_senate_enact_reform_level = {
+			law = citizenship
+			p1 = pa_senate_allied_communities_policy p2 = pa_senate_latin_rights_policy p3 = pa_senate_civitas_sine_suffragio_policy
+			p4 = pa_senate_extended_citizenship_policy p5 = pa_senate_universal_citizenship_policy
+		}
+	}
+	else_if = {
+		limit = { var:pa_senate_reform_proposal_law = flag:levies }
+		pa_senate_enact_reform_level = {
+			law = levies
+			p1 = pa_senate_socii_contingents_policy p2 = pa_senate_allied_cohorts_policy p3 = pa_senate_mixed_levies_policy
+			p4 = pa_senate_integrated_legions_policy p5 = pa_senate_unified_legions_policy
+		}
+	}
+	else_if = {
+		limit = { var:pa_senate_reform_proposal_law = flag:tribute }
+		pa_senate_enact_reform_level = {
+			law = tribute
+			p1 = pa_senate_allied_tribute_policy p2 = pa_senate_shared_revenues_policy p3 = pa_senate_mixed_revenues_policy
+			p4 = pa_senate_central_aerarium_policy p5 = pa_senate_imperial_treasury_policy
+		}
+	}
+	else_if = {
+		limit = { var:pa_senate_reform_proposal_law = flag:colonies }
+		pa_senate_enact_reform_level = {
+			law = colonies
+			p1 = pa_senate_allied_foundations_policy p2 = pa_senate_latin_colonies_policy p3 = pa_senate_mixed_colonies_policy
+			p4 = pa_senate_citizen_colonies_policy p5 = pa_senate_veteran_colonies_policy
+		}
+	}
+	else_if = {
+		limit = { var:pa_senate_reform_proposal_law = flag:religion }
+		pa_senate_enact_reform_level = {
+			law = religion
+			p1 = pa_senate_local_cults_policy p2 = pa_senate_tolerated_cults_policy p3 = pa_senate_interpretatio_romana_policy
+			p4 = pa_senate_roman_rites_policy p5 = pa_senate_state_cult_policy
+		}
+	}
+	else_if = {
+		limit = { var:pa_senate_reform_proposal_law = flag:courts }
+		pa_senate_enact_reform_level = {
+			law = courts
+			p1 = pa_senate_local_law_policy p2 = pa_senate_treaty_law_policy p3 = pa_senate_praetorian_edicts_policy
+			p4 = pa_senate_ius_civile_policy p5 = pa_senate_universal_roman_law_policy
+		}
+	}
+	else_if = {
+		limit = { var:pa_senate_reform_proposal_law = flag:roads }
+		pa_senate_enact_reform_level = {
+			law = roads
+			p1 = pa_senate_local_tracks_policy p2 = pa_senate_allied_roads_policy p3 = pa_senate_shared_roads_policy
+			p4 = pa_senate_consular_roads_policy p5 = pa_senate_viae_publicae_policy
+		}
+	}
+	remove_variable = pa_senate_reform_apply_level
+}
+
+# Root = Rome. Picks the policy for var:pa_senate_reform_apply_level from the law's five ($p1$ federal .. $p5$ unified).
+pa_senate_enact_reform_level = {
+	if = { limit = { var:pa_senate_reform_apply_level = 1 } pa_senate_enact_reform_policy = { law = $law$ level = 1 policy = $p1$ } }
+	else_if = { limit = { var:pa_senate_reform_apply_level = 2 } pa_senate_enact_reform_policy = { law = $law$ level = 2 policy = $p2$ } }
+	else_if = { limit = { var:pa_senate_reform_apply_level = 3 } pa_senate_enact_reform_policy = { law = $law$ level = 3 policy = $p3$ } }
+	else_if = { limit = { var:pa_senate_reform_apply_level = 4 } pa_senate_enact_reform_policy = { law = $law$ level = 4 policy = $p4$ } }
+	else_if = { limit = { var:pa_senate_reform_apply_level = 5 } pa_senate_enact_reform_policy = { law = $law$ level = 5 policy = $p5$ } }
+}
+
+# Root = Rome. The enacting flag tells the policy's on_activate this change is not a new proposal.
+pa_senate_enact_reform_policy = {
+	set_variable = pa_senate_reform_enacting
+	international_organization:pa_roman_senate = { add_policy_to_international_organization = policy:$policy$ }
+	remove_variable = pa_senate_reform_enacting
+	if = {
+		limit = { international_organization:pa_roman_senate = { international_organization_has_policy = policy:$policy$ } }
+		set_variable = { name = pa_senate_reform_level_$law$ value = $level$ }
+		pa_senate_update_federal_score = yes
+		error_log = "PA_SENATE_DIAG reform enacted $policy$"
+	}
+	else = { error_log = "PA_SENATE_DIAG ERROR reform not enacted $policy$" }
+}
+
+pa_senate_clear_reform_proposal = {
+	remove_variable = pa_senate_reform_proposal_law
+	remove_variable = pa_senate_reform_proposal_law_id
+	remove_variable = pa_senate_reform_proposal_level
+}
+
+# Root = Rome, at game start and monthly. Every Senate law starts balanced (level 3). This runs once per save
+# (pa_senate_reform_laws_initialized), so later Senate decisions are never reset.
+pa_senate_initialize_reform_laws = {
+	if = {
+		limit = { exists = international_organization:pa_roman_senate NOT = { has_variable = pa_senate_reform_laws_initialized } }
+		pa_senate_enact_reform_policy = { law = provincial level = 3 policy = pa_senate_mixed_administration_policy }
+		pa_senate_enact_reform_policy = { law = citizenship level = 3 policy = pa_senate_civitas_sine_suffragio_policy }
+		pa_senate_enact_reform_policy = { law = levies level = 3 policy = pa_senate_mixed_levies_policy }
+		pa_senate_enact_reform_policy = { law = tribute level = 3 policy = pa_senate_mixed_revenues_policy }
+		pa_senate_enact_reform_policy = { law = colonies level = 3 policy = pa_senate_mixed_colonies_policy }
+		pa_senate_enact_reform_policy = { law = religion level = 3 policy = pa_senate_interpretatio_romana_policy }
+		pa_senate_enact_reform_policy = { law = courts level = 3 policy = pa_senate_praetorian_edicts_policy }
+		pa_senate_enact_reform_policy = { law = roads level = 3 policy = pa_senate_shared_roads_policy }
+		pa_senate_update_federal_score = yes
+		set_variable = pa_senate_reform_laws_initialized
+	}
+}
+
+# Root = Rome. Federalization score shown in the Senate Laws tab: -100 with every law at level 1,
+# 0 with every law at level 3, 100 with every law at level 5. 24 is eight laws at level 3, and each
+# level step on one law is worth 100 / (8 laws * 2 steps) = 6.25 points.
+pa_senate_update_federal_score = {
+	if = {
+		limit = {
+			has_variable = pa_senate_reform_level_provincial has_variable = pa_senate_reform_level_citizenship
+			has_variable = pa_senate_reform_level_levies has_variable = pa_senate_reform_level_tribute
+			has_variable = pa_senate_reform_level_colonies has_variable = pa_senate_reform_level_religion
+			has_variable = pa_senate_reform_level_courts has_variable = pa_senate_reform_level_roads
+		}
+		set_variable = {
+			name = pa_senate_federal_score
+			value = {
+				value = var:pa_senate_reform_level_provincial
+				add = var:pa_senate_reform_level_citizenship
+				add = var:pa_senate_reform_level_levies
+				add = var:pa_senate_reform_level_tribute
+				add = var:pa_senate_reform_level_colonies
+				add = var:pa_senate_reform_level_religion
+				add = var:pa_senate_reform_level_courts
+				add = var:pa_senate_reform_level_roads
+				subtract = 24
+				multiply = 6.25
+			}
+		}
+	}
+}

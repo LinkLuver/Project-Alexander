@@ -1,0 +1,35 @@
+# Country-scope checks for the Roman Senate's constitution policy.
+pa_roman_is_dictatorship = { international_organization:pa_roman_senate ?= { international_organization_has_policy = policy:pa_roman_dictatorship_policy } }
+pa_roman_is_consular = { international_organization:pa_roman_senate ?= { international_organization_has_policy = policy:pa_roman_consular_constitution } }
+
+# Root = Rome. The Senate is free to take up a new motion.
+pa_senate_reform_senate_ready = {
+	tag = ROM government_type = government_type:republic is_active_parliament = no
+	has_variable = pa_senate_initialized var:pa_senate_size > 0
+	NOT = { has_variable = pa_senate_motion_cooldown }
+	exists = international_organization:pa_roman_senate
+	international_organization:pa_roman_senate = { is_active_parliament = no }
+}
+
+# Any root (absolute scopes, so it works whether the engine checks it from the IO or a country).
+# A Senate law policy can be picked in the Laws tab only one level away from the current one
+# ($below$ or $above$) and only while the Senate can debate it. Script enactment always passes.
+pa_senate_reform_click_allowed = {
+	c:ROM ?= {
+		OR = {
+			has_variable = pa_senate_reform_enacting
+			AND = {
+				custom_tooltip = {
+					text = pa_senate_reform_one_step_tt
+					has_variable = pa_senate_reform_level_$law$
+					OR = { var:pa_senate_reform_level_$law$ = $below$ var:pa_senate_reform_level_$law$ = $above$ }
+				}
+				custom_tooltip = {
+					text = pa_senate_reform_senate_busy_tt
+					NOT = { has_variable = pa_senate_reform_proposal_law }
+					pa_senate_reform_senate_ready = yes
+				}
+			}
+		}
+	}
+}
