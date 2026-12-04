@@ -17,26 +17,3 @@ The mod completely overrides in_game/gui/government_lateralview.gui, based on lo
 - Agendas have distinct coalitions: Optimates back holdings, Boni back stability/public works, and Populares back civic law.
 
 Still required: game-campaign verification of persistence and outcomes; actual EU5 holdings, buildings and laws instead of generic rewards; office expectations and character influence; AI behavior; action gating/override penalties; and final UI scaling against multiple resolutions.
-
-## Checking the mod without the game
-
-`tools/Check-Mod.ps1` finds most load-time mistakes in a few seconds, without launching EU5. It needs only Windows PowerShell and the game installed through Steam.
-
-```powershell
-.\tools\Check-Mod.ps1 -ChangedOnly
-```
-
-`-ChangedOnly` reports only files changed since the last commit, plus new files; leave it out to check the whole mod. `-NoWarnings` hides warnings. If EU5 is not in the default Steam folder, pass `-GamePath` or set `EU5_GAME_PATH`. The script exits with 1 when it finds an error, so it can run before a commit.
-
-It reports:
-
-- **Errors:** braces that do not balance, strings that never close, localization files without a UTF-8 BOM or `l_english:` header, malformed or duplicate localization lines, and references to modifiers, scripted effects or triggers (`pa_` names), scripted GUIs, events or images that neither the mod nor the game defines.
-- **Warnings:** missing English localization for titles, descriptions, tooltips, GUI text and static modifier names (`STATIC_MODIFIER_NAME_<name>`); variables the mod reads but never sets; and top-level names defined twice in one folder.
-
-The checker respects `replace_paths` in `.metadata/metadata.json` and any game file the mod overrides, so a definition removed from a mod copy of a vanilla file is reported as missing. It caches the game's definitions in `tools/.cache` (not committed) and rebuilds the cache when the game updates. It cannot confirm that script runs correctly: values, scopes, GUI layout and save migration still need the game and its `error.log`.
-
-Run its tests after changing the checker:
-
-```powershell
-.\tools\tests\Test-ModChecker.ps1
-```
