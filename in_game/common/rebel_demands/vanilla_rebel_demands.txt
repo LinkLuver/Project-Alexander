@@ -1,23 +1,6 @@
 ﻿#P:A Vanilla objects Project Alexander keeps, in its own version, over PA: Core. Each section names the vanilla file and the game version its text was last matched to, the base for the next patch's 3-way diff.
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/rebel_demands/900_country_specific_from_startup_or_events.txt
-#P:A TODO Manual cleanup of file required
-REPLACE_OR_CREATE:the_goals_of_balliol = {
-	trigger = {
-		always = no 	# already set from start of the game..
-	}
-	
-	concession_effect = {
-		# civil war already no need.
-	}
-	victory_effect = {
-		add_legitimacy = legitimacy_mild_bonus
-		#c:ENG = { add_opinion = { target = root modifier = merchant_appeasement  } } #P:A Removed vanilla reference
-	}
-}
-
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/rebel_demands/999_default_rebel_demands.txt
-#P:A TODO Manual cleanup of file required
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/rebel_demands/999_default_rebel_demands.txt
 # Default rebel demands — one fallback per rebel category.
 # Files named 000_–998_ are loaded first, so unique demands placed in those
 # files will be evaluated before these defaults.
@@ -51,8 +34,24 @@ REPLACE_OR_CREATE:default_nationalist_demand = {
 			if = {
 				limit = {
 					NOT = { has_accepted_culture = scope:nationalist_culture }
+					OR = {
+						culture_percentage_in_country = {
+							culture = scope:nationalist_culture
+							value >= 0.025
+						}
+						culture_population_in_country = {
+							culture = scope:nationalist_culture
+							value >= 1000
+						}
+						any_estate = {
+							dominant_culture ?= { this = scope:nationalist_culture }
+						}
+					}
 				}
 				add_accepted_culture = scope:nationalist_culture
+			}
+			else = {
+				add_legitimacy = legitimacy_mild_penalty
 			}
 			change_societal_value = { type = centralization_vs_decentralization value = societal_value_minor_move_to_right }
 		}
@@ -79,6 +78,7 @@ REPLACE_OR_CREATE:default_religious_demand = {
 }
 
 REPLACE_OR_CREATE:default_pretender_demand = {
+	use_ruler_title = yes
 	trigger = {
 		rebel_category = pretender
 		has_pretender = yes
@@ -167,22 +167,6 @@ REPLACE_OR_CREATE:default_peasants_estate_demand = {
 	}
 }
 
-REPLACE_OR_CREATE:default_dhimmi_estate_demand = {
-	trigger = {
-		rebel_category = estate
-		#rebel_estate_type = estate_type:dhimmi_estate #P:A Removed vanilla reference
-		always = no #P:A Removed vanilla reference
-	}
-	# Dhimmi demand tolerance and protection of their communities.
-	concession_effect = {
-		pacify_rebel_pops = yes
-		grant_benefits_to_estate = yes
-		owner = {
-			change_societal_value = { type = spiritualist_vs_humanist value = societal_value_minor_move_to_right }
-		}
-	}
-}
-
 REPLACE_OR_CREATE:default_tribes_estate_demand = {
 	trigger = {
 		rebel_category = estate
@@ -199,23 +183,6 @@ REPLACE_OR_CREATE:default_tribes_estate_demand = {
 	}
 }
 
-REPLACE_OR_CREATE:default_cossacks_estate_demand = {
-	trigger = {
-		rebel_category = estate
-		#rebel_estate_type = estate_type:cossacks_estate #P:A Removed vanilla reference
-		always = no #P:A Removed vanilla reference
-	}
-	# Cossacks demand military autonomy: offensive posture and martial spirit recognized.
-	concession_effect = {
-		pacify_rebel_pops = yes
-		grant_benefits_to_estate = yes
-		owner = {
-			change_societal_value = { type = offensive_vs_defensive value = societal_value_minor_move_to_left }
-			change_societal_value = { type = belligerent_vs_conciliatory value = societal_value_minor_move_to_left }
-		}
-	}
-}
-
 REPLACE_OR_CREATE:default_rebel_demand = {
 	trigger = {
 		always = yes
@@ -223,30 +190,5 @@ REPLACE_OR_CREATE:default_rebel_demand = {
 	concession_effect = {
 		pacify_rebel_pops = yes
 		owner = { add_legitimacy = legitimacy_severe_penalty }
-	}
-}
-
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/rebel_demands/d009_golden_century_rebel_demands.txt
-#P:A TODO Review imported vanilla file (1.4.7)
-REPLACE_OR_CREATE:rebel_demand_gc_flashpoint_estates = {	# golden_century_events.40 - flashpoint revolt of the privileged estates
-	trigger = { always = no }
-
-	concession_effect = {
-		pacify_rebel_pops = yes
-		owner = {
-			add_legitimacy = legitimacy_ultimate_penalty
-			add_country_modifier = {
-				modifier = major_concessions_modifier
-				mode = replace
-				years = modifier_duration_years_normal
-			}
-			change_societal_value = { type = centralization_vs_decentralization value = societal_value_huge_move_to_right }
-		}
-	}
-
-	victory_effect = {
-		add_legitimacy = legitimacy_extreme_penalty
-		change_societal_value = { type = serfdom_vs_free_subjects value = societal_value_huge_move_to_left }
-		change_societal_value = { type = centralization_vs_decentralization value = societal_value_huge_move_to_right }
 	}
 }

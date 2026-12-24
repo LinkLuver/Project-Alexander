@@ -1,6 +1,6 @@
 ﻿#P:A Vanilla objects Project Alexander keeps, in its own version, over PA: Core. Each section names the vanilla file and the game version its text was last matched to, the base for the next patch's 3-way diff.
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/international_organization_triggers.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/international_organization_triggers.txt
 ##############################################
 # Personal Unions International Organization #
 ##############################################
@@ -130,7 +130,7 @@ REPLACE_OR_CREATE:policy_is_voting_target = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/00_clothing_triggers.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/00_clothing_triggers.txt
 #P:A TODO Manual cleanup of file required
 # CORE TRIGGERS
 REPLACE_OR_CREATE:portrait_clothing_trigger = {
@@ -207,6 +207,11 @@ REPLACE_OR_CREATE:portrait_is_ruler_of_trigger = {
 
 REPLACE_OR_CREATE:portrait_cannot_wear_armor_trigger = {
 	# Will remove armor and helmet if true
+	trigger_if = {
+		#limit = { portrait_military_order_trigger = yes } #P:A Removed vanilla reference
+		limit = { always = no } #P:A Removed vanilla reference
+		always = no
+	}
 	OR = {
 		# Various reasons from being blocked
 		is_adult = no
@@ -274,6 +279,7 @@ REPLACE_OR_CREATE:portrait_wear_armor_trigger = {
 				}
 			}
 		}
+		#portrait_military_order_trigger = yes #P:A Removed vanilla reference; TODO Not sure: vanilla 1.4.10 requires portrait_military_order_trigger, which PA lacks, so this is left out
 	}
 }
 
@@ -451,7 +457,7 @@ REPLACE_OR_CREATE:portrait_clergy_trigger = {
 				any_ruling_countries = { government_type = government_type:theocracy }
 			}
 		}
-		NOT = {
+		NOR = {
 			any_ruling_countries = {
 				OR = {
 					#has_reform = government_reform:military_order_reform #P:A Removed vanilla reference
@@ -459,6 +465,12 @@ REPLACE_OR_CREATE:portrait_clergy_trigger = {
 					government_type = government_type:republic
 				}
 			}
+			# Grand Masters of military religious orders are clergy by estate
+			# but not by appearance — they're soldier-bishops.  Excluding them
+			# here drops them out of the mitre / bishop's-hat pool, letting
+			# the wear-armor and wear-helmet triggers carry them into the
+			# crusader-knight look that mirrors military_order_reform rulers.
+			#portrait_military_order_trigger = yes #P:A Removed vanilla reference
 		}
 	}
 }
@@ -635,7 +647,7 @@ REPLACE_OR_CREATE:portrait_scarred_trigger = {
 	has_trait = scarred
 }
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/00_event_illustration_triggers.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/00_event_illustration_triggers.txt
 REPLACE_OR_CREATE:event_illustration_background_trigger = {
 	
 	# location
@@ -751,7 +763,10 @@ REPLACE_OR_CREATE:event_illustration_foreground_trigger = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/building_triggers.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/building_triggers.txt
+#P:A TODO Not sure: no exact older vanilla copy exists for these, so PA's own edits could not be told apart
+#P:A   from vanilla's changes. Check the diff of:
+#P:A   is_no_longer_capital
 #P:A TODO Manual cleanup of file required
 REPLACE_OR_CREATE:is_adjacent_to_owned_or_subject_owns = {
 	custom_tooltip = {
@@ -798,12 +813,32 @@ REPLACE_OR_CREATE:show_production_building_trigger = {
 
 REPLACE_OR_CREATE:is_no_longer_capital = {
 	location ?= {
+		counts_as_capital = no
+		owner ?= { in_civil_war = no }
+	}
+}
+
+REPLACE_OR_CREATE:country_has_no_other_copy_of_building = {
+	custom_tooltip = {
+		text = country_has_no_other_copy_of_building_tt
+		OR = {
+			has_building = building_type:$type$
+			owner ?= {
+				total_building_levels_including_construction:$type$ < 1
+				NOT = { has_building_in_capital_locations = building_type:$type$ }
+			}
+		}
+	}
+}
+
+REPLACE_OR_CREATE:is_no_longer_current_capital = {
+	location ?= {
 		is_capital = no
 		owner ?= { in_civil_war = no }
 	}
 }
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/cabinet_triggers.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/cabinet_triggers.txt
 REPLACE_OR_CREATE:cabinet_already_performing_same_task_on_target = {
 	custom_description = {
 		text = cabinet_already_performing_same_task_on_target_text
@@ -817,7 +852,7 @@ REPLACE_OR_CREATE:cabinet_already_performing_same_task_on_target = {
 	}
 }
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/character_background_triggers.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/character_background_triggers.txt
 #P:A TODO Review imported vanilla file (1.4.7)
 REPLACE_OR_CREATE:character_bg_use_general = {
 	OR = {
@@ -867,7 +902,7 @@ REPLACE_OR_CREATE:character_bg_use_peasants = {
 	has_estate = estate_type:peasants_estate
 }
 
-#P:A Vanilla 1.4.7 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/character_triggers.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/character_triggers.txt
 REPLACE_OR_CREATE:character_age_filter_trigger = {
 	age_in_years >= scope:min_value
 	age_in_years <= scope:max_value
@@ -951,9 +986,7 @@ REPLACE_OR_CREATE:has_religion_of_country_heir_law = {
 REPLACE_OR_CREATE:can_adopt_religion_of_country = {
     owner ?= $country$
     religion != $country$.religion
-    OR = {
-        is_religious_figure = no
-    }
+    NOT = { religious_figure ?= religious_figure:cardinal }
 }
 
 REPLACE_OR_CREATE:can_become_a_ruler = {
@@ -1099,7 +1132,23 @@ REPLACE_OR_CREATE:character_is_co_ruler_trigger = {
     }
 }
 
-#P:A Vanilla 1.4.7 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/country_triggers.txt
+REPLACE_OR_CREATE:invite_prince_candidate_trigger = {
+	is_alive = yes
+	trigger_if = {
+		limit = {
+			$RECIPIENT$ = {
+				ruler ?= { has_dynasty = yes }
+			}
+		}
+		has_dynasty = yes
+		dynasty = $RECIPIENT$.ruler.dynasty
+	}
+	is_adult = yes
+	is_female = no
+	modifier:blocked_from_character_interactions = no
+}
+
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/country_triggers.txt
 #P:A TODO Manual cleanup of file required
 REPLACE_OR_CREATE:country_can_ennoble_trigger = {
 	OR = {
@@ -1212,18 +1261,7 @@ REPLACE_OR_CREATE:is_subject_which_can_ally_target = {
 		object = $target$
 		is_subject = yes
 		exists = root.top_overlord
-		trigger_if = {
-			limit = { is_subject_type = appanage }
-			$target$ = {
-				is_subject = yes
-				exists = top_overlord
-				exists = root.top_overlord
-				top_overlord = root.top_overlord
-			}
-		}
-		trigger_else = {
-			always = no
-		}
+		always = no #P:A Removed special case for appanages, the only subjects that could ally
 	}
 }
 
@@ -1781,7 +1819,19 @@ REPLACE_OR_CREATE:is_leader_of_any_league = {
 	always = no #P:A Removed vanilla reference
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/culture_triggers.txt
+REPLACE_OR_CREATE:is_junior_partner = {
+	exists = union
+	union ?= {
+		NOT = {
+			country_has_special_status = {
+				type = special_status:senior_partner
+				country = prev
+			}
+		}
+	}
+}
+
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/culture_triggers.txt
 #P:A TODO Manual cleanup of file required
 REPLACE_OR_CREATE:is_culture_native_american = { #For Cultures
 	custom_tooltip = {
@@ -1790,7 +1840,39 @@ REPLACE_OR_CREATE:is_culture_native_american = { #For Cultures
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/disaster_triggers.txt
+REPLACE_OR_CREATE:culture_meets_tolerate_size_threshold = {
+	OR = {
+		culture_percentage_in_country = {
+			culture = $culture$
+			value >= 0.01
+		}
+		culture_population_in_country = {
+			culture = $culture$
+			value >= 1000
+		}
+		any_estate = {
+			dominant_culture ?= { this = $culture$ }
+		}
+	}
+}
+
+REPLACE_OR_CREATE:culture_meets_accept_size_threshold = {
+	OR = {
+		culture_percentage_in_country = {
+			culture = $culture$
+			value >= 0.025
+		}
+		culture_population_in_country = {
+			culture = $culture$
+			value >= 1000
+		}
+		any_estate = {
+			dominant_culture ?= { this = $culture$ }
+		}
+	}
+}
+
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/disaster_triggers.txt
 REPLACE_OR_CREATE:reform_society_end_trigger = {
 	societal_value:centralization_vs_decentralization < -80
 	had_disaster_for_years = {
@@ -1898,7 +1980,7 @@ REPLACE_OR_CREATE:coup_attempt_end_trigger = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/exploration_triggers.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/exploration_triggers.txt
 #P:A TODO Manual cleanup of file required
 REPLACE_OR_CREATE:country_can_start_exploration_trigger = {
 	modifier:may_explore = yes
@@ -1913,7 +1995,7 @@ REPLACE_OR_CREATE:country_can_start_exploration_trigger = {
 						has_game_rule = western_exploration_only
 					}
 					#this != c:PAP #P:A Removed vanilla reference
-					not = { has_preference_tag = "warfare" }
+					not = { has_preference_tag = "land" }
 					OR = {
 						capital.continent = continent:europe
 						and = {
@@ -1956,14 +2038,15 @@ REPLACE_OR_CREATE:discovered_route_to_india = {
 	has_discovered_area = area:gulf_of_africa_sea
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/location_triggers.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/location_triggers.txt
 #P:A TODO Manual cleanup of file required
 REPLACE_OR_CREATE:has_any_disease_present = {
 	#OR = {
-		disease_presence = {
-			disease = disease:bubonic_plague
-			value >= 0.1
-		}
+		#disease_presence = { #P:A Removed vanilla reference
+			#disease = disease:bubonic_plague
+			#value >= 0.1
+		#}
+		always = no #P:A Removed vanilla reference
 	#}
 }
 
@@ -2124,7 +2207,7 @@ REPLACE_OR_CREATE:rural_illustration_trigger = {
 	is_city = no
 }
 
-#P:A Vanilla 1.4.7 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/international_organization_triggers.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/international_organization_triggers.txt
 # Vanilla scripted triggers restored because vanilla files the mod still loads call them, while
 # the vanilla file that defined them is emptied (international_organization_triggers.txt,
 # situation_triggers.txt) or the mod's override dropped them (character_triggers.txt).
@@ -2321,7 +2404,7 @@ REPLACE_OR_CREATE:law_can_be_initiated_by_members = {
 	always = no #P:A Removed vanilla reference
 }
 
-#P:A Vanilla 1.4.7 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/situation_triggers.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/situation_triggers.txt
 #P:A Restored vanilla entry from situation_triggers.txt, emptied: it depends on the Japanese shogunate
 REPLACE_OR_CREATE:is_japanese_emperor_or_shogun = {
 	always = no #P:A Removed vanilla reference
@@ -2332,13 +2415,13 @@ REPLACE_OR_CREATE:is_japanese_emperor_or_shogun = {
 #	always = no #P:A Removed vanilla reference
 #}
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/pop_triggers.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/pop_triggers.txt
 #P:A TODO Manual cleanup of file required
 REPLACE_OR_CREATE:is_gaelic_clans = {
 	always = no
 }
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/province_triggers.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/province_triggers.txt
 REPLACE_OR_CREATE:privilege_events_100_is_in_bad_shape = { # when adjusting this, adjust privilege_events.101.tt as well
 	OR = {
 		is_starving = yes
@@ -2346,7 +2429,7 @@ REPLACE_OR_CREATE:privilege_events_100_is_in_bad_shape = { # when adjusting this
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/religion_triggers.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/religion_triggers.txt
 #Excommunication Triggers
 REPLACE_OR_CREATE:is_excommunicated = {
 	custom_description = {
@@ -2504,7 +2587,7 @@ REPLACE_OR_CREATE:location_can_be_settled = { #location scope with scope:actor a
 	dominant_religion = scope:actor.religion
 }
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/resolution_triggers.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/resolution_triggers.txt
 REPLACE_OR_CREATE:is_proposal = {
 	custom_description = {
 		text = is_proposal_text
@@ -2537,7 +2620,7 @@ REPLACE_OR_CREATE:is_vote = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/unit_triggers.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/unit_triggers.txt
 #P:A TODO Manual cleanup of file required
 REPLACE_OR_CREATE:sub_unit_called_knights_trigger = {
 	owner ?= {
@@ -2564,7 +2647,7 @@ REPLACE_OR_CREATE:sub_unit_called_cataphracts_trigger = {
 	always = no #P:A Removed vanilla reference
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/war_triggers.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/war_triggers.txt
 #P:A TODO Manual cleanup of file required
 REPLACE_OR_CREATE:is_religious_war = {
 	custom_description = {
@@ -2591,7 +2674,7 @@ REPLACE_OR_CREATE:casus_belli_forbids_normal_subjugation_tributary = {
 	}
 }
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/work_of_art_triggers.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/work_of_art_triggers.txt
 REPLACE_OR_CREATE:imperial_work_of_art_can_be_moved = {
 	exists = $work_of_art$
 	$work_of_art$ = {
@@ -2603,7 +2686,7 @@ REPLACE_OR_CREATE:imperial_work_of_art_can_be_moved = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/game_triggers.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_triggers/game_triggers.txt
 REPLACE_OR_CREATE:game_has_missions_enabled = { #P:A Vanilla Entry
 	NOT = { has_game_rule = mission_packs_disabled }
 	#General check for all types of mission

@@ -1,6 +1,6 @@
 ﻿#P:A Vanilla objects Project Alexander keeps, in its own version, over PA: Core. Each section names the vanilla file and the game version its text was last matched to, the base for the next patch's 3-way diff.
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_relations/agitate_for_liberty.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_relations/agitate_for_liberty.txt
 REPLACE_OR_CREATE:agitate_for_liberty =  { 
 	type = diplomacy
 	relation_type = oneway
@@ -13,6 +13,7 @@ REPLACE_OR_CREATE:agitate_for_liberty =  {
     }
 
 	diplomatic_cost_offer = agitate_for_liberty_cost
+	break_on_not_spying = yes
 
     institution_spread_to_second = monthly_institution_spread_mild
 
@@ -44,7 +45,7 @@ REPLACE_OR_CREATE:agitate_for_liberty =  {
 	}
 }	
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_relations/alliance.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_relations/alliance.txt
 #P:A TODO Manual cleanup of file required
 REPLACE_OR_CREATE:alliance = { 
 	type = diplomacy
@@ -77,14 +78,26 @@ REPLACE_OR_CREATE:alliance = {
 	diplomatic_capacity_cost = alliance_upkeep_cost
 
     favors_to_first = {
-        value = 1
-        add = "scope:first.relative_military_strength(scope:second)"
+        add = {
+            desc = "ALLIANCE_FAVORS_BASE"
+            value = 1
+        }
+        add = {
+            desc = "ALLIANCE_FAVORS_RELATIVE_STRENGTH"
+            value = "scope:first.relative_military_strength(scope:second)"
+        }
         divide = 12
     }
 
     favors_to_second = {
-        value = 1
-        add = "scope:second.relative_military_strength(scope:first)"
+        add = {
+            desc = "ALLIANCE_FAVORS_BASE"
+            value = 1
+        }
+        add = {
+            desc = "ALLIANCE_FAVORS_RELATIVE_STRENGTH"
+            value = "scope:second.relative_military_strength(scope:first)"
+        }
         divide = 12
     }
 
@@ -246,28 +259,6 @@ REPLACE_OR_CREATE:alliance = {
         threatening_rivals = 20
     }
     wants_to_give = {
-        if = {
-            #Actor needs to be close and relativly big
-            limit = {
-                scope:recipient = {
-                    border_distance_to = {
-                        country = scope:actor
-                        value < 150
-                    }
-                    relative_strength = {
-                        target = scope:actor
-                        value < 0.60
-                    }
-                }
-            }
-            add = {
-                desc = "NEEDS_ALLIES_AGAINST_STRONG_RIVALS_AND_NEIGHBOURS"
-                # Check if the country needs allies at all
-                value = scope:recipient.country_needs_allies_value
-                max = 25
-                min = 0
-            }
-        }
         scope:actor = {
             add = {
                 desc = "COALITION_GRADE_ANTAGONISM_TOWARDS_THEM"
@@ -277,7 +268,16 @@ REPLACE_OR_CREATE:alliance = {
                             not = { is_subject_or_below_of = scope:actor }
                         }
                         subtract = {
+                            desc = "[country_strength|e]"
                             value = country_strength
+                            divide = {
+                                value = 1
+                                add = {
+                                    value = "border_distance_to(scope:actor)"
+                                    divide = 600
+                                }
+                                min = 1
+                            }
                         }
                     }
                     if = {
@@ -292,37 +292,64 @@ REPLACE_OR_CREATE:alliance = {
                 }
             }
         }
+
         if = {
             limit = {
-                scope:actor = {
-                    any_current_war = {
-                        NOT = {
-                            is_on_same_side = {
-                                country = scope:actor
-                                target = scope:recipient
+                exists = scope:recipient
+            }
+            if = {
+                #Actor needs to be close and relativly big
+                limit = {
+                    scope:recipient = {
+                        border_distance_to = {
+                            country = scope:actor
+                            value < 150
+                        }
+                        relative_strength = {
+                            target = scope:actor
+                            value < 0.60
+                        }
+                    }
+                }
+                add = {
+                    desc = "NEEDS_ALLIES_AGAINST_STRONG_RIVALS_AND_NEIGHBOURS"
+                    # Check if the country needs allies at all
+                    value = scope:recipient.country_needs_allies_value
+                    max = 25
+                    min = 0
+                }
+            }
+            if = {
+                limit = {
+                    scope:actor = {
+                        any_current_war = {
+                            NOT = {
+                                is_on_same_side = {
+                                    country = scope:actor
+                                    target = scope:recipient
+                                }
                             }
                         }
                     }
                 }
-            }
-            add = {
-                desc = "ACTOR_IS_IN_DIFFERENT_WARS"
-                value = -100
-            }
-        }
-
-        if = {
-            limit = {
-                "scope:recipient.opinion(scope:actor)" < 150
-                "scope:recipient.conquer_desire(scope:actor)" > 20
-                scope:recipient = {
-                    is_neighbor_of = scope:actor
+                add = {
+                    desc = "ACTOR_IS_IN_DIFFERENT_WARS"
+                    value = -100
                 }
             }
-            add = {
-                desc = "RECIPIENTS_DESIRES_ACTORS_LOCATIONS"
-                value = "scope:recipient.conquer_desire(scope:actor)"
-                multiply = -1
+            if = {
+                limit = {
+                    "scope:recipient.opinion(scope:actor)" < 150
+                    "scope:recipient.conquer_desire(scope:actor)" > 20
+                    scope:recipient = {
+                        is_neighbor_of = scope:actor
+                    }
+                }
+                add = {
+                    desc = "RECIPIENTS_DESIRES_ACTORS_LOCATIONS"
+                    value = "scope:recipient.conquer_desire(scope:actor)"
+                    multiply = -1
+                }
                 if = {
                     limit = {
                         scope:recipient = {
@@ -330,48 +357,49 @@ REPLACE_OR_CREATE:alliance = {
                         }
                     }
                     add = {
+                        desc = "DESIRES_LOCATIONS_TT_DESC"
                         value = "scope:recipient.num_of_locations_with_high_conquer_desire(scope:actor)"
                         multiply = -5
                     }
                 }
             }
-        }
-
-        if = {
-            limit = {
-                #exists = situation:rise_of_the_ottomans.var:strongest_beylik_variable #P:A Removed vanilla reference
-                #scope:actor ?= situation:rise_of_the_ottomans.var:strongest_beylik_variable #P:A Removed vanilla reference
-                #exists = situation:rise_of_the_ottomans.var:second_strongest_strongest_beylik_variable #P:A Removed vanilla reference
-                #scope:recipient ?= situation:rise_of_the_ottomans.var:second_strongest_strongest_beylik_variable #P:A Removed vanilla reference
-            	always = no #P:A Removed vanilla reference
-            }
-            add = {
-                value = -1000
-                desc = "CHALLENGER_BEYLIK"
-            }
-        }
-
-        add = {
-            desc = "RECIPIENT_WOULD_NEED_TO_PAY_FOR_DIPLOMACY"
-            value = scope:recipient.diplomatic_capacity_without_maintenance
-            subtract = scope:recipient.used_diplomatic_capacity
-            subtract = "scope:recipient.diplomatic_capacity_of_new_relation(scope:actor|scope:scripted_relation_type)"
             if = {
                 limit = {
-                    NOT = { scope:recipient.diplomatic_capacity_without_maintenance <= 0 }
+                    #situation:rise_of_the_ottomans = { has_variable = strongest_beylik_variable } #P:A Removed vanilla reference
+                    #situation:rise_of_the_ottomans = { has_variable = second_strongest_strongest_beylik_variable } #P:A Removed vanilla reference
+                    #scope:actor ?= situation:rise_of_the_ottomans.var:strongest_beylik_variable #P:A Removed vanilla reference
+                    #scope:recipient ?= situation:rise_of_the_ottomans.var:second_strongest_strongest_beylik_variable #P:A Removed vanilla reference
+                    always = no #P:A Removed vanilla reference
                 }
-                divide = scope:recipient.diplomatic_capacity_without_maintenance
+                add = {
+                    value = -1000
+                    desc = "CHALLENGER_BEYLIK"
+                }
             }
-            max = 0
-            multiply = 100
+            add = {
+                desc = "RECIPIENT_WOULD_NEED_TO_PAY_FOR_DIPLOMACY"
+                value = scope:recipient.diplomatic_capacity_without_maintenance
+                subtract = scope:recipient.used_diplomatic_capacity
+                subtract = "scope:recipient.diplomatic_capacity_of_new_relation(scope:actor|scope:scripted_relation_type)"
+                multiply = 100
+                if = {
+                    limit = {
+                        NOT = { scope:recipient.diplomatic_capacity_without_maintenance <= 0 }
+                    }
+                    divide = scope:recipient.diplomatic_capacity_without_maintenance
+                }
+                max = 0
+            }
+            add = {
+                desc = "COMMON_RIVALS"
+                value = "scope:recipient.num_of_common_rivals(scope:actor)"
+                max = 3
+                multiply = 5
+            }
         }
 
-        add = {
-            desc = "COMMON_RIVALS"
-            value = "scope:recipient.num_of_common_rivals(scope:actor)"
-            max = 3
-            multiply = 5
-        }
+
+
     }
 
     wants_to_keep_diplo_chance = {
@@ -436,6 +464,7 @@ REPLACE_OR_CREATE:alliance = {
                         }
                     }
                     add = {
+                        desc = "DESIRES_LOCATIONS_TT_DESC"
                         value = "scope:actor.num_of_locations_with_high_conquer_desire(scope:recipient)"
                         multiply = -2.5
                     }
@@ -556,7 +585,7 @@ REPLACE_OR_CREATE:alliance = {
 	}
 }	
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/scripted_relations/anti_coalition_treaty.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_relations/anti_coalition_treaty.txt
 REPLACE_OR_CREATE:anti_coalition_treaty =  { 
 	type = diplomacy
 	relation_type = oneway
@@ -579,7 +608,7 @@ REPLACE_OR_CREATE:anti_coalition_treaty =  {
 	break_visible = { always = no }
 }	
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/scripted_relations/anti_piracy_agreement.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_relations/anti_piracy_agreement.txt
 REPLACE_OR_CREATE:anti_piracy_agreement =  { 
 	type = diplomacy
 	relation_type = oneway
@@ -672,7 +701,7 @@ REPLACE_OR_CREATE:anti_piracy_agreement =  {
 	}
 }	
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_relations/block_foreign_buildings.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_relations/block_foreign_buildings.txt
 REPLACE_OR_CREATE:block_foreign_building =  { 
 	type = diplomacy
 	relation_type = oneway
@@ -708,9 +737,6 @@ REPLACE_OR_CREATE:block_foreign_building =  {
 
 	}
 	
-	 will_expire_trigger = {
-		scope:first = { opinion = { target = scope:second value > 100 } }
-    }
 
 	request_visible = { always = no }
 	use_with_enemies = yes
@@ -761,7 +787,7 @@ REPLACE_OR_CREATE:block_foreign_building =  {
 	}
 }	
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_relations/corrupt_officials.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_relations/corrupt_officials.txt
 REPLACE_OR_CREATE:corrupt_officials =  {
 	type = diplomacy
 	block_when_at_war = no
@@ -793,13 +819,18 @@ REPLACE_OR_CREATE:corrupt_officials =  {
 
 	request_visible = { always = no }
 	break_visible = { always = no }
+	wants_to_give_diplo_chance = {
+		want_to_subvert = 1
+	}
 }	
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_relations/deny_market_access.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_relations/deny_market_access.txt
 REPLACE_OR_CREATE:deny_market_access =  { 
 	type = diplomacy
 	relation_type = oneway
-	trade_to_second = -0.33
+	trade_to_second = -0.15
+	uses_diplo_capacity = giving
+	diplomatic_capacity_cost = deny_market_access_upkeep_cost
 	category = {
 		offer = CATEGORY_ECONOMY_ACTIONS
 		cancellation = CATEGORY_ECONOMY_ACTIONS
@@ -810,19 +841,17 @@ REPLACE_OR_CREATE:deny_market_access =  {
 	relation_type_for_ai = hostile
 
 	visible = {
-		scope:recipient = {
-			not = { 
-				is_subject_of = scope:actor
-			}
-		}
+		always = yes
 	}
 
 	request_visible = { always = no }
+	use_with_enemies = yes
 
 	offer_enabled = {
 		scope:recipient = { has_markets = yes }
 		NOT = { scope:actor = { is_allied_with = { target = scope:recipient } } }
 		NOT = { scope:actor = { is_subject_of = scope:recipient } }
+		NOT = { scope:recipient = { is_subject_of = scope:actor } }
 		NOT = {
 			scope:actor = {
 				has_diplomacy_with = {
@@ -844,6 +873,40 @@ REPLACE_OR_CREATE:deny_market_access =  {
 		or = {
 			scope:first = { is_allied_with = { target = scope:second } }
 			scope:first = { is_subject_of = scope:second }
+			scope:second = { is_subject_of = scope:first }
+		}
+	}
+	wants_to_keep = {
+		add = -10
+		add = {
+			if = {
+				limit = {
+					scope:actor = { has_markets = yes }
+					scope:recipient = { is_rival_of = scope:actor }
+				}
+				value = 20
+			}
+		}
+		add = {
+			if = {
+				limit = {
+					scope:actor = { has_markets = yes }
+					scope:recipient = { is_neighbor_of_country_or_across_one_seazone = scope:actor }
+				}
+				value = 20
+			}
+		}
+		add = {
+			if = {
+				limit = {
+					scope:recipient = {
+						NOT = {
+							any_market_present_in_country = { owner = scope:actor }
+						}
+					}
+				}
+				value = -100
+			}
 		}
 	}
 
@@ -855,6 +918,7 @@ REPLACE_OR_CREATE:deny_market_access =  {
 
 				every_merchant_in_market = {
 					limit = {
+						not = { this = scope:actor }
 						not = { this = scope:recipient }
 						not = { is_subject_of = scope:actor }
 						scope:market = {
@@ -897,7 +961,7 @@ REPLACE_OR_CREATE:deny_market_access =  {
 	}
 }	
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_relations/divert_trade.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_relations/divert_trade.txt
 #P:A TODO Manual cleanup of file required
 REPLACE_OR_CREATE:divert_trade =  { 
 	type = subject
@@ -913,7 +977,7 @@ REPLACE_OR_CREATE:divert_trade =  {
 	visible = {
 		scope:recipient = {
 			#NOT = { is_subject_type = hanseatic_member } #P:A Removed vanilla reference
-			NOT = { is_subject_type = appanage }
+			#NOT = { is_subject_type = appanage } #P:A Removed vanilla reference
 		}			
 	}
 
@@ -928,7 +992,7 @@ REPLACE_OR_CREATE:divert_trade =  {
 	break_visible = { always = no }
 }
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/scripted_relations/embargo_nation.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_relations/embargo_nation.txt
 REPLACE_OR_CREATE:embargo_nation = { 
 	type = diplomacy
 	relation_type = oneway
@@ -1001,7 +1065,7 @@ REPLACE_OR_CREATE:embargo_nation = {
     }
 }	
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/scripted_relations/enforced_tariff_exemption.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_relations/enforced_tariff_exemption.txt
 #P:A TODO Review imported vanilla file (1.4.7)
 REPLACE_OR_CREATE:enforced_tariff_exemption = {
 	type = diplomacy
@@ -1065,7 +1129,7 @@ REPLACE_OR_CREATE:enforced_tariff_exemption = {
 	}
 }
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/scripted_relations/exclusive_trade_rights_with_isolated.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_relations/exclusive_trade_rights_with_isolated.txt
 REPLACE_OR_CREATE:exclusive_trade_rights_with_isolated =  { 
 	type = diplomacy
 	relation_type = oneway
@@ -1107,7 +1171,7 @@ REPLACE_OR_CREATE:exclusive_trade_rights_with_isolated =  {
 }	
  
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_relations/fleet_basing_rights.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_relations/fleet_basing_rights.txt
 REPLACE_OR_CREATE:fleet_basing_rights =  { 
 	type = diplomacy
 	relation_type = oneway
@@ -1131,6 +1195,9 @@ REPLACE_OR_CREATE:fleet_basing_rights =  {
     institution_spread_to_second = monthly_institution_spread_weak
 
     relation_type_for_ai = friendly
+	will_expire_trigger = {
+	    scope:first = { has_ports = no }
+	}
 
 	offer_enabled = {
         scope:actor = {
@@ -1146,13 +1213,16 @@ REPLACE_OR_CREATE:fleet_basing_rights =  {
             }
             OR = {
                 is_subject = no
-                AND = {
-                    is_subject = yes
-                    not = { overlord = scope:actor }
-                    subject_type = {
-                        gives_fleet_basing_rights = no
+                trigger_if = {
+                    limit = { is_subject = yes }
+                    AND = {
+                        not = { overlord = scope:actor }
+                        subject_type = {
+                            gives_fleet_basing_rights = no
+                        }
                     }
                 }
+                trigger_else = { always = no }
             }
         }
 	}
@@ -1167,13 +1237,16 @@ REPLACE_OR_CREATE:fleet_basing_rights =  {
             has_limited_diplomacy = no
             OR = {
                 is_subject = no
-                AND = {
-                    is_subject = yes
-                    not = { overlord = scope:recipient }
-                    subject_type = {
-                        gives_fleet_basing_rights = no
+                trigger_if = {
+                    limit = { is_subject = yes }
+                    AND = {
+                        not = { overlord = scope:recipient }
+                        subject_type = {
+                            gives_fleet_basing_rights = no
+                        }
                     }
                 }
+                trigger_else = { always = no }
             }
             not = { receives_fleet_basing_rights_from = scope:recipient }
         }
@@ -1206,7 +1279,7 @@ REPLACE_OR_CREATE:fleet_basing_rights =  {
     }
 }	
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_relations/fondaco_rights.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_relations/fondaco_rights.txt
 REPLACE_OR_CREATE:fondaco_rights =  {
 	type = diplomacy
 	relation_type = oneway	
@@ -1222,8 +1295,13 @@ REPLACE_OR_CREATE:fondaco_rights =  {
 
 	visible = {
 		scope:recipient = {
-			is_merchant_republic = yes
-			culture = { has_culture_group = culture_group:italian_group }
+			OR = {
+				AND = {
+					is_merchant_republic = yes
+					culture = { has_culture_group = culture_group:italian_group }
+				}
+				#has_policy = ara_consulate_sea #P:A Removed vanilla reference
+			}
 			within_diplomatic_range = scope:actor
 		}
 	}
@@ -1232,6 +1310,7 @@ REPLACE_OR_CREATE:fondaco_rights =  {
 		OR = {
 			scope:recipient = {
 				NOT = { has_reform = government_reform:merchant_republic }
+				#NOT = { has_policy = ara_consulate_sea } #P:A Removed vanilla reference
 			}
 			scope:actor = {
 				OR = {
@@ -1304,7 +1383,7 @@ REPLACE_OR_CREATE:fondaco_rights =  {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_relations/food_access.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_relations/food_access.txt
 REPLACE_OR_CREATE:food_access =  { 
 	type = diplomacy
 	relation_type = oneway
@@ -1312,6 +1391,7 @@ REPLACE_OR_CREATE:food_access =  {
     break_on_war = yes
     annulled_by_peace_treaty = yes
     annullment_favours_required = 5
+	show_break_alert = yes
     food_access = yes
     receiving_color = define:NMapColors|DIPLOMACY_FOOD_ACCESS_COLOR
     category = {
@@ -1366,6 +1446,11 @@ REPLACE_OR_CREATE:food_access =  {
             not = { is_fighting_war_together_with = scope:recipient }
         }
 	}
+	cancel_enabled = {
+	    scope:actor = {
+	        not = { has_truce_with = scope:recipient }
+	    }
+	}
 
     wants_to_receive_diplo_chance = {
         base = 10
@@ -1395,18 +1480,73 @@ REPLACE_OR_CREATE:food_access =  {
         if = {
             limit = {
                 scope:actor = {
-                    at_war = no                  
+                    receiving_scripted_relation = {
+                        target = scope:recipient
+                        type = relation_type:food_access
+                    }
+                    NOT = {
+                        giving_scripted_relation = {
+                            target = scope:recipient
+                            type = relation_type:food_access
+                        }
+                    }
                 }
             }
-            add = -10
+            if = {
+                limit = {
+                    scope:actor = {
+                        at_war = no
+                    }
+                }
+                add = {
+                    desc = "FOOD_ACCESS_KEEP_AT_PEACE"
+                    value = -10
+                }
+            }
+            else = {
+                add = {
+                    desc = "FOOD_ACCESS_KEEP_AT_WAR"
+                    value = 10
+                }
+            }
         }
         else = {
-            add = 10
+            add = {
+                desc = "BASE"
+                value = 20
+            }
+            add = {
+                desc = "DIPLOREASON_NEGATIVE_OPINION"
+                value = "scope:actor.opinion(scope:recipient)"
+                max = 0
+            }
+            if = {
+                limit = {
+                    scope:recipient = {
+                        is_rival_of = scope:actor
+                    }
+                }
+                add = {
+                    desc = "game_concept_rival"
+                    value = -100
+                }
+            }
+            if = {
+                limit = {
+                    scope:actor = {
+                        wants_to_attack = scope:recipient
+                    }
+                }
+                add = {
+                    desc = "WANTS_TO_ATTACK"
+                    value = -100
+                }
+            }
         }
     }
 }	
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_relations/forced_divert_trade.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_relations/forced_divert_trade.txt
 #P:A TODO Manual cleanup of file required
 REPLACE_OR_CREATE:forced_divert_trade =  { 
 	type = diplomacy
@@ -1582,62 +1722,10 @@ REPLACE_OR_CREATE:forced_divert_trade =  {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_relations/grant_administrative_autonomy.txt
-#P:A TODO Manual cleanup of file required
-REPLACE_OR_CREATE:appanage_grant_admin_autonomy =  { # Mirror Divert Trade
-	type = subject
-	category = {
-		offer = CATEGORY_SUBJECT_ACTIONS
-		cancellation = CATEGORY_SUBJECT_ACTIONS
-	}
-	break_on_war = yes
-	relation_type = oneway
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_relations/grant_administrative_autonomy.txt
+#P:A Removed vanilla entry: appanage_grant_admin_autonomy
 
-	visible = {
-		scope:actor = {
-			#has_reform = government_reform:french_feudal_nobility #P:A Removed vanilla reference
-			is_human = yes
-			always = no #P:A Removed vanilla reference
-		}	
-		scope:recipient = {
-			is_subject_type = appanage
-			is_subject_of = scope:actor
-		}		
-	}	
-	
-	
-	offer_enabled = {
-		scope:recipient = {
-			at_war = no
-		}		
-	}	
-	
-	offer_effect = {
-		scope:actor = {
-			add_prestige = prestige_mild_penalty
-			change_societal_value = { 
-				type = centralization_vs_decentralization	
-				value = societal_value_tiny_move_to_right	
-			}			
-			reverse_add_opinion = {
-				target = scope:recipient
-				modifier = opinion_granted_appanage_admin_autonomy
-			}	
-		}	
-	}
-	cancel_effect = {
-		scope:recipient = {
-			remove_opinion = {
-				target = scope:actor
-				modifier = opinion_granted_appanage_admin_autonomy
-			}	
-		}	
-	}
-	request_visible = { always = no }
-	break_visible = { always = no }	
-}	
-
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_relations/guarantee.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_relations/guarantee.txt
 REPLACE_OR_CREATE:guarantee =  { 
 	type = diplomacy
 	relation_type = oneway
@@ -1649,6 +1737,7 @@ REPLACE_OR_CREATE:guarantee =  {
     annullment_favours_required = 10
     called_in_defensively = giving
     receiving_color = define:NMapColors|DIPLOMACY_GUARANTEE_COLOR
+	diplomatic_map_stripe = yes
     category = {
         offer = CATEGORY_FRIENDLY_ACTIONS
         request = CATEGORY_FRIENDLY_ACTIONS
@@ -1728,6 +1817,12 @@ REPLACE_OR_CREATE:guarantee =  {
             scope:second = {
                 is_great_power = yes
             }
+            scope:first = {
+                has_limited_diplomacy = yes
+            }
+            scope:second = {
+                has_limited_diplomacy = yes
+            }
         }
     }
 
@@ -1748,6 +1843,10 @@ REPLACE_OR_CREATE:guarantee =  {
             limit = {
                 scope:first = {
                     country_rank_level = scope:second.country_rank_level
+                    has_limited_diplomacy = no
+                }
+                scope:second = {
+                    has_limited_diplomacy = no
                 }
             }
             scope:first = {
@@ -1804,17 +1903,20 @@ REPLACE_OR_CREATE:guarantee =  {
                 }
             }
         }
-
-        add = {
-            desc = "COMMON_RIVALS"
-            value = "scope:recipient.num_of_common_rivals(scope:actor)"
-            max = 3
-            multiply = 5
+        if = {
+            limit = { exists = scope:recipient }
+            add = {
+                desc = "COMMON_RIVALS"
+                value = "scope:recipient.num_of_common_rivals(scope:actor)"
+                max = 3
+                multiply = 5
+            }
         }
+
     }
 }	
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_relations/guarantee_vassal_independence.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_relations/guarantee_vassal_independence.txt
 REPLACE_OR_CREATE:guarantee_vassal_independence =  { 
 	type = diplomacy
 	relation_type = oneway
@@ -1849,6 +1951,9 @@ REPLACE_OR_CREATE:guarantee_vassal_independence =  {
         scope:actor = {
             not = { has_blocked_treaties = scope:recipient }
         }
+	}
+	wants_to_give_diplo_chance = {
+		want_to_subvert = 1
 	}
 
     wants_to_keep = {
@@ -1895,7 +2000,7 @@ REPLACE_OR_CREATE:guarantee_vassal_independence =  {
 
 }	
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/scripted_relations/iberian_wedding_pact.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_relations/iberian_wedding_pact.txt
 #P:A TODO Review imported vanilla file (1.4.7)
 REPLACE_OR_CREATE:iberian_wedding_pact = {
 	type = diplomacy
@@ -2044,7 +2149,7 @@ REPLACE_OR_CREATE:iberian_wedding_pact = {
 	}
 }
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/scripted_relations/inheritance_contract.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_relations/inheritance_contract.txt
 #P:A TODO Review imported vanilla file (1.4.7)
 REPLACE_OR_CREATE:inheritance_contract = {
 	type = diplomacy
@@ -2192,7 +2297,7 @@ REPLACE_OR_CREATE:inheritance_contract = {
 	}
 }
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/scripted_relations/knowledge_sharing.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_relations/knowledge_sharing.txt
 REPLACE_OR_CREATE:knowledge_sharing = {
 	type = subject
 	category = {
@@ -2219,7 +2324,7 @@ REPLACE_OR_CREATE:knowledge_sharing = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_relations/military_access.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_relations/military_access.txt
 REPLACE_OR_CREATE:military_access =  { 
 	type = diplomacy
 	relation_type = oneway
@@ -2282,6 +2387,11 @@ REPLACE_OR_CREATE:military_access =  {
             }
         }
 	}
+	cancel_enabled = {
+	    scope:actor = {
+	        not = { has_truce_with = scope:recipient }
+	    }
+	}
 
     request_declined_effect = {
         scope:actor = {
@@ -2323,13 +2433,14 @@ REPLACE_OR_CREATE:military_access =  {
             }
 
             add = {
+                desc = "WANTS_TO_ATTACK"
                 value = -100
             }
         }
     }
 }	
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_relations/military_sponsorship.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_relations/military_sponsorship.txt
 #P:A TODO Manual cleanup of file required
 REPLACE_OR_CREATE:military_sponsorship =  {
 	type = diplomacy
@@ -2471,10 +2582,6 @@ REPLACE_OR_CREATE:military_sponsorship =  {
 		OR = {
 			scope:first = {
 				OR = {
-					giving_scripted_relation = {
-						type = relation_type:block_foreign_building
-						target = scope:first
-					}
 					not = { religion = scope:second.religion }
 					modifier:target_of_military_sponsorships = yes
 					has_limited_diplomacy = yes
@@ -2482,7 +2589,10 @@ REPLACE_OR_CREATE:military_sponsorship =  {
 			}
 			scope:second = {
 				OR = {
-					has_limited_diplomacy = yes
+					giving_scripted_relation = {
+						type = relation_type:block_foreign_building
+						target = scope:first
+					}
 					not = { modifier:target_of_military_sponsorships = yes }
 					not = { religion = scope:first.religion }
 				}
@@ -2646,7 +2756,7 @@ REPLACE_OR_CREATE:military_sponsorship =  {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_relations/rein_in_junior_diplomacy.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_relations/rein_in_junior_diplomacy.txt
 #P:A TODO Manual cleanup of file required
 REPLACE_OR_CREATE:rein_in_junior_diplomacy =  { 
 	type = union
@@ -2819,7 +2929,7 @@ REPLACE_OR_CREATE:rein_in_junior_diplomacy =  {
 	}
 }	
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_relations/scutage.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_relations/scutage.txt
 #P:A TODO Manual cleanup of file required
 REPLACE_OR_CREATE:scutage =  { 
 	type = subject
@@ -2836,7 +2946,7 @@ REPLACE_OR_CREATE:scutage =  {
 		scope:recipient = {
 			country_type = location
 			overlord ?= scope:actor
-			NOT = { is_subject_type = appanage }
+			#NOT = { is_subject_type = appanage } #P:A Removed vanilla reference
 			#NOT = { is_subject_type = hanseatic_member } #P:A Removed vanilla reference
 			subject_loyalty > MIN_SUBJECT_LOYALTY_FOR_ACTION
 		}
@@ -2853,7 +2963,7 @@ REPLACE_OR_CREATE:scutage =  {
 	}
 }	
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/scripted_relations/send_officers.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_relations/send_officers.txt
 REPLACE_OR_CREATE:send_officers =  { 
 	type = subject
 	category = {
@@ -2884,7 +2994,7 @@ REPLACE_OR_CREATE:send_officers =  {
 	}
 }	
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_relations/sow_discontent.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_relations/sow_discontent.txt
 REPLACE_OR_CREATE:sow_discontent =  {
 	type = diplomacy
 	relation_type = oneway
@@ -2909,16 +3019,14 @@ REPLACE_OR_CREATE:sow_discontent =  {
 	request_visible = { always = no }
 	use_with_enemies = yes
 	break_visible = { always = no }
-
-
-	offer_enabled = {
-		scope:recipient = {
-			modifier:stability_investment >= 0.0
-		}
+	wants_to_give_diplo_chance = {
+		want_to_subvert = 1
 	}
+
+
 }	
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_relations/strengthen_family_ties.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_relations/strengthen_family_ties.txt
 #P:A TODO Manual cleanup of file required
 REPLACE_OR_CREATE:strengthen_family_ties =  { 
 	type = subject
@@ -2933,7 +3041,7 @@ REPLACE_OR_CREATE:strengthen_family_ties =  {
 	
 	visible = {
 		scope:recipient = {
-			NOT = { is_subject_type = appanage }
+			#NOT = { is_subject_type = appanage } #P:A Removed vanilla reference
 		}
 		scope:actor = {
 			#has_reform = government_reform:barony_rule_reform #P:A Removed vanilla reference
@@ -2953,7 +3061,7 @@ REPLACE_OR_CREATE:strengthen_family_ties =  {
 	break_visible = { always = no }
 }	
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_relations/support_heir.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_relations/support_heir.txt
 REPLACE_OR_CREATE:support_heir =  {
 	type = diplomacy
 	relation_type = oneway	
@@ -2996,6 +3104,9 @@ REPLACE_OR_CREATE:support_heir =  {
 
 	request_visible = { always = no }
 	break_visible = { always = no }
+	should_ai_offer_trigger = {
+		exists = scope:target
+	}
 
 	select_trigger = {
 		looking_for_a = character
@@ -3031,6 +3142,8 @@ REPLACE_OR_CREATE:support_heir =  {
 			is_heir = no
 			modifier:blocked_from_character_interactions = no
 			is_eligible_heir_baseline = scope:recipient	#is_eligible_heir won't work due to heir_is_allowed checking for characters selected by this diplo action already, which means it would mean the trigger is constantly wrong. Instead, we just check for the baseline independently from the country's succession law
+			is_religious_figure = no
+			is_artist = no
 			has_religion_of_country_heir_law = { country = scope:recipient }
 			is_female = no
 		}
@@ -3201,6 +3314,7 @@ REPLACE_OR_CREATE:support_heir =  {
 						scope:recipient = {
 							has_regent = yes
 							has_heir = no
+							NOT = { regency_type ?= regency_type:expedition_regency }
 						}
 					}
 					value = 150
@@ -3215,9 +3329,29 @@ REPLACE_OR_CREATE:support_heir =  {
 			}
 		}
 	}
+	wants_to_keep = {
+		value = -10
+		if = {
+			limit = {
+				scope:recipient = {
+					OR = {
+						AND = {
+							has_regent = yes
+							NOT = { regency_type ?= regency_type:expedition_regency }
+						}
+						heir ?= {
+							has_variable = home_country
+							var:home_country ?= scope:actor
+						}
+					}
+				}
+			}
+			value = 10
+		}
+	}
 }
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/scripted_relations/support_loyalists.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_relations/support_loyalists.txt
 REPLACE_OR_CREATE:support_loyalists =  { 
 	type = subject
 	category = {
@@ -3230,24 +3364,14 @@ REPLACE_OR_CREATE:support_loyalists =  {
     institution_spread_to_second = monthly_institution_spread_weak
 	
 	visible = {
-		OR = {
-			scope:recipient = {
-				NOT = { is_subject_type = appanage }
-			}
-			scope:actor = {
-				giving_scripted_relation = {
-					type = relation_type:support_loyalists
-					target = scope:recipient
-				}
-			}
-		}
+		#P:A Removed special case for appanages
 	}
 
 	request_visible = { always = no }
 	break_visible = { always = no }
 }	
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/scripted_relations/support_military.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_relations/support_military.txt
 REPLACE_OR_CREATE:support_military =  { 
 	type = subject
 	category = {
@@ -3269,7 +3393,7 @@ REPLACE_OR_CREATE:support_military =  {
 	}
 }	
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/scripted_relations/tariff_exemption.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_relations/tariff_exemption.txt
 #P:A TODO Review imported vanilla file (1.4.7)
 REPLACE_OR_CREATE:tariff_exemption = {
 	type = diplomacy
@@ -3418,7 +3542,7 @@ REPLACE_OR_CREATE:tariff_exemption = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_relations/trade_access.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_relations/trade_access.txt
 REPLACE_OR_CREATE:trade_access =  { 
 	type = diplomacy
 	relation_type = oneway
@@ -3460,6 +3584,10 @@ REPLACE_OR_CREATE:trade_access =  {
 	wants_to_give_diplo_chance = {
         base = 10 #really, you always want people to use your markets.
 		trust_in_actor = 0.2
+        positive_opinion = 0.25
+        negative_opinion = -1
+        actor_is_rival = -100
+        actor_overlord_is_rival = -100
 	}
 
 	wants_to_receive_diplo_chance = {
@@ -3486,7 +3614,7 @@ REPLACE_OR_CREATE:trade_access =  {
 	}
 }	
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/scripted_relations/union_of_crowns_pact.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_relations/union_of_crowns_pact.txt
 #Check following files
 #events/flavor_HUN.txt
 #events/succession.txt

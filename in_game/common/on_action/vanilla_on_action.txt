@@ -1,20 +1,14 @@
 ﻿#P:A Vanilla objects Project Alexander keeps, in its own version, over PA: Core. Each section names the vanilla file and the game version its text was last matched to, the base for the next patch's 3-way diff.
+#P:A TODO ASAP Need to cut out lots of entries here
 
-#P:A Vanilla 1.4.9 copy: in_game/common/on_action/_hardcoded.txt
+#P:A Vanilla 1.4.10 copy: in_game/common/on_action/_hardcoded.txt
 on_game_started_after_lobby = {
 }
 
 # root = original country which gets targeted by the revolt, scope:target = rebel country which declares the war, scope:war = the revolt, scope:rebel is the rebel
 on_revolt_start = {
 	effect = {
-		#P:A Removed vanilla reference
-		#if = {
-			#limit = {
-				#ruler ?= { has_character_modifier = on_grand_embassy }
-			#}
-			#ruler = { save_scope_as = target_ruler }
-			#trigger_event_non_silently = { id = grand_embassy.8 }
-		#}
+		#P:A Removed grand embassy reference
 	}
 }
 
@@ -332,7 +326,11 @@ on_noble_marriage = {
 	}
 }
 
-#P:A Vanilla 1.3 copy: in_game/common/on_action/_hardcoded.txt
+#P:A Vanilla 1.4.10 copy: in_game/common/on_action/_hardcoded.txt
+#P:A TODO Not sure: no exact older vanilla copy exists for these, so PA's own edits could not be told apart
+#P:A   from vanilla's changes. Check the diff of:
+#P:A   on_game_start, on_ruler_death, on_diplomatic_annex, on_civil_war_start, on_ending_war, on_war_declared, on_great_battle_won,
+#P:A   on_great_battle_lost, on_battle_lost, on_new_ruler, on_union_formation, on_marriage_union_formation
 #P:A TODO Manual cleanup of file required
 #P:A TODO This whole file needs a review for the stuff left in it.
 on_game_start = {
@@ -344,7 +342,7 @@ on_game_start = {
 			limit = {
 				is_country_religion_pagan = yes
 			}
-			save_scope_as = current_country
+			save_temporary_scope_as = current_country
 			religion = {
 				#Add every god of their religion to the country
 				every_god_in_religion = {
@@ -413,6 +411,7 @@ on_location_occupied = {
 		city_sacking.1
 		#war_of_religions.17 #Sack of Magdeburg #P:A TODO Associated event was removed
 		#war_of_religions.18 #Looting of the Heidelberg Library #P:A TODO Associated event was removed
+		#flavor_ver.1003 #P:A Removed vanilla reference
 	}
 	effect = {
 	}
@@ -494,6 +493,26 @@ on_diplomatic_annex = {
 			}
 			set_variable = annexed_designated_vassal_variable
 		}
+		if = {
+			limit = {
+				is_human = yes
+				is_annexing = scope:target
+				scope:target = {
+					is_subject_of = root
+				}
+			}
+			set_variable = {
+				name = unlock_achievement_for_the_glory
+				months = 1
+			}
+		}
+		if = {
+			limit = {
+				scope:target ?= { is_leader_of_international_organization = international_organization:japanese_shogunate }
+			}
+			save_scope_as = shogun_annexer
+			#sengoku_appoint_new_shogun = yes #P:A Removed vanilla reference
+		}
 	}
 }
 
@@ -518,35 +537,37 @@ on_colonize_annex = {
 # fired before the annexation happens; root =  country doing the annexing ,  scope:target = country being annexed
 on_annex = {
 	effect = {
-		#handle trade company countries
+		#P:A Removed special case for trade companies
 		if = {
 			limit = {
-				has_variable = trade_company_home_region
-				is_subject = yes
-			}
-			overlord ?= {
-				remove_list_variable = {
-					name = trade_company_regions
-					target = root.var:trade_company_home_region
-				}
-				remove_list_variable = {
-					name = trade_company_subjects
-					target = root
+				scope:target ?= {
+					exists = autocephalous_patriarchate
+					autocephalous_patriarchate = {
+						leader_country ?= scope:target
+					}
 				}
 			}
-		}
-		if = {
-			limit = {
-				scope:target = {
-					is_subject = yes
+			scope:target.autocephalous_patriarchate = {
+				random_international_organization_member = {
+					limit = { NOT = { this = scope:target } }
+					save_scope_as = patriarchate_successor
 				}
-				root = {
-					is_human = yes
+				if = {
+					limit = { exists = scope:patriarchate_successor }
+					set_leader_country = scope:patriarchate_successor
+					#set_variable = { #P:A Removed vanilla reference
+						#name = annexed_leader
+						#value = scope:target
+						#months = 1
+					#}
 				}
-			}
-			set_variable = {
-				name = unlock_achievement_for_the_glory
-				months = 1
+				else = {
+					#set_variable = { #P:A Removed vanilla reference
+						#name = dissolved_with_annexed_leader
+						#value = scope:target
+						#months = 1
+					#}
+				}
 			}
 		}
 	}
@@ -661,6 +682,7 @@ on_civil_war_start = {
 			limit = {
 				any_active_disaster = { disaster_type = disaster_type:horde_civil_war }
 				has_variable = pretender_rebel_character
+				var:pretender_rebel_character ?= { is_alive = yes }
 				country_exists = scope:target
 				scope:target = {
 					OR = {
@@ -685,6 +707,28 @@ on_civil_war_start = {
 				scope:rebel = var:revolution_rebel_var
 			}
 			#trigger_event_non_silently = revolution_disaster.2 #P:A TODO Associated event was removed
+		}
+		if = {
+			limit = {
+				any_active_disaster = {
+					#disaster_type = disaster_type:oligarchic_capture #P:A Removed vanilla reference
+					always = no #P:A Removed vanilla reference
+				}
+				#has_variable = oligarchic_faction_rebel #P:A Removed vanilla reference
+				#scope:rebel = var:oligarchic_faction_rebel
+			}
+			#set_variable = oligarchic_faction_civil_war_won_variable #P:A Removed vanilla reference
+		}
+		if = {
+			limit = {
+				any_active_disaster = {
+					#disaster_type = disaster_type:crisis_of_faith #P:A Removed vanilla reference
+					always = no #P:A Removed vanilla reference
+				}
+				#has_variable = schismatic_clergy_rebel #P:A Removed vanilla reference
+				#scope:rebel = var:schismatic_clergy_rebel
+			}
+			#set_variable = schismatic_clergy_civil_war_won_variable #P:A Removed vanilla reference
 		}
 	}
 }
@@ -831,6 +875,15 @@ on_join_war = {
 			}
 			reset_regency = yes
 		}
+		if = {
+			limit = {
+				#is_situation_active = situation:hussite_wars #P:A Removed vanilla reference
+				#situation:hussite_wars = { has_variable = hussite_wars_current_war } #P:A Removed vanilla reference
+				#situation:hussite_wars.var:hussite_wars_current_war ?= scope:war #P:A Removed vanilla reference
+				always = no #P:A Removed vanilla reference
+			}
+			#hussite_wars_add_war_joiner_to_side_effect = yes #P:A Removed vanilla reference
+		}
 	}
 }
 
@@ -857,6 +910,61 @@ on_pre_losing_war = {
 #root = country  (after winning and losing, for both), scope:winner = country, scope:loser = country, scope:war = war
 on_ending_war = {
 	effect = {
+		if = {
+			limit = {
+				scope:winner ?= root
+				#is_situation_active = situation:hussite_wars #P:A Removed vanilla reference
+				#situation:hussite_wars = { has_variable = hussite_wars_current_war } #P:A Removed vanilla reference
+				#situation:hussite_wars.var:hussite_wars_current_war ?= scope:war #P:A Removed vanilla reference
+				always = no #P:A Removed vanilla reference
+			}
+			#hussite_wars_update_sides_effect = yes #P:A Removed vanilla reference
+		}
+		every_owned_location = {
+			limit = {
+				is_canal_restricted = yes
+			}
+			set_canal_restricted = no
+		}
+		if = {
+			limit = { scope:war ?= { casus_belli ?= casus_belli:cb_crusade } }
+			every_international_organizations_member_of = {
+				limit = {
+					#international_organization_type = international_organization_type:crusade #P:A Removed vanilla reference
+					#var:phase = 2 #P:A Removed vanilla reference
+					leader_country != root
+					always = no #P:A Removed vanilla reference
+				}
+				if = {
+					limit = { scope:winner ?= root }
+					#holy_war_victory_credit_effect = yes #P:A Removed vanilla reference
+				}
+				else_if = {
+					limit = { international_organization_target ?= { is_at_war_with = prev.leader_country } }
+					#holy_war_desertion_penalty_effect = yes #P:A Removed vanilla reference
+				}
+			}
+		}
+		if = {
+			#limit = { scope:war ?= { casus_belli ?= casus_belli:cb_jihad } } #P:A Removed vanilla reference
+			limit = { always = no } #P:A Removed vanilla reference
+			every_international_organizations_member_of = {
+				limit = {
+					#international_organization_type = international_organization_type:jihad #P:A Removed vanilla reference
+					#var:phase = 2 #P:A Removed vanilla reference
+					leader_country != root
+					always = no #P:A Removed vanilla reference
+				}
+				if = {
+					limit = { scope:winner ?= root }
+					#holy_war_victory_credit_effect = yes #P:A Removed vanilla reference
+				}
+				else_if = {
+					limit = { international_organization_target ?= { is_at_war_with = prev.leader_country } }
+					#holy_war_desertion_penalty_effect = yes #P:A Removed vanilla reference
+				}
+			}
+		}
 		if = {
 			limit = {
 				any_international_organizations_member_of = {
@@ -955,6 +1063,52 @@ on_ending_war = {
 				}
 			}
 		}
+		if = {
+			limit = {
+				has_dlc = "d009_across_the_pillars"
+				#scope:winner = { tag = GRA } #P:A Removed vanilla reference
+				scope:winner = { always = no } #P:A Removed vanilla reference
+				#scope:loser = { tag = CAS } #P:A Removed vanilla reference
+				scope:loser = { always = no } #P:A Removed vanilla reference
+			}
+			#c:GRA = { #P:A Removed vanilla reference
+				#set_variable = { name = bfts_won_war_against_castile years = 10 }
+			#}
+			#trigger_event_silently = flavor_gra.24 #P:A Removed vanilla reference
+		}
+		if = {
+			limit = {
+				#scope:winner = { tag = TIM } #P:A Removed vanilla reference
+				scope:winner = { always = no } #P:A Removed vanilla reference
+				#situation:rise_of_timur = { has_variable = rot_conquest_ambition } #P:A Removed vanilla reference
+				always = no #P:A Removed vanilla reference
+			}
+			#situation:rise_of_timur.var:rot_conquest_ambition = { #P:A Removed vanilla reference
+				#every_ownable_location_in_region = {
+					#limit = {
+						#owner ?= c:TIM
+						#integration_level = conquered
+					#}
+					#change_integration_level = integrated
+				#}
+			#}
+		}
+		if = {
+			limit = {
+				OR = {
+					#has_country_modifier = sco_civil_war_aggressive #P:A Removed vanilla reference
+					#has_country_modifier = sco_civil_war_defensive #P:A Removed vanilla reference
+					always = no #P:A Removed vanilla reference
+				}
+				OR = {
+					#scope:winner = c:SBL #P:A Removed vanilla reference
+					#scope:loser = c:SBL #P:A Removed vanilla reference
+					always = no #P:A Removed vanilla reference
+				}
+			}
+			#remove_country_modifier = sco_civil_war_aggressive #P:A Removed vanilla reference
+			#remove_country_modifier = sco_civil_war_defensive #P:A Removed vanilla reference
+		}
 	}
 }
 
@@ -1005,6 +1159,45 @@ on_pre_war_declared = {
 #root = country, scope:actor = country who declares the war, scope:recipient = country who gets declared on, scope:war = war
 on_war_declared = {
 	effect = {
+		if = {
+			limit = {
+				scope:actor = {
+					#ruler ?= { has_character_modifier = on_grand_embassy } #P:A Removed vanilla reference
+					ruler ?= { always = no } #P:A Removed vanilla reference
+				}
+			}
+			scope:actor = {
+				ruler = { save_scope_as = target_ruler }
+				#trigger_event_non_silently = { id = grand_embassy.8 } #P:A Removed vanilla reference
+			}
+		}
+		if = {
+			limit = {
+				scope:recipient = {
+					#ruler ?= { has_character_modifier = on_grand_embassy } #P:A Removed vanilla reference
+					ruler ?= { always = no } #P:A Removed vanilla reference
+				}
+			}
+			scope:recipient = {
+				ruler = { save_scope_as = target_ruler }
+				#trigger_event_non_silently = { id = grand_embassy.8 } #P:A Removed vanilla reference
+			}
+		}
+		if = {
+			limit = {
+				#is_situation_active = situation:hussite_wars #P:A Removed vanilla reference
+				scope:war = {
+					OR = {
+						#any_attacker = { tag = BOH } #P:A Removed vanilla reference
+						any_attacker = { always = no } #P:A Removed vanilla reference
+						#any_defender = { tag = BOH } #P:A Removed vanilla reference
+						any_defender = { always = no } #P:A Removed vanilla reference
+					}
+				}
+				always = no #P:A Removed vanilla reference
+			}
+			#hussite_wars_update_sides_effect = yes #P:A Removed vanilla reference
+		}
 		if = {
 			limit = {
 				any_international_organizations_member_of = {
@@ -1179,6 +1372,30 @@ on_great_battle_won = {
 				set_variable = { name = land_units_killed value = scope:killed_land_units }
 			}
 		}
+		scope:actor.owner = {
+			every_international_organizations_member_of = {
+				limit = {
+					#international_organization_type = international_organization_type:crusade #P:A Removed vanilla reference
+					#var:phase = 2 #P:A Removed vanilla reference
+					#exists = var:active_war
+					#var:active_war = { is_in_war = scope:target.owner }
+					always = no #P:A Removed vanilla reference
+				}
+				#change_variable = { name = religious_zeal add = 2 } #P:A Removed vanilla reference
+				#clamp_variable = { name = religious_zeal max = 100 min = 0 }
+			}
+			every_international_organizations_member_of = {
+				limit = {
+					#international_organization_type = international_organization_type:jihad #P:A Removed vanilla reference
+					#var:phase = 2 #P:A Removed vanilla reference
+					#exists = var:active_war
+					#var:active_war = { is_in_war = scope:target.owner }
+					always = no #P:A Removed vanilla reference
+				}
+				#change_variable = { name = religious_zeal add = 2 } #P:A Removed vanilla reference
+				#clamp_variable = { name = religious_zeal max = 100 min = 0 }
+			}
+		}
 	}
 }
 
@@ -1202,6 +1419,31 @@ on_great_battle_lost = {
 				}
 				1 = {
 					#scope:actor.owner = { trigger_event_silently = fate_of_the_phoenix.12 } #P:A TODO Associated event was removed
+				}
+			}
+		}
+		if = {
+			limit = {
+				current_year > 1550
+				current_year < 1600
+				exists = scope:actor.leader
+				scope:actor.leader = { is_ruler = yes }
+				scope:actor = {
+					#owner = { tag = POR } # Losing unit #P:A Removed vanilla reference
+					owner = { always = no } #P:A Removed vanilla reference
+				}
+				scope:target = {
+					#owner = { religion.group = religion_group:muslim } # Winning unit #P:A Removed vanilla reference
+					owner = { always = no } #P:A Removed vanilla reference
+				}
+			}
+			random_list = {
+				1 = {
+					#Nothing ever happens
+				}
+				1 = {
+					unit_location = { save_scope_as = target_location }
+					#scope:actor.owner = { trigger_event_silently = flavor_por.70 } #P:A Removed vanilla reference
 				}
 			}
 		}
@@ -1257,6 +1499,31 @@ on_battle_won = {
 # scope:war_score -> how much war score the loser loses from that battle
 on_battle_lost = {
 	effect = {
+		if = {
+			limit = {
+				current_year > 1550
+				current_year < 1600
+				exists = scope:actor.leader
+				scope:actor.leader = { is_ruler = yes }
+				scope:actor = {
+					#owner = { tag = POR } # Losing unit #P:A Removed vanilla reference
+					owner = { always = no } #P:A Removed vanilla reference
+				}
+				scope:target = {
+					#owner = { religion.group = religion_group:muslim } # Winning unit #P:A Removed vanilla reference
+					owner = { always = no } #P:A Removed vanilla reference
+				}
+			}
+			random_list = {
+				1 = {
+					#Nothing ever happens
+				}
+				1 = {
+					unit_location = { save_scope_as = target_location }
+					#scope:actor.owner = { trigger_event_silently = flavor_por.70 } #P:A Removed vanilla reference
+				}
+			}
+		}
 	}
 }
 
@@ -1278,6 +1545,7 @@ on_max_doom_reached = {
 on_colonial_charter_finished = {
 	events = {
 		#colonial_charter.100 #After it treaty_of_tordesillas.1 will launch #P:A TODO Associated event was removed
+		#treaty_of_tordesillas.1 #P:A Removed vanilla reference
 	}
 }
 
@@ -1335,19 +1603,7 @@ on_becoming_free = {
 				add_stability = stability_mild_penalty 
 			}
 		}
-		if = {
-			limit = { has_variable = trade_company_home_region }
-			scope:overlord = {
-				remove_list_variable = {
-					name = trade_company_regions
-					target = root.var:trade_company_home_region
-				}
-				remove_list_variable = {
-					name = trade_company_subjects
-					target = root
-				}
-			}
-		}
+		#P:A Removed special case for trade companies
 	}
 	events = {
 		#subject_interaction_events.45 #P:A TODO Associated event was removed
@@ -1384,6 +1640,23 @@ on_subject_created = {
 				scope:overlord.modifier:force_convert_created_subjects = yes
 			}
 			change_religion = scope:overlord.religion
+		}
+		if = {
+			limit = {
+				religion = religion:nahuatl
+				#NOT = { has_reform = government_reform:reformed_nahuatl_society } #P:A Removed vanilla reference
+				scope:overlord = {
+					#has_reform = government_reform:reformed_nahuatl_society #P:A Removed vanilla reference
+					always = no #P:A Removed vanilla reference
+				}
+			}
+			#set_variable = reformed_nahuatl_society_variable #P:A Removed vanilla reference
+			if = {
+				#limit = { has_reform = government_reform:altepetl } #P:A Removed vanilla reference
+				limit = { always = no } #P:A Removed vanilla reference
+				#remove_reform = government_reform:altepetl #P:A Removed vanilla reference
+			}
+			#add_reform = government_reform:reformed_nahuatl_society #P:A Removed vanilla reference
 		}
 	}
 }
@@ -1463,6 +1736,8 @@ on_new_ruler = {
 		#flavor_csu.100 #Distribution of Panaqas #P:A TODO Associated event was removed
 		#flavor_vij.15 #Death of Harihara I and the rise of Bukka Raya I #P:A TODO Associated event was removed
 		
+		#flavor_ara.23 #Coronation Event in Zaragoza #P:A Removed vanilla reference
+		#flavor_ara.24 #Coronation Event in Zaragoza - You actually do not own Zaragoza #P:A Removed vanilla reference
 		delay = { days = { 30 80 } }
 		#culture_religion_events.2 #P:A TODO Associated event was removed
 		#flavor_eth.210 #The Stele of the New King #P:A TODO Associated event was removed
@@ -1480,21 +1755,58 @@ on_new_ruler = {
 	
 		if = {
 			limit = {
-				has_game_rule = ai_personalities_random_per_ruler
-				is_ai = yes
-			}
-			random_list = {
-				1 = { set_personality = ai_personality:ai_aggressive }
-				1 = { set_personality = ai_personality:ai_expansionist }
-				1 = { set_personality = ai_personality:ai_defensive }
-				1 = { set_personality = ai_personality:ai_cautious }
-				1 = { set_personality = ai_personality:ai_opportunistic }
-				1 = { set_personality = ai_personality:ai_isolationist }
-				1 = { set_personality = ai_personality:ai_friendly }
+				has_game_rule = ai_personalities_random_per_ruler #P:A TODO Not sure: vanilla 1.4.10 changed this around content PA lacks (c:CAS.heir.first_spouse.dynasty, c:CAS.ruler.first_spouse...)
+				is_ai = yes #P:A TODO Not sure: vanilla 1.4.10 changed this around content PA lacks (c:CAS.heir.first_spouse.dynasty, c:CAS.ruler.first_spouse...)
 			}
 		}
 	
 	
+		if = {
+			limit = {
+				any_expedition = {
+					#expedition_type = expedition_type:grand_tour_expedition #P:A Removed vanilla reference
+					expedition_leader ?= scope:new_ruler
+					always = no #P:A Removed vanilla reference
+				}
+			}
+			random_expedition = {
+				limit = {
+					#expedition_type = expedition_type:grand_tour_expedition #P:A Removed vanilla reference
+					expedition_leader ?= scope:new_ruler
+					always = no #P:A Removed vanilla reference
+				}
+				save_scope_as = expedition
+				#set_variable = gt_cut_short #P:A Removed vanilla reference
+			}
+			end_expedition = scope:expedition
+		}
+		if = {
+			limit = {
+				#has_law = ibadi_imamate_law #P:A Removed vanilla reference
+				always = no #P:A Removed vanilla reference
+			}
+			#on_ibadi_ruler_change = { character = scope:new_ruler policy = policy:ibadi_zuhur_imam_policy has_policy = no } #P:A Removed vanilla reference
+		}
+		#hafsid_succession_effect = yes #P:A Removed vanilla reference
+		if = {
+			limit = {
+				#has_variable = boh_polish_throne_claim_variable #P:A Removed vanilla reference
+				government_type = government_type:monarchy
+				#c:POL ?= { government_type = government_type:monarchy } #P:A Removed vanilla reference
+				#NOT = { in_union_with = c:POL } #P:A Removed vanilla reference
+				always = no #P:A Removed vanilla reference
+			}
+			#add_casus_belli = { #P:A Removed vanilla reference
+				#target = c:POL
+				#type = casus_belli:cb_claim_throne
+				#character = scope:new_ruler
+				#years = {
+					#value = var:boh_polish_throne_claim_variable
+					#subtract = current_year
+					#min = 1
+				#}
+			#}
+		}
 		if = {
 			limit = { scope:new_ruler ?= { has_character_modifier = plotting_rebellion_modifier } }
 			scope:new_ruler = { remove_character_modifier = plotting_rebellion_modifier }
@@ -1518,6 +1830,7 @@ on_new_ruler = {
 			limit = {
 				root = {
 					has_game_rule = change_countries_dynastic_naming
+					#NOT = { has_variable = jap_adopted_japan_identity } #P:A Removed vanilla reference
 					#OR = { #P:A Removed vanilla reference
 						#has_reform = government_reform:japanese_imperial_family #P:A Removed vanilla reference
 						#has_reform = government_reform:japanese_clan #P:A Removed vanilla reference
@@ -1590,86 +1903,63 @@ on_new_ruler = {
 		if = {
 			limit = {
 				has_variable = favored_heir
-				var:favored_heir = scope:new_ruler
+				OR = {
+					NOT = { exists = var:favored_heir }
+					var:favored_heir ?= { is_alive = no }
+					var:favored_heir ?= scope:new_ruler
+				}
 			}
 			remove_variable = favored_heir
 		}
+		#if = { #P:A Removed vanilla reference
+			#limit = { has_variable = por_pedro_rebellion }
+			#remove_variable = por_pedro_rebellion
+			#if = {
+				#limit = {
+					#always = no #P:A Removed vanilla reference
+					#NOT = { character:por_pedro_i_portugal ?= scope:new_ruler } #P:A Removed vanilla reference
+					#character:por_pedro_i_portugal = { is_alive = yes } #P:A Removed vanilla reference
+					#any_rebel = {
+						#rebel_category = pretender
+						#has_pretender = yes
+					#}
+				#}
+				#random_rebel = {
+					#limit = {
+						#rebel_category = pretender
+						#has_pretender = yes
+					#}
+					#save_scope_as = pedro_rebels
+				#}
+				#apply_rebel_demands = scope:pedro_rebels
+				#destroy_rebel = scope:pedro_rebels
+			#}
+		#}
 	}
 }
 
 # root = country; scope:old_ruler is the one who died
 on_ruler_death = {
-	events = {	
-		#flavor_eng.212 #Union of the Crowns #P:A TODO Associated event was removed
-		#flavor_por.24 #P:A TODO Associated event was removed
-		#turmoil_in_brandenburg.200	#Death of the False Waldemar #P:A TODO Associated event was removed
-		#horde_civil_war.2 #P:A TODO Associated event was removed
-		#laws.0040 #Capital movement event #P:A TODO Associated event was removed
-		#flavor_dlh.39 #End of the Tughlaq Dynasty #P:A TODO Associated event was removed
-		#flavor_vol.1102 #The Poisoning of Yuri II - Fallback #P:A TODO Associated event was removed
-		#flavor_tim.1 #Death of Timur #P:A TODO Associated event was removed
-	}
-
-	on_actions = {
-		on_ruler_death_delhi_tombs_construction
-		on_timurid_governor_death
-		on_timurid_ruler_death
-	}
-
+	#P:A TODO Not sure: PA's earlier body is not kept here, vanilla 1.4.10 moved it to on_ruler_death_delayed, which PA already has
 	effect = {
 		if = {
 			limit = {
-				has_heir = no
-				OR = {
-					scope:old_ruler = { has_dynasty = no }	#If your old king had no dynasty then the whole system falls apart anyway
-					ruler ?= {	#Union of Crowns comes into effect if you have a ruler of not your old ruler's dynasty
-						OR = {
-							has_dynasty = no
-							NOT = { dynasty = scope:old_ruler.dynasty }
-						}
-					}
-					AND = {	#Union of Crowns comes into effect if you have a regency with a problematic
-						has_regent = yes
-						OR = {
-							has_heir = no
-							heir ?= {	#Same for your heir
-								OR = {
-									has_dynasty = no
-									NOT = { dynasty = scope:old_ruler.dynasty }
-								}
-							}
-						}
-					}
-				}
-				succession_law ?= heir_selection:union_of_crowns_succession #P:A Changed = to ?=: countries without an heir selection threw errors
-				any_known_country = {
-					succession_law ?= heir_selection:union_of_crowns_succession #P:A Changed = to ?=: countries without an heir selection threw errors
-					has_mutual_scripted_relation = { target = prev type = relation_type:union_of_crowns_pact }
-				}
+				has_mutual_scripted_relation_of_type = relation_type:union_of_crowns_pact
+				exists = union
 			}
-			#trigger_event_non_silently = { #P:A TODO Associated event was removed
-				#id = succession.101 #P:A TODO Associated event was removed
-			#} #P:A TODO Associated event was removed
-		}
-		if = {
-			limit = {
-				government_type = government_type:steppe_horde
-				modifier:horde_unity_hit_at_ruler_death < 0
-			}
-			add_horde_unity = root.modifier:horde_unity_hit_at_ruler_death
-		}
-		if = {
-			limit = {
-				is_in_union = yes
-				union ?= {
-					international_organization_has_leader = yes
-					leader_country ?= { this = root }
+			every_union_partner = {
+				limit = {
+					this != root
+					country_tax_base <= root.country_tax_base
 				}
-			}
-			union = {
-				every_international_organization_member = {
-					#trigger_event_silently = unionevents.98 #P:A TODO Associated event was removed
-				}
+				save_scope_as = union_member
+				#root = { #P:A Removed vanilla reference
+					#add_to_variable_list = {
+						#name = old_union_members
+						#target = scope:union_member
+						#years = 1
+					#}
+				#}
 			}
 		}
 	}
@@ -1886,6 +2176,10 @@ on_international_organization_disbanded = {
 	effect = {
 		if = {
 			limit = {
+				exists = scope:international_organization
+				scope:international_organization = {
+					international_organization_type = international_organization_type:autocephalous_patriarchate
+				}
 				religion = {
 					has_autocephalous_patriarchates = yes
 				}
@@ -1944,6 +2238,12 @@ on_union_formation = {
 			if = {
 				limit = {
 					exists = scope:second_leader
+					scope:second_leader = {
+						country_economical_base >= {
+							value = scope:first_leader.country_economical_base
+							multiply = 1.25
+						}
+					}
 					scope:first_leader.country_economical_base < scope:second_leader.country_economical_base
 				}
 				scope:second_leader = { save_scope_as = union_leader }
@@ -1960,6 +2260,7 @@ on_union_formation = {
 				limit = {
 					exists = scope:ruler
 					scope:ruler = {
+						exists = owner
 						NOT = { owner = scope:union_leader }
 					}
 				}
@@ -1992,6 +2293,46 @@ on_union_formation = {
 			}
 		}
 		recalculate_union_parliament_issue_support = { io = root }
+		#if = { #P:A Removed vanilla reference
+			#limit = {
+				#has_dlc = "d009_across_the_pillars"
+				#any_international_organization_member = { has_variable = iu_catholic_monarchs_choice }
+			#}
+			#random_international_organization_member = {
+				#limit = { has_variable = iu_catholic_monarchs_choice }
+				#save_scope_as = iu_choice_member
+			#}
+			#if = {
+				#limit = { scope:iu_choice_member = { var:iu_catholic_monarchs_choice = flag:tanto_monta } }
+				#add_policy_to_international_organization = policy:iu_tanto_monta_policy #P:A Removed vanilla reference
+			#}
+			#else_if = {
+				#limit = { scope:iu_choice_member = { var:iu_catholic_monarchs_choice = flag:dynastic_primacy } }
+				#ordered_international_organization_member = {
+					#order_by = country_economical_base
+					#max = 1
+					#check_range_bounds = no
+					#save_scope_as = iu_dominant_crown
+				#}
+				#if = {
+					#limit = { exists = scope:iu_dominant_crown }
+					#set_variable = {
+						#name = pre_selected_senior_partner
+						#value = scope:iu_dominant_crown
+					#}
+					#add_policy_to_international_organization = policy:union_establish_seniority_policy
+					#scope:iu_dominant_crown = {
+						#set_senior_partner = yes
+					#}
+					#add_policy_to_international_organization = policy:union_senior_succession_law
+				#}
+				#add_policy_to_international_organization = policy:iu_dynastic_primacy_policy #P:A Removed vanilla reference
+			#}
+			#every_international_organization_member = {
+				#limit = { has_variable = iu_catholic_monarchs_choice }
+				#remove_variable = iu_catholic_monarchs_choice
+			#}
+		#}
 	}
 }
 
@@ -2001,6 +2342,34 @@ on_union_split = {
 
 #root = union, scope:ruler = ruling character, consorts list = the list of all consort characters
 on_marriage_union_formation = {
+	effect = {
+		if = {
+			limit = {
+				#union_flavor_is_spain = yes #P:A Removed vanilla reference
+				NOT = { has_variable = iberian_union_active }
+				always = no #P:A Removed vanilla reference
+			}
+			set_variable = iberian_union_active
+			#every_international_organization_member = { #P:A Removed vanilla reference
+				#limit = { has_variable = iu_catholic_monarchs_choice }
+				#remove_variable = iu_catholic_monarchs_choice
+			#}
+			random_international_organization_member = {
+				save_scope_as = iu_member_a
+			}
+			random_international_organization_member = {
+				limit = { NOT = { this = scope:iu_member_a } }
+				save_scope_as = iu_member_b
+			}
+			scope:iu_member_a = {
+				add_opinion = { target = scope:iu_member_b modifier = spa_iberian_wedding }
+				reverse_add_opinion = { target = scope:iu_member_b modifier = spa_iberian_wedding }
+			}
+			every_international_organization_member = {
+				#trigger_event_non_silently = flavor_iberian_union.1 #P:A Removed vanilla reference
+			}
+		}
+	}
 }
 
 #root = location
@@ -2071,6 +2440,22 @@ on_raw_material_changed = {
 on_new_country_formed = {
 	effect = {
 		#shinto
+		#every_owned_location = { #P:A Removed vanilla reference
+			#limit = {
+				#has_variable = cardinal_awaiting_new_owner
+			#}
+			#var:cardinal_awaiting_new_owner ?= {
+				#if = {
+					#limit = {
+						#is_alive = yes
+						#religious_figure ?= religious_figure:cardinal
+						#location = prev
+					#}
+					#move_country = root
+				#}
+			#}
+			#remove_variable = cardinal_awaiting_new_owner
+		#}
 		if = {
 			limit = {
 				religion = religion:shinto
@@ -2141,6 +2526,7 @@ on_regency_start = {
 					uses_elections = no
 				}
 				has_heir = no
+				not = { regency_type ?= regency_type:expedition_regency }
 			}
 			every_subject = {
 				limit = { is_subject_type = fiefdom }
@@ -2151,6 +2537,7 @@ on_regency_start = {
 		if = {
 			limit = {
 				is_in_union = yes
+				not = { regency_type ?= regency_type:expedition_regency }
 			}
 			union = {
 				every_active_resolution = {
@@ -2313,9 +2700,9 @@ on_character_moved_country = {
 			}
 			if = {
 				limit = {
-					var:is_patriarch = { exists = leader_country }
+					var:is_patriarch ?= { exists = leader_country }
 				}
-				var:is_patriarch = {
+				var:is_patriarch ?= {
 					set_up_patriarch_for_io = yes
 				}
 			}
@@ -2635,7 +3022,7 @@ on_truce_broken = {
 
 }
 
-#P:A Vanilla 1.3 copy: in_game/common/on_action/ai_personalities_setup.txt
+#P:A Vanilla 1.4.10 copy: in_game/common/on_action/ai_personalities_setup.txt
 # AI Personality on_action hooks.
 # Historical assignments are in setup/countries/26_ai_personalities.txt.
 # Countries not listed there default to ai_cautious (set in C++ constructor).
@@ -2669,68 +3056,16 @@ on_ai_personalities_game_start = {
 	}
 }
 
-#P:A Vanilla 1.3 copy: in_game/common/on_action/appanage_monthly.txt
-#P:A TODO Manual cleanup of file required
-on_new_appanage = {
-	trigger = {
-		is_subject_type = appanage
-		#overlord ?= { has_reform = government_reform:french_feudal_nobility }	 #P:A Removed vanilla reference
-		#NOT = { has_reform = government_reform:french_appanage_reform }  #P:A Removed vanilla reference
-		always = no #P:A Removed vanilla reference
-	}
-	effect = {
-		#add_reform = government_reform:french_appanage_reform #P:A Removed vanilla reference
-	}
-}	
+#P:A Vanilla 1.4.10 copy: in_game/common/on_action/appanage_monthly.txt
+#P:A Removed vanilla entry: on_new_appanage
 
-on_vassalized_appanage = {
-	trigger = {
-		#has_reform = government_reform:french_appanage_reform #P:A Removed vanilla reference
-		OR = { # In case you 'vassalize' an Appanage, or have one thats a different subject type
-			is_independent_or_autonomous_subject = yes
-			NOT = { is_subject_type = appanage }
-			#overlord ?= { NOT = { has_reform = government_reform:french_feudal_nobility } } #P:A Removed vanilla reference
-		}	
-		always = no #P:A Removed vanilla reference
-	}
-	effect = {
-		#remove_reform = government_reform:french_appanage_reform #P:A Removed vanilla reference
-		set_variable = { name = is_former_appanage_check value = 1 }
-	}
-}	
+#P:A Removed vanilla entry: on_vassalized_appanage
 
-on_former_independent_appanage = {
-	trigger = {
-		#NOT = { overlord ?= { has_reform = government_reform:french_feudal_nobility } } #P:A Removed vanilla reference
-		is_independent_or_autonomous_subject = yes	
-		has_variable = is_former_appanage_check
-	}
-	effect = {
-		#c:FRA = { #P:A Removed vanilla reference
-			#add_casus_belli = { 
-				#target = prev
-				#type = casus_belli:cb_annex
-			#}
-		#}	
-		remove_variable = is_former_appanage_check
-	}
-}	
+#P:A Removed vanilla entry: on_former_independent_appanage
 
-on_disloyal_independent_appanage = {
-	trigger = {
-		is_subject_type = appanage
-		#overlord ?= { has_reform = government_reform:french_feudal_nobility  }	 #P:A Removed vanilla reference
-		subject_loyalty < 33
-		has_global_variable = league_of_public_weal_enabled	
-		#NOT = { in_union_with = c:FRA } #P:A Removed vanilla reference
-		always = no #P:A Removed vanilla reference
-	}
-	effect = {
-		#trigger_event_silently = flavor_fra.2032 #P:A TODO Associated event was removed
-	}
-}	
+#P:A Removed vanilla entry: on_disloyal_independent_appanage
 
-#P:A Vanilla 1.3 copy: in_game/common/on_action/character.txt
+#P:A Vanilla 1.4.10 copy: in_game/common/on_action/character.txt
 #root = country, scope:character = newborn
 on_character_birth = {
 	effect = {
@@ -2747,7 +3082,6 @@ on_character_birth = {
 					modifier = byz_born_in_the_purple_modifier
 					years = -1
 					mode = add_and_extend
-					desc = byz_born_in_the_purple_modifier_desc
 				}
 			}
 		}
@@ -2760,7 +3094,10 @@ on_character_created = {
 
 }
 
-#P:A Vanilla 1.3 copy: in_game/common/on_action/character_death_pulses.txt
+#P:A Vanilla 1.4.10 copy: in_game/common/on_action/character_death_pulses.txt
+#P:A TODO Not sure: no exact older vanilla copy exists for these, so PA's own edits could not be told apart
+#P:A   from vanilla's changes. Check the diff of:
+#P:A   on_character_death
 #P:A TODO Manual cleanup of file required
 #root = country, scope:target = character who dies
 on_character_death = {
@@ -2847,6 +3184,21 @@ on_character_death = {
 		}
 		if = {
 			limit = {
+				#c:NAV ?= { #P:A Removed vanilla reference
+					#has_variable = nav_enable_ambitions_of_charles_ii_ambition_events
+				#}
+				scope:target = {
+					#has_character_modifier = nav_the_ambitions_of_charles_ii #P:A Removed vanilla reference
+					always = no #P:A Removed vanilla reference
+				}
+				always = no #P:A Removed vanilla reference
+			}
+			#c:NAV ?= { #P:A Removed vanilla reference
+				#trigger_event_non_silently = flavor_nav.6
+			#}
+		}
+		if = {
+			limit = {
 				scope:target ?= { has_variable = hostage_character_country }
 			}
 			scope:target ?= {
@@ -2902,17 +3254,108 @@ on_character_death = {
 		if = {
 			limit = {
 				scope:target = { 
-					has_variable = is_chinese_expedition_expedition_leader
+					#has_character_modifier = chi_leading_expedition #P:A Removed vanilla reference
+					has_variable = is_chinese_expedition_expedition_leader #P:A TODO Not sure: vanilla 1.4.10 tests chi_leading_expedition instead, which PA lacks
 					has_global_variable = chinese_treasure_voyage_running
 					owner ?= global_var:chinese_treasure_voyage_running
 				}
 			}
-			scope:target = { save_scope_as = chinese_expedition_expedition_leader }
 			global_var:chinese_treasure_voyage_running = {
 				#trigger_event_non_silently = { #P:A TODO Associated event was removed
 					#id = flavor_chi.2021 #P:A TODO Associated event was removed
 				#} #P:A TODO Associated event was removed
 			}
+		}
+		if = {
+			limit = {
+				any_expedition = {
+					#expedition_type = expedition_type:circumnavigation_expedition #P:A Removed vanilla reference
+					expedition_leader ?= scope:target
+					always = no #P:A Removed vanilla reference
+				}
+			}
+			random_expedition = {
+				limit = {
+					#expedition_type = expedition_type:circumnavigation_expedition #P:A Removed vanilla reference
+					expedition_leader ?= scope:target
+					always = no #P:A Removed vanilla reference
+				}
+				save_scope_as = expedition
+				expedition_owner = {
+					trigger_event_non_silently = expedition_succession_events.1
+				}
+			}
+		}
+		if = {
+			limit = {
+				any_expedition = {
+					#expedition_type = expedition_type:pacific_crossing_expedition #P:A Removed vanilla reference
+					expedition_leader ?= scope:target
+					always = no #P:A Removed vanilla reference
+				}
+			}
+			random_expedition = {
+				limit = {
+					#expedition_type = expedition_type:pacific_crossing_expedition #P:A Removed vanilla reference
+					expedition_leader ?= scope:target
+					always = no #P:A Removed vanilla reference
+				}
+				save_scope_as = expedition
+				expedition_owner = {
+					trigger_event_non_silently = expedition_succession_events.1
+				}
+			}
+		}
+		if = {
+			limit = {
+				any_expedition = {
+					#expedition_type = expedition_type:gold_fleet_nueva_espana_expedition #P:A Removed vanilla reference
+					expedition_leader ?= scope:target
+					always = no #P:A Removed vanilla reference
+				}
+			}
+			random_expedition = {
+				limit = {
+					#expedition_type = expedition_type:gold_fleet_nueva_espana_expedition #P:A Removed vanilla reference
+					expedition_leader ?= scope:target
+					always = no #P:A Removed vanilla reference
+				}
+				save_scope_as = expedition
+				expedition_owner = {
+					trigger_event_non_silently = expedition_succession_events.2
+				}
+			}
+		}
+		if = {
+			limit = {
+				any_expedition = {
+					#expedition_type = expedition_type:gold_fleet_tierra_firme_expedition #P:A Removed vanilla reference
+					expedition_leader ?= scope:target
+					always = no #P:A Removed vanilla reference
+				}
+			}
+			random_expedition = {
+				limit = {
+					#expedition_type = expedition_type:gold_fleet_tierra_firme_expedition #P:A Removed vanilla reference
+					expedition_leader ?= scope:target
+					always = no #P:A Removed vanilla reference
+				}
+				save_scope_as = expedition
+				expedition_owner = {
+					trigger_event_non_silently = expedition_succession_events.2
+				}
+			}
+		}
+		if = {
+			limit = {
+				scope:target = {
+					#has_character_modifier = leading_hajj_caravan #P:A Removed vanilla reference
+					always = no #P:A Removed vanilla reference
+				}
+			}
+			#trigger_event_non_silently = { #P:A Removed vanilla reference
+				#id = hajj_caravan_events.8
+			#}
 		}
 		if = {
 			limit = {
@@ -2924,6 +3367,22 @@ on_character_death = {
 		}
 		if = {
 			limit = {
+				scope:target = {
+					religious_figure ?= religious_figure:cardinal
+					location = {
+						#has_building = building_type:seat_of_cardinal #P:A Removed vanilla reference
+						always = no #P:A Removed vanilla reference
+					}
+				}
+			}
+			scope:target = {
+				location = {
+					#set_up_cardinal = yes #P:A Removed vanilla reference
+				}
+			}
+		}
+		if = {
+			limit = {
 				scope:target ?= { has_variable = searching_for_greek_fire }
 			}
 			#trigger_event_non_silently = d008_flavor_byz.4 #P:A TODO Associated event was removed
@@ -2932,14 +3391,14 @@ on_character_death = {
 			limit = {
 				scope:target = {
 					has_variable = is_patriarch
-					var:is_patriarch = { 
+					var:is_patriarch ?= { 
 						exists = leader_country
 						var:patriarch ?= { this = scope:target }
 					}
 				}
 			}
 			scope:target = {
-				var:is_patriarch = {
+				var:is_patriarch ?= {
 					set_up_patriarch_for_io = yes
 				}
 			}
@@ -3077,7 +3536,7 @@ on_timurid_ruler_death = {
 	}
 }
 
-#P:A Vanilla 1.3 copy: in_game/common/on_action/colonial_charter_monthly.txt
+#P:A Vanilla 1.4.10 copy: in_game/common/on_action/colonial_charter_monthly.txt
 # root = country, scope:target = colonial_charter
 colonial_charter_monthly_pulse = {
 	on_actions = {
@@ -3103,7 +3562,7 @@ colonial_charter_monthly_pulse = {
 	}
 }
 
-#P:A Vanilla 1.3 copy: in_game/common/on_action/country_biyearly.txt
+#P:A Vanilla 1.4.10 copy: in_game/common/on_action/country_biyearly.txt
 biyearly_country_pulse = {
 	on_actions = {
 		on_country_specific_pulse
@@ -3760,12 +4219,15 @@ biyearly_country_pulse = {
 
 
 
-		chance_to_happen = 50
+		chance_to_happen = 25
 	}
 	
 }
 
-#P:A Vanilla 1.3 copy: in_game/common/on_action/country_four_yearly.txt
+#P:A Vanilla 1.4.10 copy: in_game/common/on_action/country_four_yearly.txt
+#P:A TODO Not sure: no exact older vanilla copy exists for these, so PA's own edits could not be told apart
+#P:A   from vanilla's changes. Check the diff of:
+#P:A   four_yearly_country_pulse
 four_yearly_country_pulse = {
 	on_actions = {
 		on_four_yearly_check_for_script
@@ -3775,6 +4237,9 @@ four_yearly_country_pulse = {
 	events = {
 		#flavor_kor.2 #Mongol aristocrats in Korea making demands #P:A TODO Associated event was removed
 		privilege_events.110 #Libro d'Oro Recurring Event
+		#ibadi_events.2 #P:A Removed vanilla reference
+		#maghrebi_cultural_change_events.1000 #P:A Removed vanilla reference
+		#maghrebi_cultural_change_events.1002 #P:A Removed vanilla reference
 		#flavor_mor_maghrebi_wars.1100  #The new ruler of the [ShowRegionNameWithNoTooltip('maghreb_region')] #P:A TODO Associated event was removed
 		#flavor_swi.999 #P:A TODO Associated event was removed
 		#flavor_kor.18 #Righteous Army #P:A TODO Associated event was removed
@@ -3784,11 +4249,23 @@ four_yearly_country_pulse = {
 	}
 
 	effect = {
+		if = {
+			limit = {
+				#succession_law ?= heir_selection:ibadi_zuhur_heir_selection #P:A Removed vanilla reference
+				always = no #P:A Removed vanilla reference
+			}
+			random_character = {
+				limit = {
+					is_eligible_heir = ROOT
+				}
+				add_random_trait_from_category = ruler
+			}
+		}
 		random = {
 			chance = 85
 			add_cooldown = {
 				type = ai_spam_protection
-				years = 4	#4 years as it gets updated on four yearly pulse
+				days = { 1 1460 }
 			}
 		}
 		
@@ -3934,7 +4411,7 @@ four_yearly_country_pulse = {
 		#10 = flavor_ira.47 #P:A TODO Associated event was removed
 		#10 = flavor_ach.3 #P:A TODO Associated event was removed
 
-		chance_to_happen = 50
+		chance_to_happen = 50 #P:A TODO Not sure: vanilla 1.4.10 has 'chance_to_happen = 25'
 	}
 }
 
@@ -3950,6 +4427,10 @@ four_yearly_country_pulse_50_percent = {
 		#10 = flavor_maj.19 #P:A TODO Associated event was removed
 
 		#10 = flavor_teu.5 #P:A TODO Associated event was removed
+		#10 = flavor_tun.13 #P:A Removed vanilla reference
+		#10 = flavor_tun.14 #P:A Removed vanilla reference
+		#10 = flavor_tun.18 #P:A Removed vanilla reference
+		#10 = flavor_tun.19 #P:A Removed vanilla reference
 	}
 }
 
@@ -4144,7 +4625,7 @@ on_albanian_migration = {
 	}
 }
 
-#P:A Vanilla 1.3 copy: in_game/common/on_action/country_monthly.txt
+#P:A Vanilla 1.4.10 copy: in_game/common/on_action/country_monthly.txt
 #P:A TODO Manual cleanup of file required
 monthly_country_pulse = {
 	on_actions = {
@@ -4153,15 +4634,19 @@ monthly_country_pulse = {
 		on_papacy_reform_removed
 		on_papal_authority_updated
 		france_naples_administration_broken
-		on_new_appanage
-		on_vassalized_appanage
-		on_former_independent_appanage
-		on_disloyal_independent_appanage
+		#on_new_appanage #P:A Removed vanilla reference
+		#on_vassalized_appanage #P:A Removed vanilla reference
+		#on_former_independent_appanage #P:A Removed vanilla reference
+		#on_disloyal_independent_appanage #P:A Removed vanilla reference
 		on_annexing_subject_monthly_pulse
 		#on_settle_the_frontier_monthly_pulse #P:A Removed vanilla reference
 		wor_on_wallenstein_prison_occupation
 		wor_on_wallenstein_prison_timeout
 		on_fraticide_underage_succession_waiting
+		#oligarchic_capture_potential_tracker #P:A Removed vanilla reference
+		#crisis_of_faith_potential_tracker #P:A Removed vanilla reference
+		#cloth_silk_guild_industry_tracker #P:A Removed vanilla reference
+		#cardinal_seat_refill_monthly_pulse #P:A Removed vanilla reference
 	}
 	
 	random_events = {
@@ -4421,24 +4906,22 @@ on_fraticide_underage_succession_waiting = {
 	effect = {
 		if = {
 			limit = {
-				list_size = { name = rival_male_children value > 0 }
+				#any_in_list = { #P:A Removed vanilla reference
+					#variable = fratricide_child_sons
+					#is_alive = yes
+				#}
+				always = no #P:A Removed vanilla reference
 			}
 			if = {
 				limit = {
-					any_in_list = {
-						list = rival_male_children
-						is_alive = yes
-						is_adult = yes
-					}
+					#any_in_list = { #P:A Removed vanilla reference
+						#variable = fratricide_child_sons
+						#is_alive = yes
+						#is_adult = yes
+					#}
+					always = no #P:A Removed vanilla reference
 				}
 				#trigger_event_silently = succession.5 #P:A TODO Associated event was removed
-			}
-			else = {
-				every_in_list = {
-					list = rival_male_children
-					limit = { is_alive = no }
-					remove_from_list = rival_male_children
-				}
 			}
 		}
 		else = {
@@ -4447,7 +4930,7 @@ on_fraticide_underage_succession_waiting = {
 	}
 }
 
-#P:A Vanilla 1.3 copy: in_game/common/on_action/country_pulse_for_high_infamy.txt
+#P:A Vanilla 1.4.10 copy: in_game/common/on_action/country_pulse_for_high_infamy.txt
 country_pulse_for_high_infamy = {
 	random_events =
 	{
@@ -4471,7 +4954,7 @@ country_pulse_for_high_infamy = {
 	}
 }
 
-#P:A Vanilla 1.3 copy: in_game/common/on_action/country_yearly.txt
+#P:A Vanilla 1.4.10 copy: in_game/common/on_action/country_yearly.txt
 #P:A TODO Manual cleanup of file required
 yearly_country_pulse = {
 	on_actions = {
@@ -4489,6 +4972,8 @@ yearly_country_pulse = {
 		yearly_flavor_cop_pulse         # Copernicus date window (>= 1520)
 		yearly_infidel_holds_rome_pulse # catholic + non-Christian owns Rome
 		yearly_hre_circle_leader_pulse # Circle Leaders for the HRE
+		#yearly_iberian_union_pulse #P:A Removed vanilla reference
+		#yearly_flavor_ire_pulse         # celtic traditions or Irish capital or gallowglass culture #P:A Removed vanilla reference
 	}
 	# Tag-locked events — mutually exclusive, so first_valid_on_action pays at most one tag
 	# check per non-matching country instead of evaluating all three event triggers.
@@ -5105,6 +5590,65 @@ yearly_country_pulse = {
 		50 = pirate_events.10
 		50 = pirate_events.11
 		50 = pirate_events.12
+		#10 = iberian_culture.1 #P:A Removed vanilla reference
+		#10 = iberian_culture.2 #P:A Removed vanilla reference
+		#10 = iberian_culture.3 #P:A Removed vanilla reference
+		#10 = iberian_culture.4 #P:A Removed vanilla reference
+		#10 = iberian_culture.5 #P:A Removed vanilla reference
+		#10 = iberian_culture.6 #P:A Removed vanilla reference
+		#10 = iberian_culture.7 #P:A Removed vanilla reference
+		#10 = iberian_culture.8 #P:A Removed vanilla reference
+		#10 = iberian_culture.9 #P:A Removed vanilla reference
+		#10 = iberian_culture.10 #P:A Removed vanilla reference
+		#10 = iberian_culture.11 #P:A Removed vanilla reference
+		#10 = iberian_culture.12 #P:A Removed vanilla reference
+		#10 = iberian_culture.13 #P:A Removed vanilla reference
+		#10 = iberian_culture.14 #P:A Removed vanilla reference
+		#10 = iberian_culture.15 #P:A Removed vanilla reference
+		#10 = iberian_culture.16 #P:A Removed vanilla reference
+		#10 = iberian_culture.17 #P:A Removed vanilla reference
+		#10 = iberian_culture.18 #P:A Removed vanilla reference
+		#10 = iberian_culture.19 #P:A Removed vanilla reference
+		#10 = iberian_culture.20 #P:A Removed vanilla reference
+		#10 = iberian_culture.21 #P:A Removed vanilla reference
+		#10 = iberian_culture.22 #P:A Removed vanilla reference
+		#10 = iberian_culture.23 #P:A Removed vanilla reference
+		#10 = iberian_culture.24 #P:A Removed vanilla reference
+		#10 = iberian_culture.25 #P:A Removed vanilla reference
+		#10 = iberian_culture.26 #P:A Removed vanilla reference
+		#10 = iberian_culture.27 #P:A Removed vanilla reference
+		#10 = iberian_culture.28 #P:A Removed vanilla reference
+		#10 = iberian_culture.29 #P:A Removed vanilla reference
+		#10 = iberian_culture.30 #P:A Removed vanilla reference
+		#10 = maghrebi_culture.1 #P:A Removed vanilla reference
+		#10 = maghrebi_culture.2 #P:A Removed vanilla reference
+		#10 = maghrebi_culture.3 #P:A Removed vanilla reference
+		#10 = maghrebi_culture.4 #P:A Removed vanilla reference
+		#10 = maghrebi_culture.5 #P:A Removed vanilla reference
+		#10 = maghrebi_culture.6 #P:A Removed vanilla reference
+		#10 = maghrebi_culture.7 #P:A Removed vanilla reference
+		#10 = maghrebi_culture.8 #P:A Removed vanilla reference
+		#10 = maghrebi_culture.9 #P:A Removed vanilla reference
+		#10 = maghrebi_culture.10 #P:A Removed vanilla reference
+		#10 = maghrebi_culture.11 #P:A Removed vanilla reference
+		#10 = maghrebi_culture.12 #P:A Removed vanilla reference
+		#10 = maghrebi_culture.13 #P:A Removed vanilla reference
+		#10 = maghrebi_culture.14 #P:A Removed vanilla reference
+		#10 = maghrebi_culture.15 #P:A Removed vanilla reference
+		#10 = maghrebi_culture.16 #P:A Removed vanilla reference
+		#10 = maghrebi_culture.17 #P:A Removed vanilla reference
+		#10 = maghrebi_culture.18 #P:A Removed vanilla reference
+		#10 = maghrebi_culture.19 #P:A Removed vanilla reference
+		#10 = maghrebi_culture.20 #P:A Removed vanilla reference
+		#10 = maghrebi_culture.21 #P:A Removed vanilla reference
+		#10 = maghrebi_culture.22 #P:A Removed vanilla reference
+		#10 = maghrebi_culture.23 #P:A Removed vanilla reference
+		#10 = maghrebi_culture.24 #P:A Removed vanilla reference
+		#10 = maghrebi_culture.25 #P:A Removed vanilla reference
+		#10 = maghrebi_culture.26 #P:A Removed vanilla reference
+		#10 = maghrebi_culture.27 #P:A Removed vanilla reference
+		#10 = maghrebi_culture.28 #P:A Removed vanilla reference
+		#25 = flavor_ara.29 #Ius Maletractandi Pressure event #P:A Removed vanilla reference
 
 		#USA Events
 		#10 = flavor_usa.1 #P:A TODO Associated event was removed
@@ -5232,7 +5776,7 @@ yearly_country_pulse = {
 
 		#10 = flavor_pis.6 #Gioco del Ponte Pisan event #P:A TODO Associated event was removed
 
-		chance_to_happen = 100
+		chance_to_happen = 50
 	}
 
 	effect = {
@@ -5333,7 +5877,7 @@ earthquake_yearly_pulse = {
 		250 = earthquake_events.89
 		#250 = earthquake_events.93 #P:A TODO Associated event was removed
 
-		chance_to_happen = 100
+		chance_to_happen = 50
 	}
 }
 
@@ -5446,7 +5990,7 @@ yearly_hre_circle_leader_pulse = {
 	}
 }
 
-#P:A Vanilla 1.4.7 copy: in_game/common/on_action/culture_unification.txt
+#P:A Vanilla 1.4.10 copy: in_game/common/on_action/culture_unification.txt
 #P:A TODO Review imported vanilla file (1.4.7)
 on_culture_group_merged = {
 	effect = {
@@ -5480,7 +6024,7 @@ on_culture_group_merged = {
 	}
 }
 
-#P:A Vanilla 1.4.7 copy: in_game/common/on_action/diplomatic_reactions.txt
+#P:A Vanilla 1.4.10 copy: in_game/common/on_action/diplomatic_reactions.txt
 #P:A TODO Review imported vanilla file (1.4.7)
 on_scripted_relation_created = {
 	trigger = {
@@ -5538,6 +6082,31 @@ on_scripted_relation_created = {
 }
 
 on_scripted_relation_broken = {
+	#trigger = { #P:A Removed vanilla reference; TODO Not sure: vanilla 1.4.10 requires POR, castile_no_portugal_conquest, which PA lacks, so this is left out
+		#scope:scripted_relation_type = relation_type:alliance
+		#OR = {
+			#AND = {
+				#has_area_preference = castile_no_portugal_conquest
+				#scope:recipient = { tag = POR }
+			#}
+			#AND = {
+				#tag = POR
+				#scope:recipient = { has_area_preference = castile_no_portugal_conquest }
+			#}
+		#}
+	#}
+	#effect = { #P:A Removed vanilla reference
+		#if = {
+			#limit = { has_area_preference = castile_no_portugal_conquest }
+			#remove_area_preference = castile_no_portugal_conquest
+		#}
+		#scope:recipient = {
+			#if = {
+				#limit = { has_area_preference = castile_no_portugal_conquest }
+				#remove_area_preference = castile_no_portugal_conquest
+			#}
+		#}
+	#}
 }
 
 on_subject_subjugated = {
@@ -5592,7 +6161,7 @@ on_truce_broken = {
 	}
 }
 
-#P:A Vanilla 1.4.9 copy: in_game/common/on_action/estate_changes.txt
+#P:A Vanilla 1.4.10 copy: in_game/common/on_action/estate_changes.txt
 # root = country, scope:estate = estate type
 on_estate_culture_changed = {
 }
@@ -5601,7 +6170,7 @@ on_estate_culture_changed = {
 on_estate_religion_changed = {
 }
 
-#P:A Vanilla 1.4.9 copy: in_game/common/on_action/expedition_leader_replaced.txt
+#P:A Vanilla 1.4.10 copy: in_game/common/on_action/expedition_leader_replaced.txt
 #P:A TODO Review imported vanilla file (1.4.7)
 #root = expedition owner, scope:expedition = the expedition, scope:target = the new leader, scope:former_leader = the leader who died. Reach the country via a scope target, not ROOT - ROOT does not resolve in loc fired from here.
 on_expedition_leader_replaced = {
@@ -5610,7 +6179,10 @@ on_expedition_leader_replaced = {
 	}
 }
 
-#P:A Vanilla 1.3 copy: in_game/common/on_action/exploration_mission_monthly.txt
+#P:A Vanilla 1.4.10 copy: in_game/common/on_action/exploration_mission_monthly.txt
+#P:A TODO Not sure: no exact older vanilla copy exists for these, so PA's own edits could not be told apart
+#P:A   from vanilla's changes. Check the diff of:
+#P:A   on_exploration_success
 # root = exploration
 on_exploration_monthly_pulse = {
 	on_actions = {
@@ -5670,6 +6242,16 @@ on_exploration_success = {
 	effect = {
 		if = {
 			limit = {
+				has_dlc = "d009_across_the_pillars"
+				#has_global_variable = battle_for_the_strait_winner_country #P:A Removed vanilla reference
+				#this = global_var:battle_for_the_strait_winner_country
+				#is_situation_active = situation:golden_century #P:A Removed vanilla reference
+				always = no #P:A Removed vanilla reference
+			}
+			#gc_change_colonial_dominance = { value = gc_bump_exploration } #P:A Removed vanilla reference
+		}
+		if = {
+			limit = {
 				scope:target.sub_continent = sub_continent:south_america
 				has_variable = mal_founding_expedition_start
 				#this area belongs to south america, and the country has the mal_founding_expedition_start variable
@@ -5693,6 +6275,22 @@ on_exploration_success = {
 				value = 1
 			}
 		}
+		if = {
+			limit = {
+				#has_country_modifier = POR_into_the_beyond #P:A Removed vanilla reference
+				OR = {
+					#current_age = age_1_traditions #P:A Removed vanilla reference
+					#current_age = age_2_renaissance #P:A Removed vanilla reference
+					#current_age = age_3_discovery #P:A Removed vanilla reference
+					always = no #P:A Removed vanilla reference
+				}
+				always = no #P:A Removed vanilla reference
+			}
+			random_list = {
+				#10 = { trigger_event_non_silently = flavor_por.68 } #P:A Removed vanilla reference
+				90 = { }
+			}
+		}
 		else = {
 			change_variable = {
 				name = num_of_explorations
@@ -5708,7 +6306,7 @@ on_exploration_success = {
 	}
 }
 
-#P:A Vanilla 1.3 copy: in_game/common/on_action/government_flavor_pulse.txt
+#P:A Vanilla 1.4.10 copy: in_game/common/on_action/government_flavor_pulse.txt
 government_flavor_pulse = {
 	random_events = {
 		# Ungated — no government_type restriction, applies to all
@@ -5725,7 +6323,7 @@ government_flavor_pulse = {
 
 		#500 = great_pirate_era.3 #P:A TODO Associated event was removed
 
-		chance_to_happen = 50
+		chance_to_happen = 25
 	}
 	first_valid_on_action = {
 		government_flavor_pulse_monarchy
@@ -5765,7 +6363,7 @@ government_flavor_pulse_monarchy = {
 		#50 = noble_marriage.3 #P:A TODO Associated event was removed
 		#200 = noble_marriage.4 #P:A TODO Associated event was removed
 
-		chance_to_happen = 50
+		chance_to_happen = 25
 	}
 }
 
@@ -5835,7 +6433,7 @@ government_flavor_pulse_republic = {
 		#10 = republic_factions.22 #P:A TODO Associated event was removed
 		#10 = republic_factions.23 #P:A TODO Associated event was removed
 
-		chance_to_happen = 50
+		chance_to_happen = 25
 	}
 }
 
@@ -5907,7 +6505,7 @@ government_flavor_pulse_theocracy = {
 
 		#200 = legatusnatus.2 #P:A TODO Associated event was removed
 
-		chance_to_happen = 50
+		chance_to_happen = 25
 	}
 }
 
@@ -5925,7 +6523,7 @@ government_flavor_pulse_tribe = {
 		#10 = tribe_flavor.9 #P:A TODO Associated event was removed
 		#10 = tribe_flavor.11 #P:A TODO Associated event was removed
 
-		chance_to_happen = 50
+		chance_to_happen = 25
 	}
 }
 
@@ -5945,11 +6543,11 @@ government_flavor_pulse_steppe_horde = {
 		#10 = steppe_horde.9 #P:A TODO Associated event was removed
 		#10 = steppe_horde.10 #P:A TODO Associated event was removed
 
-		chance_to_happen = 50
+		chance_to_happen = 25
 	}
 }
 
-#P:A Vanilla 1.3 copy: in_game/common/on_action/in_regency_yearly_pulse.txt
+#P:A Vanilla 1.4.10 copy: in_game/common/on_action/in_regency_yearly_pulse.txt
 # root = country
 in_regency_yearly_pulse = {
 	on_actions = {
@@ -5984,14 +6582,15 @@ in_regency_yearly_pulse = {
 		#5 = papal_conclave_events.9 #P:A TODO Associated event was removed
 		#5 = papal_conclave_events.10 #P:A TODO Associated event was removed
 
-		chance_to_happen = 20
+		chance_to_happen = 10
 	}
 }
 
-#P:A Vanilla 1.4.9 copy: in_game/common/on_action/inheritance_contract_on_actions.txt
+#P:A Vanilla 1.4.10 copy: in_game/common/on_action/inheritance_contract_on_actions.txt
 #P:A TODO Review imported vanilla file (1.4.7)
 # root = country; scope:old_ruler = dead character
 on_ruler_death_inheritance_contract = {
+	trigger = { country_exists = this }
 	effect = {
 		# Case A: heirless country (scope:first) ruler dies with no heir -> inheritance occurs
 		if = {
@@ -6032,7 +6631,7 @@ on_ruler_death_inheritance_contract = {
 on_heir_changed = {
 }
 
-#P:A Vanilla 1.3 copy: in_game/common/on_action/location_pulses.txt
+#P:A Vanilla 1.4.10 copy: in_game/common/on_action/location_pulses.txt
 # root = location
 # checks every location in the default.map list of volcano locations monthly
 volcano_location_pulse = {
@@ -8353,7 +8952,7 @@ weather_monthly_pulse = {
 	}
 }
 
-#P:A Vanilla 1.3 copy: in_game/common/on_action/on_country_specific_pulse.txt
+#P:A Vanilla 1.4.10 copy: in_game/common/on_action/on_country_specific_pulse.txt
 #P:A TODO Manual cleanup of file required
 on_country_specific_pulse = {
 	trigger = {
@@ -8496,12 +9095,12 @@ delhi_four_yearly_pulse = {
 	}
 }
 
-#P:A Vanilla 1.3 copy: in_game/common/on_action/_hardcoded.txt
+#P:A Vanilla 1.4.10 copy: in_game/common/on_action/_hardcoded.txt
 on_game_start = {
 	on_actions = { on_game_start_remove_placeholder_pops }
 }
 
-#P:A Vanilla 1.3 copy: in_game/common/on_action/parliament_monthly_pulse.txt
+#P:A Vanilla 1.4.10 copy: in_game/common/on_action/parliament_monthly_pulse.txt
 parliament_monthly_pulse = { #This is only active during an active parliament session
 	random_events = {
 		#10 = parliaments.1 #P:A TODO Associated event was removed
@@ -8568,11 +9167,11 @@ parliament_monthly_pulse = { #This is only active during an active parliament se
 
 
 
-		chance_to_happen = 25
+		chance_to_happen = 8
 	}
 }
 
-#P:A Vanilla 1.3 copy: in_game/common/on_action/religion_flavor_pulse.txt
+#P:A Vanilla 1.4.10 copy: in_game/common/on_action/religion_flavor_pulse.txt
 #P:A TODO Manual cleanup of file required
 religion_flavor_pulse = {
 	random_events = {
@@ -8652,7 +9251,7 @@ religion_flavor_pulse = {
 		#100000 = flavor_chi.13 #P:A TODO Associated event was removed
 		#50 = flavor_chi.14 #P:A TODO Associated event was removed
 
-		chance_to_happen = 50
+		chance_to_happen = 25
 	}
 	first_valid_on_action = {
 		religion_flavor_pulse_catholic
@@ -8726,7 +9325,7 @@ religion_flavor_pulse_muslim = {
 
 		#100 = flavor_gra.1 #P:A TODO Associated event was removed
 
-		chance_to_happen = 50
+		chance_to_happen = 25
 	}
 }
 
@@ -8764,7 +9363,7 @@ religion_flavor_pulse_catholic = {
 		#10 = pilgrimage_events.4 #P:A TODO Associated event was removed
 		#10 = pilgrimage_events.5 #P:A TODO Associated event was removed
 
-		chance_to_happen = 50
+		chance_to_happen = 25
 	}
 }
 
@@ -8872,7 +9471,7 @@ religion_flavor_pulse_protestant = {
 		#10 = church_aspects.32 #P:A TODO Associated event was removed
 		#10 = church_aspects.33 #P:A TODO Associated event was removed
 
-		chance_to_happen = 50
+		chance_to_happen = 25
 	}
 }
 
@@ -8912,7 +9511,7 @@ religion_flavor_pulse_orthodox = {
 		#10 = miaphysite_flavor.32 #P:A TODO Associated event was removed
 		#10 = miaphysite_flavor.33 #P:A TODO Associated event was removed
 
-		chance_to_happen = 50
+		chance_to_happen = 25
 	}
 }
 
@@ -8949,7 +9548,7 @@ religion_flavor_pulse_buddhist = {
 		#10 = buddhism_events.1204 #P:A TODO Associated event was removed
 		#10 = buddhism_events.1300 #P:A TODO Associated event was removed
 
-		chance_to_happen = 50
+		chance_to_happen = 25
 	}
 }
 
@@ -9003,7 +9602,7 @@ religion_flavor_pulse_dharmic = {
 		#10 = sikhism.12		# sikhism spreading #P:A TODO Associated event was removed
 		#200 = sikhism.13	# Restoring the guruship #P:A TODO Associated event was removed
 
-		chance_to_happen = 50
+		chance_to_happen = 25
 	}
 }
 
@@ -9034,7 +9633,7 @@ religion_flavor_pulse_nahuatl = {
 		#10 = nahuatl_events.29 #P:A TODO Associated event was removed
 		#10 = nahuatl_events.30 #P:A TODO Associated event was removed
 
-		chance_to_happen = 50
+		chance_to_happen = 25
 	}
 }
 
@@ -9080,7 +9679,7 @@ religion_flavor_pulse_hellenism = {
 		#25 = hellenism_religion.36 #P:A TODO Associated event was removed
 
 
-		chance_to_happen = 50
+		chance_to_happen = 25
 	}
 }
 
@@ -9098,6 +9697,6 @@ religion_flavor_pulse_shinto = {
 		#10 = ikko_ikki.7 #P:A TODO Associated event was removed
 		#10 = ikko_ikki.8 #P:A TODO Associated event was removed
 
-		chance_to_happen = 50
+		chance_to_happen = 25
 	}
 }

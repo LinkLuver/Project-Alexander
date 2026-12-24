@@ -1,11 +1,12 @@
 ﻿#P:A Vanilla objects Project Alexander keeps, in its own version, over PA: Core. Each section names the vanilla file and the game version its text was last matched to, the base for the next patch's 3-way diff.
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/expedition_types/holy_site_pilgrimage.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/expedition_types/holy_site_pilgrimage.txt
 REPLACE_OR_CREATE:holy_site_pilgrimage_expedition = {
 
 	unique = yes
 	travel_speed = 0.75
 	dynamic_first_waypoint = yes
+	origin = capital
 	category = religious
 	icon = category_religious
 	fail_if_no_leader = yes
@@ -44,8 +45,16 @@ REPLACE_OR_CREATE:holy_site_pilgrimage_expedition = {
 				limit = { exists = expedition_leader }
 				remove_commander = expedition_leader
 			}
-			add_new_waypoint = root.var:pilgrimage_holy_site.location
-			add_new_waypoint = root.capital
+		}
+		if = {
+			limit = { root.var:pilgrimage_holy_site.location = root.capital }
+			end_expedition = scope:expedition
+		}
+		else = {
+			scope:expedition = {
+				add_new_waypoint = root.var:pilgrimage_holy_site.location
+				add_new_waypoint = root.capital
+			}
 		}
 	}
 
@@ -55,64 +64,9 @@ REPLACE_OR_CREATE:holy_site_pilgrimage_expedition = {
 		}
 	}
 
-	on_arrive_to_waypoint = {
-		# Arrived at the holy site (not the return-to-capital leg).
-		if = {
-			limit = {
-				NOT = { scope:location = root.capital }
-				has_variable = pilgrimage_holy_site
-			}
-			change_variable = { name = pilgrimage_sites_visited add = 1 }
-
-			# Religious-currency rewards — each gated by the religion having that currency
-			add_religious_currency_pilgrimage = { currency = religious_influence }
-			add_religious_currency_pilgrimage = { currency = purity }
-			add_religious_currency_pilgrimage = { currency = karma }
-
-			# Yanantin shift (Andean religions) — uses the holy site's god
-			if = {
-				limit = { religion = { has_yanantin = yes } }
-				switch = {
-					trigger = var:pilgrimage_holy_site.god
-					# Male gods
-					god:viracocha = { add_yanantin = -20 }
-					god:inti_god = { add_yanantin = -20 }
-					god:illapa_god = { add_yanantin = -20 }
-					god:supay_god = { add_yanantin = -20 }
-					# Female gods
-					god:mamaquilla = { add_yanantin = 20 }
-					god:pachamama = { add_yanantin = 20 }
-					god:mama_cocha = { add_yanantin = 20 }
-					god:urpihuachac_god = { add_yanantin = 20 }
-				}
-			}
-
-			# Mysticism vs. jurisprudence shift (Muslim school stance)
-			#if = { #P:A Removed vanilla reference
-				#limit = { religion = { modifier:allow_mysticism_vs_jurisprudence = yes } } #P:A Removed vanilla reference
-				#if = { #P:A Removed vanilla reference
-					#limit = { societal_value:mysticism_vs_jurisprudence > 0 } #P:A Removed vanilla reference
-					#change_societal_value = { type = mysticism_vs_jurisprudence value = societal_value_move_to_right } #P:A Removed vanilla reference
-				#} #P:A Removed vanilla reference
-				#else = { #P:A Removed vanilla reference
-					#change_societal_value = { type = mysticism_vs_jurisprudence value = societal_value_move_to_left } #P:A Removed vanilla reference
-				#} #P:A Removed vanilla reference
-			#} #P:A Removed vanilla reference
-
-			if = {
-				limit = {
-					scope:location = { is_holding_of_any_religious_order = yes }
-				}
-				scope:location = {
-					set_variable = { name = recent_order_pilgrimage value = yes days = 1825 }
-					custom_tooltip = holy_site_pilgrimage_expedition_order_zeal_tt
-				}
-			}
-
-		}
-	}
 
 	on_end = {
+		pilgrimage_holy_site_arrival_effect = { site = root.var:pilgrimage_holy_site.location }
 		remove_variable = pilgrimage_holy_site
 		remove_variable = pilgrimage_sites_visited
 		ruler ?= {

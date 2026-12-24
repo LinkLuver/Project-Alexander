@@ -1,9 +1,10 @@
 ﻿#P:A Vanilla objects Project Alexander keeps, in its own version, over PA: Core. Each section names the vanilla file and the game version its text was last matched to, the base for the next patch's 3-way diff.
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/international_organizations/coalition.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/international_organizations/coalition.txt
 REPLACE_OR_CREATE:coalition = {
 
 	has_target = yes
+	embargo = yes
 	show_on_diplomatic_map = yes
 	expel_members_who_are_targets_of_other_members = yes
 	expel_members_who_are_attackers_at_war_with_other_members = yes
@@ -40,12 +41,20 @@ REPLACE_OR_CREATE:coalition = {
 
 	join_defensive_wars_always = {
 		scope:target ?= {
-			this = root.international_organization_target
+			trigger_if = {
+				limit = { exists = root.international_organization_target }
+				this = root.international_organization_target
+			}
+			trigger_else = { always = no }
 		}
 	}
 	join_offensive_wars_always = {
 		scope:target ?= {
-			this = root.international_organization_target
+			trigger_if = {
+				limit = { exists = root.international_organization_target }
+				this = root.international_organization_target
+			}
+			trigger_else = { always = no }
 		}
 		trigger_if = {
 			limit = {
@@ -218,7 +227,7 @@ REPLACE_OR_CREATE:coalition = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/international_organizations/defensive_league.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/international_organizations/defensive_league.txt
 REPLACE_OR_CREATE:defensive_league = {
 	has_target = no
 	expel_members_who_are_targets_of_other_members = yes
@@ -248,6 +257,7 @@ REPLACE_OR_CREATE:defensive_league = {
 			add = {
 				desc = "UPKEEP_TOTAL_ECO_BASE"
 				value = international_organization_economical_base
+				subtract = root.country_economical_base
 				multiply = 0.0005
 			}
 		}
@@ -433,7 +443,7 @@ REPLACE_OR_CREATE:defensive_league = {
 				subtract = {
 					desc = "ORGANIZATION_SIZE"
 					value = "scope:recipient.total_members"
-					multiply = 15
+					multiply = 8
 					add = {
 						value = 0
 						scope:recipient = {
@@ -441,9 +451,9 @@ REPLACE_OR_CREATE:defensive_league = {
 								add = country_economical_base
 							}
 						}
-						divide = "scope:actor.country_economical_base"
-						multiply = 40	
-						max = 200					
+						divide = "root.country_economical_base"
+						multiply = 20	
+						max = 100					
 					}
 				}
 				add = {
@@ -550,9 +560,24 @@ REPLACE_OR_CREATE:defensive_league = {
 							}
 							subtract = {
 								value = military_strength
+								divide = {
+									value = 1
+									add = {
+										value = "border_distance_to(scope:actor)"
+										divide = 600
+									}
+									min = 1
+								}
 							}
 						}
-						divide = military_strength
+						if = {
+							limit = {
+								NOT = {
+									military_strength <= 0
+								}
+							}
+							divide = military_strength
+						}
 						multiply = 10
 					}
 				}
@@ -588,7 +613,7 @@ REPLACE_OR_CREATE:defensive_league = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/international_organizations/hindu_branch.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/international_organizations/hindu_branch.txt
 #P:A TODO Manual cleanup of file required
 REPLACE_OR_CREATE:hindu_branch = {
 	has_target = no
@@ -780,7 +805,7 @@ REPLACE_OR_CREATE:hindu_branch = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/international_organizations/hre.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/international_organizations/hre.txt
 #P:A Minimal stub: the engine needs an hre IO to exist at game start, see
 #P:A main_menu/setup/start/15_international_organizations.txt
 REPLACE_OR_CREATE:hre = {
@@ -790,7 +815,7 @@ REPLACE_OR_CREATE:hre = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/international_organizations/independence_movement.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/international_organizations/independence_movement.txt
 REPLACE_OR_CREATE:independence_movement = {
 	has_target = yes
 	unique = no
@@ -845,7 +870,11 @@ REPLACE_OR_CREATE:independence_movement = {
 
 	create_visible_trigger = {
 		is_subject = yes
-		overlord = scope:target
+		trigger_if = {
+			limit = { exists = overlord }
+			overlord = scope:target
+		}
+		trigger_else = { always = no }
 	}
 
 	create_enabled_trigger = {
@@ -882,6 +911,9 @@ REPLACE_OR_CREATE:independence_movement = {
 		trigger_if = {
 			limit = {
 				exists = scope:recipient
+				scope:recipient = {
+					international_organization_has_leader = yes
+				}
 			}
 			opinion = {
 				target = scope:recipient.leader_country
@@ -893,17 +925,29 @@ REPLACE_OR_CREATE:independence_movement = {
         not = { is_at_war_with = scope:target }
         not = { has_truce_with = scope:target }
 		not = { is_fighting_war_together_with = scope:target }
+		not = { in_union_with = scope:target }
 		scope:target = {
 			NOT = {
 				any_overlord_or_above = {
 					this = root
 				}
 			}
+			NOT = {
+				any_overlord_or_above = {
+					in_union_with = root
+				}
+			}
+			NOT = {
+				any_related_country = {
+					type = alliance
+					in_union_with = root
+				}
+			}
 		}
 		#either we can do our own diplomacy; or our overlord is the same as the leader's
 		or = {
 			has_limited_diplomacy = no
-			overlord ?= scope:target
+			is_subject_of = scope:target
 		}
 	}
 	
@@ -916,14 +960,19 @@ REPLACE_OR_CREATE:independence_movement = {
 			is_allied_with = { target = scope:target }
 			has_truce_with = scope:target
 			AND = {
-				overlord ?= scope:target
+				is_subject_of = scope:target
 				subject_loyalty > 80
+			}
+			AND = {
+				has_limited_diplomacy = yes
+				is_subject = yes
+				NOT = { is_subject_of = scope:target }
 			}
 		}
 	}
 	
 	auto_disband_trigger = {
-		leader_country = {
+		leader_country ?= {
 			or = {
 				subject_loyalty > 80
 				not = { overlord ?= scope:target }
@@ -942,24 +991,29 @@ REPLACE_OR_CREATE:independence_movement = {
 			}
 			add_casus_belli = {
 				type = casus_belli:cb_independence_war
-				province = scope:recipient.leader_country.capital.province
+				province = root.capital.province
 				target = scope:target
-			}
-		}
-		scope:target = {
-			random_current_war = {
-				limit = {
-					attacker_leader = scope:recipient.leader_country
-					defender_leader = scope:target
-				}
-				save_scope_as = independence_war
 			}
 		}
 		if = {
 			limit = {
-				exists = scope:independence_war
+				exists = scope:recipient.leader_country
 			}
-			join_war_as_attacker = { war = scope:independence_war }
+			scope:target = {
+				random_current_war = {
+					limit = {
+						attacker_leader = scope:recipient.leader_country
+						defender_leader = scope:target
+					}
+					save_scope_as = independence_war
+				}
+			}
+			if = {
+				limit = {
+					exists = scope:independence_war
+				}
+				join_war_as_attacker = { war = scope:independence_war }
+			}
 		}
 	}
 
@@ -973,12 +1027,30 @@ REPLACE_OR_CREATE:independence_movement = {
 		#Base value
 		add = {
 			desc = "BASE_REASON"
-			value = -20
+			value = -50
 		}
 		if = {
 			limit = {
-				overlord ?= scope:target
+				NOT = { is_subject_of = scope:target }
 			}
+			subtract = {
+				desc = "DISTANCE_TO_TARGET"
+				scope:target = {
+					value = "border_distance_to(root)"
+					multiply = 0.66
+				}
+				if = {
+					limit = {
+						scope:target = {
+							"border_distance_to(root)" > 300
+						}
+					}
+					add = 1000
+				}
+			}
+		}
+		else = {	#Subject reasons
+			#"Are we disloyal enough to want to break free?"
 			add = {
 				desc = "game_concept_subject_loyalty"
 				value = 50
@@ -986,69 +1058,76 @@ REPLACE_OR_CREATE:independence_movement = {
 				multiply = 5
 			}
 		}
-        add = {
-            desc = "OPINION_OF_TARGET"
-            scope:target = {
-                value = prev_opinion_of_this
-                multiply = -0.4
-            }
-        }
 		if = {
 			limit = {
 				exists = scope:recipient
 			}
-			add = {
-				desc = "OPINION_OF_SUBJECT"
-				scope:recipient.leader_country = {
-					value = prev_opinion_of_this
-					multiply = 0.4
-				}
-			}
-			add = {
-				desc = "DIPLOMATIC_REPUTATION_OF_SUBJECT"
-				value = "scope:recipient.leader_country.modifier:diplomatic_reputation"
-				multiply = 3
-			}
-			scope:recipient.leader_country = {
-				save_temporary_value_as = {
-					name = trust
-					value = prev_trust_of_this
-				}
-				if = {
-					limit = {
-						scope:trust > 50
+			if = {
+				limit = {
+					#tag = CAS #P:A Removed vanilla reference
+					#scope:recipient.leader_country = { #P:A Removed vanilla reference
+						#has_variable = mll_sought_castile_support
+					#}
+					opinion = {
+						target = scope:recipient.leader_country
+						value >= 150
 					}
-					add = {
-						desc = "TRUST_OF_SUBJECT"
-						value = scope:trust
-						subtract = 50
-					}
+					always = no #P:A Removed vanilla reference
 				}
-				else = {
-					subtract = {
-						desc = "TRUST_OF_SUBJECT"
-						value = 50
-						subtract = scope:trust
-					}
+				add = {
+					desc = "MLL_PLEDGED_SUPPORT"
+					value = 50
 				}
 			}
 			if = {
 				limit = {
-					in_union_with = scope:recipient.leader_country
-					is_subject_of = scope:target
+					#tag = NAP #P:A Removed vanilla reference
+					#scope:recipient.leader_country = { #P:A Removed vanilla reference
+						#has_variable = mil_sought_naples_support
+					#}
+					opinion = {
+						target = scope:recipient.leader_country
+						value >= 125
+					}
+					always = no #P:A Removed vanilla reference
 				}
 				add = {
-					desc = "SAME_UNION_AS_LEADER_COUNTRY"
-					value = 200
+					desc = "MLL_PLEDGED_SUPPORT"
+					value = 50
+				}
+			}
+			if = {
+				limit = {
+					#tag = GEN #P:A Removed vanilla reference
+					#scope:recipient.leader_country = { #P:A Removed vanilla reference
+						#has_variable = mil_sought_genoa_support
+					#}
+					opinion = {
+						target = scope:recipient.leader_country
+						value >= 100
+					}
+					always = no #P:A Removed vanilla reference
+				}
+				add = {
+					desc = "MLL_PLEDGED_SUPPORT"
+					value = 50
+				}
+			}
+			if = {
+				limit = {
+					#tag = FRA #P:A Removed vanilla reference; TODO Not sure: vanilla 1.4.10 requires FRA, which PA lacks, so this is left out
+					#scope:recipient.leader_country = { #P:A Removed vanilla reference
+						#has_variable = mll_fra_guarantees_for_independence
+					#}
+					always = no #P:A Removed vanilla reference
+				}
+				add = {
+					desc = "MLL_PLEDGED_SUPPORT"
+					value = 100
 				}
 			}
 		}
        
-        add = {
-            desc = "DIPLOMATIC_REPUTATION_OF_TARGET"
-			value = "scope:target.modifier:diplomatic_reputation"
-			multiply = -3
-        }
         add = {
             desc = "TRUST_OF_TARGET"
             scope:target = {
@@ -1064,16 +1143,13 @@ REPLACE_OR_CREATE:independence_movement = {
                 value = prev_antagonism_towards_this
             }
         }
-        add = {
-            desc = "DIPLOREASON_IN_DEBT"
-            value = num_loans
-            multiply = -20
-        }
-        add = {
-            desc = "[war_exhaustion|e]"
-            value = war_exhaustion
-            multiply = -2
-        }
+		subtract = {
+			desc = "OPINION_OF_TARGET"
+			scope:target = {
+				value = prev_opinion_of_this
+				multiply = 0.4
+			}
+		}
 		save_temporary_value_as = {
 			name = relative_strength_of_io
 			value = {
@@ -1120,11 +1196,19 @@ REPLACE_OR_CREATE:independence_movement = {
 				}
 			}
 		}
+		save_temporary_value_as = {
+			name = combined_relative_strength
+			value = {
+				value = scope:relative_strength_of_target
+				add = scope:relative_strength_of_io
+			}
+		}
 		if = {
 			limit = {
 				exists = scope:relative_strength_of_io
 				exists = scope:relative_strength_of_target
 				scope:relative_strength_of_target != 0
+				scope:combined_relative_strength != 0
 			}
 			add = {
             	#get a value in range of -50..0..25
@@ -1132,10 +1216,7 @@ REPLACE_OR_CREATE:independence_movement = {
 				value = 100
 				multiply = {
 					value = scope:relative_strength_of_io
-					divide = {
-						value = scope:relative_strength_of_target
-						add = scope:relative_strength_of_io
-					}
+					divide = scope:combined_relative_strength
 				}
 				subtract = 50
 				max = 25
@@ -1151,25 +1232,189 @@ REPLACE_OR_CREATE:independence_movement = {
 				max = 25
 			}
 		}
+		subtract = {
+			desc = "DIPLOREASON_IN_DEBT"
+			value = num_loans
+			multiply = 20
+		}
+		subtract = {
+			desc = "[war_exhaustion|e]"
+			value = war_exhaustion
+			multiply = 2
+		}
 		if = {
 			limit = { is_during_bankruptcy = yes }
-			add = {
+			subtract = {
 				desc = "IS_BANKRUPT_TOOLTIP"
-				value = -1000
+				value = 1000
 			}
 		}
 		if = {
 			limit = { at_war = yes }
-			add = {
+			subtract = {
 				desc = "IS_AT_WAR"
-				value = -25
+				value = 50
 			}
 		}
 		if = {
-			limit = { is_rival_of = root }
+			limit = {
+				exists = scope:recipient
+			}
+			if = {
+				limit = { is_subject_of = scope:target }
+				#Subjects of the target country should less care about the opinion of the other subjects who want independence.. the enemy of my enemy kind of deal here
+				if = {
+					limit = {
+						scope:recipient = {
+							any_international_organization_member = {
+								in_union_with = root
+							}
+						}
+					}
+					add = {
+						desc = "SAME_UNION_AS_ORGANIZATION"
+						value = 200
+					}
+				}
+			}
+			else = {
+				save_temporary_value_as = {
+					name = subjects_number
+					value = {
+						scope:recipient = {
+							every_international_organization_member = {
+								limit = {
+									is_subject_of = scope:target
+								}
+								add = 1
+							}
+						}
+					}
+				}
+				save_temporary_value_as = {
+					name = average_subjects_opinion
+					value = {
+						if = {
+							limit = { scope:subjects_number > 0 }
+							scope:recipient = {
+								every_international_organization_member = {
+									limit = { is_subject_of = scope:target }
+									add = "opinion(root)"
+									if = {
+										limit = { is_leader_of_international_organization = scope:recipient }
+										multiply = 2	#Opinion of the leader country is weighted twice
+									}
+									if = {
+										limit = { is_rival_of = root }
+										subtract = 100
+									}
+									if = {
+										limit = { is_enemy_of = root }
+										subtract = 50
+									}
+								}
+							}
+							divide = scope:subjects_number
+							multiply = 0.4
+						}
+						else = { value = 0 }
+					}
+				}
+				save_temporary_value_as = {
+					name = average_subject_trust
+					value = {
+						if = {
+							limit = { scope:subjects_number > 0 }
+							scope:recipient = {
+								every_international_organization_member = {
+									limit = { is_subject_of = scope:target }
+									add = "trust(root)"
+									subtract = 50
+								}
+							}
+							divide = scope:subjects_number
+						}
+						else = { value = 0 }
+					}
+				}
+				add = {
+					desc = "DIPLOREASON_AVERAGE_OPINION_OF_ORGANIZATION"
+					value = scope:average_subjects_opinion
+				}
+				add = {
+					desc = "DIPLOREASON_AVERAGE_TRUST_OF_ORGANIZATION"
+					value = scope:average_subject_trust
+				}
+
+				save_temporary_value_as = {
+					name = non_subjects_number
+					value = {
+						value = scope:recipient.total_members
+						subtract = scope:subjects_number
+					}
+				}
+				#Do we *really* have to join though? - Let's see if other non-subject countries are already in there
+				subtract = {
+					desc = "ORGANIZATION_POWER"
+					value = {
+						scope:recipient = {
+							every_international_organization_member = {
+								add = country_economical_base
+							}
+						}
+						subtract = scope:target.country_economical_base
+						min = 0
+						max = 300
+					}
+				}
+			}
+		}
+		else_if = {
+			limit = { exists = scope:actor }
+			if = {
+				limit = { is_rival_of = scope:actor }
+				subtract = {
+					desc = "RIVAL_OF_ACTOR"
+					value = 100
+				}
+			}
+			if = {
+				limit = { is_enemy_of = scope:actor }
+				subtract = {
+					desc = "ENEMY_OF_ACTOR"
+					value = 50
+				}
+			}
 			add = {
-				desc = "RIVAL_OF_ACTOR"
-				value = -100
+				desc = "OPINION_OF_SUBJECT"
+				scope:actor = {
+					value = prev_opinion_of_this
+					multiply = 0.4
+				}
+			}
+			add = {
+				desc = "TRUST_OF_SUBJECT"
+				scope:actor = {
+					value = prev_trust_of_this
+					subtract = 50
+				}
+			}
+			if = {
+				limit = {
+					in_union_with = scope:actor
+					is_subject_of = scope:target
+				}
+				add = {
+					desc = "SAME_UNION_AS_ACTOR"
+					value = 200
+				}
+			}
+		}
+		if = {
+			limit = { is_enemy_of = scope:target }
+			add = {
+				desc = "ENEMY_OF_TARGET"
+				value = 50
 			}
 		}
 		if = {
@@ -1189,7 +1434,7 @@ REPLACE_OR_CREATE:independence_movement = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/international_organizations/marriage_union.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/international_organizations/marriage_union.txt
 #hardcoded - do not touch!
 REPLACE_OR_CREATE:marriage_union = {
 	has_target = no
@@ -1275,9 +1520,26 @@ REPLACE_OR_CREATE:marriage_union = {
 			}
 		}
 	}
+	can_initiate_policy_votes = {
+		scope:recipient = {
+			has_member = root
+		}
+	}
+	monthly_effect = {
+		hidden_effect = {
+			if = {
+				limit = {
+					#union_flavor_is_spain = yes #P:A Removed vanilla reference
+					NOT = { has_variable = iberian_union_active }
+					always = no #P:A Removed vanilla reference
+				}
+				set_variable = iberian_union_active
+			}
+		}
+	}
 }
 
-#P:A Vanilla 1.4.7 via REPLACE_OR_CREATE: in_game/common/international_organizations/autocephalous_patriarchate.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/international_organizations/autocephalous_patriarchate.txt
 #P:A TODO Probably wanna delete where they are getting referenced
 # Vanilla entries restored as disabled stubs. eu5.exe holds pointers to these keys and logs
 # pdx_db_ptr.h:46 "Failed to cache an item" without them; a missing one crashed the Geopolitics
@@ -1291,7 +1553,7 @@ REPLACE_OR_CREATE:autocephalous_patriarchate = {
 	}
 }
 
-#P:A Vanilla 1.4.7 via REPLACE_OR_CREATE: in_game/common/international_organizations/japanese_shogunate.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/international_organizations/japanese_shogunate.txt
 #P:A Restored vanilla entry from japanese_shogunate.txt
 REPLACE_OR_CREATE:japanese_shogunate = {
 	unique = yes
@@ -1301,7 +1563,7 @@ REPLACE_OR_CREATE:japanese_shogunate = {
 	}
 }
 
-#P:A Vanilla 1.4.7 via REPLACE_OR_CREATE: in_game/common/international_organizations/guelphs_and_ghibellines.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/international_organizations/guelphs_and_ghibellines.txt
 #P:A Restored vanilla entry from guelphs_and_ghibellines.txt
 REPLACE_OR_CREATE:guelphs_io = {
 	unique = yes
@@ -1320,7 +1582,7 @@ REPLACE_OR_CREATE:ghibellines_io = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/international_organizations/sect.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/international_organizations/sect.txt
 #P:A TODO Manual cleanup of file required
 REPLACE_OR_CREATE:sect = {
 	has_target = no
@@ -1748,7 +2010,7 @@ REPLACE_OR_CREATE:sect = {
 	}
 }
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/international_organizations/shinto.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/international_organizations/shinto.txt
 REPLACE_OR_CREATE:shinto = {
 	has_target = no
 	unique = yes
@@ -1837,7 +2099,7 @@ REPLACE_OR_CREATE:shinto = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/international_organizations/tribal_confederation.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/international_organizations/tribal_confederation.txt
 REPLACE_OR_CREATE:tribal_confederation = {
 	has_target = no
 	unique = no
@@ -1931,8 +2193,6 @@ REPLACE_OR_CREATE:tribal_confederation = {
 	on_left = {
 	}
 	
-	variables = {
-	}
 
 	ai_desire_to_join = {
 	}
@@ -1945,13 +2205,17 @@ REPLACE_OR_CREATE:tribal_confederation = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/international_organizations/union.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/international_organizations/union.txt
+#P:A TODO Not sure: no exact older vanilla copy exists for these, so PA's own edits could not be told apart
+#P:A   from vanilla's changes. Check the diff of:
+#P:A   union
 #P:A TODO Manual cleanup of file required
 REPLACE_OR_CREATE:union = {
 	has_target = no
 	disband_if_no_leader = no
 	expel_members_who_are_targets_of_other_members = no
 	custom_name = union_name
+	has_leader_country = yes
 
 	leader_change_trigger_type = rulerchange
 	leader_type = character
@@ -2028,10 +2292,13 @@ REPLACE_OR_CREATE:union = {
 			add = {
 				desc = "UPKEEP_TOTAL_ECO_BASE"
 				value = international_organization_economical_base
+				subtract = root.country_economical_base
 				multiply = 0.00025
 			}
 		}
 	}
+	assists_in_rebellions = yes
+	assists_in_civil_wars = yes
 
 	#Baseline of a union, will never change
 	join_defensive_wars_always = {
@@ -2131,24 +2398,51 @@ REPLACE_OR_CREATE:union = {
 	invite_visible_trigger = {
 		always = no
 	}
+	join_visible_trigger = {
+		always = no
+	}
 
 	can_join_trigger = {
 		#these aren't things you can just join
-		always = no
+		custom_tooltip = {
+			text = union_cannot_join_tt
+			always = no
+		}
 	}
 
 	can_leave_trigger = {
 		#these aren't things you can just leave
-		always = no
+		custom_tooltip = {
+			text = union_cannot_leave_tt
+			always = no
+		}
 	}
 
 	auto_leave_trigger = {
 		#happens in code
-		always = no
+		custom_tooltip = {
+			text = union_cannot_leave_tt
+			always = no
+		}
 	}
 	
 	auto_disband_trigger = {
 		total_members < 2
+	}
+	on_creation = {
+		if = {
+			#limit = { union_flavor_is_spain = yes } #P:A Removed vanilla reference
+			limit = { always = no } #P:A Removed vanilla reference
+			set_variable = iberian_union_active
+			if = {
+				limit = { has_dlc = "d009_across_the_pillars" }
+				set_international_organization_icon = throne_room_castile
+			}
+			if = {
+				limit = { exists = scope:actor }
+				#scope:actor = { trigger_event_non_silently = flavor_iberian_union.2 } #P:A Removed vanilla reference
+			}
+		}
 	}
 
 	on_joined = {
@@ -2171,6 +2465,23 @@ REPLACE_OR_CREATE:union = {
 			limit = { has_variable = union_no_integration_reset }
 			remove_variable = union_no_integration_reset
 		}
+		if = {
+			limit = {
+				scope:recipient = {
+					#union_flavor_is_spain = yes #P:A Removed vanilla reference
+					NOT = { has_variable = iberian_union_active }
+					always = no #P:A Removed vanilla reference
+				}
+			}
+			scope:recipient = {
+				set_variable = iberian_union_active
+				if = {
+					limit = { has_dlc = "d009_across_the_pillars" }
+					set_international_organization_icon = throne_room_castile
+				}
+			}
+			#trigger_event_non_silently = flavor_iberian_union.2 #P:A Removed vanilla reference
+		}
 	}
 
 	on_left = {
@@ -2179,6 +2490,21 @@ REPLACE_OR_CREATE:union = {
 
 	monthly_effect = {
 		hidden_effect = {
+			if = {
+				limit = {
+					#union_flavor_is_spain = yes #P:A Removed vanilla reference
+					NOT = { has_variable = iberian_union_active }
+					always = no #P:A Removed vanilla reference
+				}
+				set_variable = iberian_union_active
+			}
+			if = {
+				limit = {
+					has_variable = iberian_union_active
+					has_dlc = "d009_across_the_pillars"
+				}
+				set_international_organization_icon = throne_room_castile
+			}
 			if = {
 				limit = {
 					has_active_senior_partner = yes
@@ -2286,10 +2612,31 @@ REPLACE_OR_CREATE:union = {
 								owner = root.var:union_senior_partner
 							}
 							is_ruler = no #don't move them if they're busy ruling somewhere
+							not = {
+								has_cooldown = move_child_to_court
+							}
 						}
 					}
-					var:union_heir_character = {
-						move_country = root.var:union_senior_partner
+					if = {
+						limit = {
+							var:union_heir_character = {
+								owner = {
+									or = {
+										not = { exists = union } #not in a union, fine
+										union ?= {
+											or = {
+												not = { has_variable = union_senior_partner }
+												not = { has_variable = union_heir_character }
+												not = { var:union_heir_character = root.var:union_heir_character }
+											}
+										}
+									}
+								}
+							}
+						}
+						var:union_heir_character = {
+							move_country = root.var:union_senior_partner
+						}
 					}
 				}
 				var:union_senior_partner = {
@@ -2308,8 +2655,6 @@ REPLACE_OR_CREATE:union = {
 		}
 	}
 	
-	variables = {
-	}
 
 	ai_desire_to_join = {}
 	

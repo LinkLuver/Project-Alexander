@@ -1,6 +1,7 @@
 ﻿#P:A Vanilla objects Project Alexander keeps, in its own version, over PA: Core. Each section names the vanilla file and the game version its text was last matched to, the base for the next patch's 3-way diff.
+#P:A TODO ASAP Review file
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/scripted_effects/00_event_illustration_effects.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_effects/00_event_illustration_effects.txt
 # event_illustration_estate_effect = { foreground = estate_type:nobles_estate   background = estate_type:nobles_estate }
 REPLACE_OR_CREATE:event_illustration_estate_effect = {
 	if = {
@@ -490,7 +491,7 @@ REPLACE_OR_CREATE:event_illustration_estate_in_location_effect = {
 	}
 }
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/scripted_effects/___test_effects.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_effects/___test_effects.txt
 REPLACE_OR_CREATE:damage_regiment = {
 	add_subunit_strength = heavy_melee_damage
 }
@@ -1000,7 +1001,7 @@ REPLACE_OR_CREATE:show_broken_event_targets = {
 	show_event_target_mission_task = { mission_task = $mission_task$ }
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_effects/character_effects.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_effects/character_effects.txt
 #For character scope
 REPLACE_OR_CREATE:set_to_limited_random_stats = {
 	hidden_effect = {
@@ -1174,6 +1175,7 @@ REPLACE_OR_CREATE:set_character_erratic_behavior = {
 		mode = add_and_extend
 	}
 	custom_tooltip = erratic_tooltip
+	#set_variable = { name = erratic_onset_cooldown years = 2 } #P:A Removed vanilla reference
 	hidden_effect = {
 		if = {
 			limit = {
@@ -1385,7 +1387,7 @@ REPLACE_OR_CREATE:move_country_with_family = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_effects/country_effects.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_effects/country_effects.txt
 REPLACE_OR_CREATE:create_newborn_ruler_child = {
 	custom_tooltip = new_child_for_ruler
 	hidden_effect = {
@@ -1418,6 +1420,7 @@ REPLACE_OR_CREATE:create_newborn_female_ruler_child = {
 
 REPLACE_OR_CREATE:parliament_debate_failed_effect = {
 	add_stability = stability_mild_penalty
+	add_government_power = government_power_extreme_penalty
 }
 
 REPLACE_OR_CREATE:unlock_advance_effect = {
@@ -2879,60 +2882,7 @@ REPLACE_OR_CREATE:set_ended_disaster_flag_effect = {
 REPLACE_OR_CREATE:make_regent_to_ruler = {
 	if = {
 		limit = { has_regent = yes }
-		regent ?= {			
-			if = {
-				limit = { NOT = { has_estate = estate_type:nobles_estate } }
-				change_character_estate = estate_type:nobles_estate
-			}
-			if = {
-				limit  = { 
-					has_dynasty = no
-				}
-				custom_tooltip = regencies.1.founds_dynasty_tt
-				hidden_effect = {
-					if = {
-						limit = { owner != root }
-						move_country = root
-					}
-					root.capital ?= {
-						create_dynasty_from_location = random
-						last_dynasty_in_location = { save_scope_as = target_dynasty }
-					}
-					if = {
-						limit = { exists = scope:target_dynasty }
-						change_dynasty = scope:target_dynasty
-					}
-				}
-			}
-			every_descendant = {
-				if = {
-					limit = { 
-						NOR = { 
-							has_estate = estate_type:nobles_estate 
-							has_estate = estate_type:clergy_estate 
-						}
-					}
-					change_character_estate = estate_type:nobles_estate
-				}
-				hidden_effect = {
-					if = {
-						limit = { 
-							has_dynasty = no
-							exists = scope:target_dynasty 
-						}
-						change_dynasty = scope:target_dynasty
-					}
-				}
-			}
-		}
-		if = {
-			limit = {
-				regent.religion.group != religion.group
-				modifier:blocked_from_conversion = no
-			}
-			change_religion = regent.religion
-		}
-		set_new_ruler = regent
+		make_character_ruler_effect = { character = regent }
 	}
 }
 
@@ -3233,6 +3183,13 @@ REPLACE_OR_CREATE:chinese_treasure_depart_from_port = {
 	custom_tooltip = chi_fleet_will_depart
 	
 	grant_effects_of_opinion = yes
+	if = {
+		#limit = { is_current_treasure_fleet_host = yes } #P:A Removed vanilla reference
+		limit = { always = no } #P:A Removed vanilla reference
+		scope:expedition_initiator ?= {
+			#remove_variable = chinese_treasure_visited_port_location #P:A Removed vanilla reference
+		}
+	}
 
 	scope:expedition_initiator ?= {
 		#trigger_event_silently = flavor_chi.2003 #P:A TODO Associated event was removed
@@ -3243,8 +3200,7 @@ REPLACE_OR_CREATE:chinese_expedition_calculate_gift_for_this = {
 	set_variable = {
 		name = gift_value
 		value = {
-			value = total_population
-			divide = 1000
+			value = monthly_income_trade_and_tax
 			multiply = { #multiply by 0.5 to 1.5
 				value = 1
 				add = {
@@ -3464,27 +3420,33 @@ REPLACE_OR_CREATE:set_government_name = { hidden_effect = { set_variable = $key$
 REPLACE_OR_CREATE:clr_government_name = { hidden_effect = { remove_variable = $key$_government_name } }
 
 REPLACE_OR_CREATE:add_character_to_random_open_cabinet = {
-	random_cabinet = {
-		limit = {
-			NOT = { 
-				exists = cabinet_member
+	if = {
+		limit = { $target$ = { in_cabinet = no } }
+		random_cabinet = {
+			limit = {
+				NOT = {
+					exists = cabinet_member
+				}
 			}
+			add_to_cabinet = $target$
 		}
-		add_to_cabinet = $target$
 	}
 }
 
 REPLACE_OR_CREATE:add_character_to_first_open_cabinet = {
-	ordered_cabinet = {
-		limit = {
-			NOT = { 
-				exists = cabinet_member
+	if = {
+		limit = { $target$ = { in_cabinet = no } }
+		ordered_cabinet = {
+			limit = {
+				NOT = {
+					exists = cabinet_member
+				}
 			}
-		}
-		max = 1 
-		check_range_bounds = no
+			max = 1
+			check_range_bounds = no
 
-		add_to_cabinet = $target$
+			add_to_cabinet = $target$
+		}
 	}
 }
 
@@ -3842,32 +3804,55 @@ REPLACE_OR_CREATE:on_bribe_default_effect = {
 REPLACE_OR_CREATE:change_religion_for_ruler_and_family = {
 	hidden_effect = {
 		$country$ = {
+			save_temporary_scope_as = ruler_religion_country
 			if = {
 				limit = {
 					ruler ?= {
-						owner = $country$ 
+						owner = scope:ruler_religion_country 
 					}
 				}
 				heir ?= {
 					if = {
 						limit = {
-							owner = $country$
+							owner = scope:ruler_religion_country
 						}
 						change_character_religion = $religion$
 					}
 				}
 				ruler ?= {
-					change_character_religion = $religion$
+					if = {
+						limit = {
+							or = {
+								is_religious_figure = no
+								religious_figure != religious_figure:cardinal
+							}
+							#NOT = { owner = religion:catholic.religious_head } #P:A Removed vanilla reference
+						}
+						change_character_religion = $religion$
+					}
 					every_descendant = {
 						limit = {
-							owner = $country$
+							owner ?= scope:ruler_religion_country
+							or = {
+								is_religious_figure = no
+								religious_figure != religious_figure:cardinal
+							}
+							#NOT = { owner = religion:catholic.religious_head } #P:A Removed vanilla reference
 						}
 						change_character_religion = $religion$
 					}
 					every_spouse = {
 						limit = {
-							owner = $country$
-							this != $country$.heir
+							owner = scope:ruler_religion_country
+							or = {
+								is_religious_figure = no
+								religious_figure != religious_figure:cardinal
+							}
+							#NOT = { owner = religion:catholic.religious_head } #P:A Removed vanilla reference
+							trigger_if = {
+								limit = { exists = scope:ruler_religion_country.heir }
+								this != scope:ruler_religion_country.heir
+							}
 						}
 						change_character_religion = $religion$
 					}
@@ -4418,49 +4403,76 @@ REPLACE_OR_CREATE:ai_international_organization_diplo_action_cooldown = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_effects/country_gold_effects.txt
+REPLACE_OR_CREATE:make_character_ruler_effect = {
+	if = {
+		limit = { exists = $character$ }
+		$character$ = {			
+			if = {
+				limit = { NOT = { has_estate = estate_type:nobles_estate } }
+				change_character_estate = estate_type:nobles_estate
+			}
+			if = {
+				limit  = { 
+					has_dynasty = no
+				}
+				custom_tooltip = regencies.1.founds_dynasty_tt
+				hidden_effect = {
+					if = {
+						limit = { owner != root }
+						move_country = root
+					}
+					root.capital ?= {
+						create_dynasty_from_location = random
+						last_dynasty_in_location ?= { save_scope_as = target_dynasty }
+					}
+					if = {
+						limit = { exists = scope:target_dynasty }
+						change_dynasty = scope:target_dynasty
+					}
+				}
+			}
+			every_descendant = {
+				if = {
+					limit = { 
+						NOR = { 
+							has_estate = estate_type:nobles_estate 
+							has_estate = estate_type:clergy_estate 
+						}
+					}
+					change_character_estate = estate_type:nobles_estate
+				}
+				hidden_effect = {
+					if = {
+						limit = { 
+							has_dynasty = no
+							exists = scope:target_dynasty 
+						}
+						change_dynasty = scope:target_dynasty
+					}
+				}
+			}
+		}
+		if = {
+			limit = {
+				$character$.religion.group != religion.group
+				modifier:blocked_from_conversion = no
+			}
+			change_religion = $character$.religion
+		}
+		set_new_ruler = $character$
+	}
+}
+
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_effects/country_gold_effects.txt
 REPLACE_OR_CREATE:change_gold_effect = {
 	add_gold = {
-		value = 1
-		multiply = $scale$
-
-		add = {
-			value = capital_wealth
-			multiply = $scale$
-			multiply = 0.2
+		save_temporary_value_as = {
+			name = scale
+			value = $scale$
 		}
-		add = {
-			value = country_economical_base
-			multiply = $scale$
-			multiply = 0.05
-		}
-		if = {
-			limit = {
-				$scale$ >  0
-			}
-			min = {
-				value = $scale$
-			}
-			max = {
-				value = 5000
-				multiply = $scale$
-			}
+		value = scaled_gold_for_effect
 
-		}
 
-		if = {
-			limit = {
-				$scale$ < 0
-			}
-			max = {
-				value = $scale$
-			}
-			min = {
-				value = 5000
-				multiply = $scale$
-			}
-
-		}
 	}
 }
 
@@ -4605,7 +4617,7 @@ REPLACE_OR_CREATE:transfer_gold_to_org_country_effect = {
 	}
 }
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/scripted_effects/crisis_of_faith_effects.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_effects/crisis_of_faith_effects.txt
 #P:A TODO Review imported vanilla file (1.4.7)
 REPLACE_OR_CREATE:seed_crisis_of_faith_heresiarch_effect = {
 	ordered_character = {
@@ -4653,7 +4665,7 @@ REPLACE_OR_CREATE:clear_crisis_of_faith_heresiarch_effect = {
 	}
 }
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/scripted_effects/culture_unification.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_effects/culture_unification.txt
 #P:A TODO Review imported vanilla file (1.4.7)
 REPLACE_OR_CREATE:assimilate_group_into_merged_culture = {
 	save_scope_as = assimilating_country
@@ -4727,7 +4739,7 @@ REPLACE_OR_CREATE:assimilate_group_into_merged_culture = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_effects/global_effects.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_effects/global_effects.txt
 #P:A TODO Manual cleanup of file required
 #Scope is irrelevant as this file only contains effects which can be called in every scope
 #Usually either needed to create event scopes and you don't want to do the same copy/paste
@@ -4983,7 +4995,7 @@ REPLACE_OR_CREATE:set_situation_end_flag_effect = {
 	}
 }
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/scripted_effects/iberian_union_effects.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_effects/iberian_union_effects.txt
 #P:A TODO Review imported vanilla file (1.4.7)
 REPLACE_OR_CREATE:iu_establish_iberian_wedding_succession_effect = {
 	custom_tooltip = {
@@ -5018,7 +5030,7 @@ REPLACE_OR_CREATE:iu_stash_catholic_monarchs_choice_effect = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_effects/international_organization_effects.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_effects/international_organization_effects.txt
 #P:A TODO Manual cleanup of file required
 #################################################
 # All International Organizations				#
@@ -5775,10 +5787,10 @@ REPLACE_OR_CREATE:apply_union_levels = {
 	}
 	#Same law
 	if = {
-		limit = { local_var:union_levels = 6 }
+		limit = { local_var:union_levels >= 6 }
 		#add_policy_to_international_organization = policy:union_crown_unification_policy #P:A Removed vanilla reference
 	}
-	else_if = {
+	if = {
 		limit = { local_var:union_levels = 7 }
 		#add_policy_to_international_organization = policy:union_swift_crown_unification_policy #P:A Removed vanilla reference
 	}
@@ -5843,8 +5855,14 @@ REPLACE_OR_CREATE:apply_same_inheritance_policy_effect = {
 				}
 		}
 	}
-	else = {
+	else_if = {
+		limit = {
+			exists = scope:senior_partner_country
+		}
 		custom_tooltip = union_codified_inheritance_policy_dt
+	}
+	else = {
+		custom_tooltip = union_codified_inheritance_policy_no_sp_dt
 	}
 	custom_tooltip = {
 		text = union_codified_inheritance_policy_ct
@@ -5856,6 +5874,11 @@ REPLACE_OR_CREATE:apply_same_inheritance_policy_effect = {
 						is_implementable_in = prev
 						NOT = { is_locked_for = prev }
 					}
+					trigger_if = {
+						limit = { exists = scope:target_heir_religion_policy }
+						#"law_policy(law:heir_religion_law)" != scope:target_heir_religion_policy #P:A Removed vanilla reference
+					}
+					trigger_else = { always = no }
 					#"law_policy(law:heir_religion_law)" != scope:target_heir_religion_policy #P:A Removed vanilla reference
 					NOT = {
 						has_special_status_in_international_organization = {
@@ -5917,6 +5940,11 @@ REPLACE_OR_CREATE:apply_same_laws_policy_effect = {
 			every_current_policy = {
 				limit = {
 					is_implementable_in = scope:leader_scope
+					is_available_for = scope:leader_scope
+					law = {
+						is_implementable_in = scope:leader_scope
+						is_available_for = scope:leader_scope
+					}
 				}
 				scope:target_country = { remove_policy = PREV }
 			}
@@ -5926,9 +5954,11 @@ REPLACE_OR_CREATE:apply_same_laws_policy_effect = {
 					limit = {
 						NOT = { is_fully_implemented_in = scope:target_country }
 						is_implementable_in = scope:target_country
+						is_available_for = scope:target_country
 						law = {
 							NOT = { is_fully_implemented_in = scope:target_country }
 							is_implementable_in = scope:target_country
+							is_available_for = scope:target_country
 						}
 					}
 					scope:target_country = { add_policy = PREV }
@@ -6036,8 +6066,7 @@ REPLACE_OR_CREATE:set_senior_partner = {
 				}
 				if = {
 					limit = {
-						has_variable = union_ruler_character
-						var:union_ruler_character = {
+						var:union_ruler_character ?= {
 							is_alive = yes
 							NOT = { owner = prev.var:union_senior_partner }
 						}
@@ -6046,8 +6075,7 @@ REPLACE_OR_CREATE:set_senior_partner = {
 				}
 				if = {
 					limit = {
-						has_variable = union_heir_character
-						var:union_heir_character = {
+						var:union_heir_character ?= {
 							is_alive = yes
 							NOT = { owner = prev.var:union_senior_partner }
 						}
@@ -6931,21 +6959,31 @@ REPLACE_OR_CREATE:apply_independent_patriarchate_default_policies = {
 	#add_policy_to_international_organization = policy:independent_authorities_tenet #P:A Removed vanilla reference
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_effects/location_effects.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_effects/location_effects.txt
 #P:A TODO Manual cleanup of file required
 #root = location
 REPLACE_OR_CREATE:move_building = {
 	if = {
-		limit = { $from$ = { has_building = $building_type$ } }
+		limit = { $from$ = { has_building = building_type:$type$ } }
 		custom_description = {
 			text = move_building
 			object = $from$
-			value = building_type:$building_type$
-			$from$ = { destroy_building = "building($building_type$|$owner$)" }
-			change_building_level_in_location = {
-				building = $building_type$
-				value = 1
-				owner = $owner$
+			value = building_type:$type$
+			building_type:$type$ = { save_scope_as = building_to_move }
+			$from_owner$ = { save_scope_as = building_owner }
+			if = {
+				limit = {
+					$from$ = { exists = "building(scope:building_to_move|scope:building_owner)" }
+				}
+				$from$ = { destroy_building = "building(scope:building_to_move|scope:building_owner)" }
+				if = {
+					limit = { owner = $owner$ }
+					change_building_level_in_location = {
+						building = building_type:$type$
+						value = 1
+						owner = $owner$
+					}
+				}
 			}
 		}
 	}
@@ -7318,7 +7356,7 @@ REPLACE_OR_CREATE:catastrophic_destroy_building_levels_in_location = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_effects/on_action_effects.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_effects/on_action_effects.txt
 REPLACE_OR_CREATE:on_country_formation_effect = {
 	hidden_effect = {
 		set_variable = { name = formed_tag_$tag$ }
@@ -7551,10 +7589,10 @@ REPLACE_OR_CREATE:byz_set_up = {
 				is_subject_or_below_of = c:BYZ
 			}
 		}
-		trigger_event_non_silently = {
-			id = flavor_ath.1
-			days = { 30 60 }
-		}
+		#trigger_event_non_silently = { #P:A TODO Associated event was removed
+			#id = flavor_ath.1
+			#days = { 30 60 }
+		#}
 	}
 }
 
@@ -7593,13 +7631,14 @@ REPLACE_OR_CREATE:ver_set_up = {
 }
 
 REPLACE_OR_CREATE:set_up_patriarch_for_io = {
-	save_scope_as = organization_scope
-	leader_country = { save_scope_as = leader_country_scope }
+	save_temporary_scope_as = organization_scope
+	leader_country = { save_temporary_scope_as = leader_country_scope }
 	set_up_patriarch = { organization = scope:organization_scope leader = scope:leader_country_scope }
 }
 
 REPLACE_OR_CREATE:set_patriarch_variables = {
 	$organization$ = {
+		var:patriarch ?= { remove_variable = is_patriarch }
 		set_variable = {
 			name = patriarch
 			value = $character$
@@ -7692,24 +7731,105 @@ REPLACE_OR_CREATE:set_up_patriarch = {
 
 REPLACE_OR_CREATE:setup_area_preferences = {
 	every_country = {
-		limit = { is_ai = yes}
+		limit = { 
+			is_ai = yes
+		}
 		add_area_preference = avoid_siberia_colonization
-		#American / African natives should be allowed to colonize their own continent
 		if = {
-			limit = { exists = capital NOT = { capital.continent = continent:america } }
-			add_area_preference = avoid_american_colonization
+			limit = { exists = capital }
+			#American / African natives should be allowed to colonize their own continent
+			if = {
+				limit = { NOT = { capital.continent = continent:america } }
+				add_area_preference = avoid_american_colonization
+			}
+			if = {
+				limit = { NOT = { capital.continent = continent:africa } }
+				add_area_preference = avoid_african_colonization
+				#add_area_preference = explore_african_coast #P:A Removed vanilla reference
+			}
+			if = {
+				limit = {
+					has_preference_tag = "exploration"
+				}
+				# override preference for explorers so they fulfill requirements of the new world
+				# has to be below the avoid africa one
+				#add_area_preference = new_world_institution_areas_explore #P:A Removed vanilla reference
+			}
+			if = {
+				limit = { NOT = { capital.continent = continent:oceania } }
+				add_area_preference = avoid_oceania_colonization
+			}
+			if = {
+				limit = { NOT = { capital.sub_continent = sub_continent:south_east_asia } }
+				add_area_preference = avoid_south_east_asica_colonization
+			}
+			if = {
+				limit = {
+					OR = {
+						capital.region = region:mesoamerica_region
+						capital.region = region:andes_region
+					}
+				}
+				#add_area_preference = generic_colonize_home_region #P:A Removed vanilla reference
+				add_area_preference = generic_conquer_home_region
+			}
+			if = {
+				limit = { capital.sub_continent = sub_continent:south_asia }
+				add_area_preference = generic_conquer_home_region
+			}
 		}
 		if = {
-			limit = { exists = capital NOT = { capital.continent = continent:africa } }
-			add_area_preference = avoid_african_colonization
+			#limit = { is_formable_visible = formable_country:MUG_f } #P:A Removed vanilla reference
+			limit = { always = no } #P:A Removed vanilla reference
+			remove_area_preference = generic_conquer_home_region
+			#add_area_preference = mughal_conquest #P:A Removed vanilla reference
 		}
 		if = {
-			limit = { exists = capital NOT = { capital.continent = continent:oceania } }
-			add_area_preference = avoid_oceania_colonization
+			#limit = { is_formable_visible = formable_country:RJP_f } #P:A Removed vanilla reference
+			limit = { always = no } #P:A Removed vanilla reference
+			#add_area_preference = rajputana_conquest #P:A Removed vanilla reference
 		}
 		if = {
-			limit = { exists = capital NOT = { capital.sub_continent = sub_continent:south_east_asia } }
-			add_area_preference = avoid_south_east_asica_colonization
+			#limit = { is_formable_visible = formable_country:GUJ_f } #P:A Removed vanilla reference
+			limit = { always = no } #P:A Removed vanilla reference
+			#add_area_preference = gujarat_conquest #P:A Removed vanilla reference
+		}
+		if = {
+			limit = {
+				OR = {
+					#is_formable_visible = formable_country:MHR_f #P:A Removed vanilla reference
+					#is_formable_visible = formable_country:DEC_f #P:A Removed vanilla reference
+					always = no #P:A Removed vanilla reference
+				}
+			}
+			#add_area_preference = deccan_maratha_conquest #P:A Removed vanilla reference
+		}
+		if = {
+			#limit = { is_formable_visible = formable_country:BNG_f } #P:A Removed vanilla reference
+			limit = { always = no } #P:A Removed vanilla reference
+			#add_area_preference = bengal_conquest #P:A Removed vanilla reference
+		}
+		if = {
+			limit = {
+				OR = {
+					#tag = MCH #P:A Removed vanilla reference
+					#tag = CHI #P:A Removed vanilla reference
+					capital ?= {
+						OR = {
+							region = region:north_china_region
+							region = region:west_china_region
+							region = region:east_china_region
+							region = region:south_china_region
+						}
+					}
+				}
+			}
+			#add_area_preference = china_chinese_unification #P:A Removed vanilla reference
+		}
+		if = {
+			#limit = { is_formable_visible = formable_country:SIA_f } #P:A Removed vanilla reference
+			limit = { always = no } #P:A Removed vanilla reference
+			#add_area_preference = siam_conquest #P:A Removed vanilla reference
 		}
 	}
 	region:japan_region = {
@@ -7717,16 +7837,50 @@ REPLACE_OR_CREATE:setup_area_preferences = {
 			add_area_preference = generic_conquer_home_region
 		}
 	}
+	if = {
+		limit = {
+			#is_situation_active = situation:colonial_revolution #P:A Removed vanilla reference
+			always = no #P:A Removed vanilla reference
+		}
+		continent:america = {
+			every_country_with_capital_in_geography = {
+				add_area_preference = generic_conquer_home_region
+			}
+		}
+	}
+	#c:NOV ?= { #P:A Removed vanilla reference
+		#add_area_preference = russia_colonize_karelia_kola
+		#add_area_preference = novgorod_conquest
+	#}
+	#c:TEU ?= { #P:A Removed vanilla reference
+		#add_area_preference = generic_conquer_home_region
+	#}
 	#c:MOS ?= { #P:A Removed vanilla reference
 		#remove_area_preference = avoid_siberia_colonization
+		#add_area_preference = russia_colonize_karelia_kola
 	#}
 	#c:RUS ?= { #P:A Removed vanilla reference
+		#add_area_preference = russia_colonize_karelia_kola
 		#remove_area_preference = avoid_siberia_colonization
 		#remove_area_preference = avoid_american_colonization	#relevant for Alaska
+	#}
+	#c:KOR ?= { #P:A Removed vanilla reference
+		#add_area_preference = korea_isolationist
+		#add_area_preference = generic_conquer_home_region
 	#}
 	#c:POR ?= { remove_area_preference = avoid_american_colonization } #P:A Removed vanilla reference
 	c:CAS ?= { remove_area_preference = avoid_american_colonization }
 	c:SPA ?= { remove_area_preference = avoid_american_colonization }
+	#c:ETH ?= { #P:A Removed vanilla reference
+		#add_area_preference = ethiopia_conquest
+		#add_area_preference = ethiopia_colonization
+	#}
+	#c:PER ?= { #P:A Removed vanilla reference
+		#add_area_preference = persia_caucasus_conquest
+	#}
+	#c:MAJ ?= { #P:A Removed vanilla reference
+		#add_area_preference = majapahit_conquest
+	#}
 	if = {
 		limit = {
 			current_year > 1437
@@ -7742,6 +7896,10 @@ REPLACE_OR_CREATE:setup_area_preferences = {
 			current_year > 1537
 		}
 		#c:POR ?= { remove_area_preference = avoid_african_colonization } #P:A Removed vanilla reference
+		#c:HUN ?= { remove_area_preference = hungary_please_dont_kill_the_hre } #P:A Removed vanilla reference
+	}
+	else = {
+		#c:HUN ?= { add_area_preference = hungary_please_dont_kill_the_hre } #P:A Removed vanilla reference
 	}
 	if = {
 		limit = {
@@ -7781,7 +7939,7 @@ REPLACE_OR_CREATE:setup_area_preferences = {
 	}
 }
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/scripted_effects/prisoner_effects.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_effects/prisoner_effects.txt
 #root = unit
 REPLACE_OR_CREATE:hire_prisoners_as_mercenaries_effect = {
 	hire_prisoners_as_mercenaries = {}
@@ -7844,10 +8002,11 @@ REPLACE_OR_CREATE:sacrifice_prisoners_effect = {
 	execute_prisoners = {}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_effects/rebel_negotiate_effects.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_effects/rebel_negotiate_effects.txt
 #root = rebel
 REPLACE_OR_CREATE:pacify_rebel_pops = {
 
+	custom_tooltip = pacify_rebel_pops_surrender_tt
 	custom_tooltip = {
 		text = every_supporter_pop_gains_20_satisfaction_tt
 		every_pops_supporting_rebel = { add_pop_satisfaction = pop_satisfaction_extreme_bonus }
@@ -7857,32 +8016,26 @@ REPLACE_OR_CREATE:pacify_rebel_pops = {
 REPLACE_OR_CREATE:grant_benefits_to_estate = {
 
 	# a new privilege
-	root.owner = {
-		"estate(root.estate_type)" ?= {
-			random_possible_privilege = {
-				root.owner = {
-					grant_estate_privilege = prev
-				}
-			}
-		}
-	}
 	
 	
 	# a law change
-	root.owner = {
-		random_possible_policy = {
-			limit = {
-				any_estate_type_preferring = { this = root.estate_type }
-				law = {
-					NOT = { is_locked_for = root.owner }
-				}
-			}
-			root.owner = {
-				add_policy = prev
-			}
+	
+	if = {
+		limit = {
+			exists = root.concession_privilege
+		}
+		root.owner = {
+			grant_estate_privilege = root.concession_privilege
 		}
 	}
-	
+	if = {
+		limit = {
+			exists = root.concession_policy
+		}
+		root.owner = {
+			add_policy = root.concession_policy
+		}
+	}
 	owner = {
 		add_estate_satisfaction = {
 			type = root.estate_type
@@ -7891,7 +8044,10 @@ REPLACE_OR_CREATE:grant_benefits_to_estate = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_effects/religious_effects.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_effects/religious_effects.txt
+#P:A TODO Not sure: no exact older vanilla copy exists for these, so PA's own edits could not be told apart
+#P:A   from vanilla's changes. Check the diff of:
+#P:A   start_western_schism_resolution, force_convert_religion
 #P:A TODO Manual cleanup of file required
 REPLACE_OR_CREATE:add_religious_influence_if_valid = {
 	if = {
@@ -8279,6 +8435,33 @@ REPLACE_OR_CREATE:start_western_schism_resolution = {
 				name = western_schism_vote_weight
 				value = 0
 			}
+			#if = { #P:A Removed vanilla reference
+				#limit = {
+					#NOT = { #P:A Removed vanilla reference
+						#international_organization:catholic_church = {
+							#exists = "active_resolution(resolution:western_schism_resolution)"
+						#}
+					#}
+					#international_organization:catholic_church = { #P:A Removed vanilla reference
+						#country_has_special_status = {
+							#type = special_status:curia
+							#country = situation:western_schism.var:schism_opponent_country
+						#}
+					#}
+					#is_target_in_global_variable_list = {
+						#name = western_schism_possible_votes
+						#target = situation:western_schism.var:schism_opponent_country #P:A Removed vanilla reference
+						#always = no #P:A Removed vanilla reference
+					#}
+					#always = no #P:A Removed vanilla reference
+				#}
+				#propose_resolution = {
+					#resolution = resolution:western_schism_resolution #P:A Removed vanilla reference
+					#actor = this
+					#recipient = international_organization:catholic_church #P:A Removed vanilla reference
+					#vote = this
+				#}
+			#}
 
 			hidden_effect = {
 				#c:PAP = { #P:A Removed vanilla reference
@@ -8293,6 +8476,23 @@ REPLACE_OR_CREATE:start_western_schism_resolution = {
 				#}
 			}
 		}
+		#hidden_effect = { #P:A Removed vanilla reference
+			##popes will obviously vote for themselves
+			#international_organization:catholic_church = {
+				#set_vote = {
+					#voter = c:PAP
+					#resolution = resolution:western_schism_resolution
+					#vote = c:PAP
+					#locked = yes
+				#}
+				#set_vote = {
+					#voter = situation:western_schism.var:schism_opponent_country
+					#resolution = resolution:western_schism_resolution
+					#vote = situation:western_schism.var:schism_opponent_country
+					#locked = yes
+				#}
+			#}
+		#}
 		hidden_effect = {
 			#popes will obviously vote for themselves
 			#international_organization:catholic_church = { #P:A Removed vanilla reference
@@ -8315,6 +8515,15 @@ REPLACE_OR_CREATE:start_western_schism_resolution = {
 			#}
 			set_variable = { name = western_schism_cardinal_weight_bonus value = 0 }
 		}
+		#situation:western_schism = { #P:A Removed vanilla reference
+			#set_variable = {
+				#name = western_schism_total_votes_needed
+				#value = {
+					#value = "religion:catholic.total_cardinals"
+					#multiply = 250
+				#}
+			#}
+		#}
 	}
 }
 
@@ -8362,7 +8571,16 @@ REPLACE_OR_CREATE:force_convert_religion = {
 			years = 10
 		}
 		ruler_or_regent ?= {
-			change_character_religion = scope:winner.religion
+			if = {
+				limit = {
+					or = {
+						is_religious_figure = no
+						religious_figure != religious_figure:cardinal
+					}
+					#NOT = { owner = religion:catholic.religious_head } #P:A Removed vanilla reference
+				}
+				change_character_religion = scope:winner.religion
+			}
 		}
 		add_prestige = prestige_extreme_penalty
 		if = {
@@ -8384,7 +8602,7 @@ REPLACE_OR_CREATE:add_religious_currency_pilgrimage = {
 			value = $currency$_mild_bonus
 			add = {
 				value = 0
-				add = "capital.distance_to_squared(scope:target.location)"
+				add = "capital.distance_to_squared(root.var:pilgrimage_holy_site.location)"
 				multiply = 0.0001
 			}
 			max = 100
@@ -8392,7 +8610,51 @@ REPLACE_OR_CREATE:add_religious_currency_pilgrimage = {
 	}
 }
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/scripted_effects/seven_cities_effects.txt
+REPLACE_OR_CREATE:pilgrimage_holy_site_arrival_effect = {
+	change_variable = { name = pilgrimage_sites_visited add = 1 }
+
+	add_religious_currency_pilgrimage = { currency = religious_influence }
+	add_religious_currency_pilgrimage = { currency = purity }
+	add_religious_currency_pilgrimage = { currency = karma }
+
+	if = {
+		limit = { religion = { has_yanantin = yes } }
+		switch = {
+			trigger = var:pilgrimage_holy_site.god
+			god:viracocha = { add_yanantin = -20 }
+			god:inti_god = { add_yanantin = -20 }
+			god:illapa_god = { add_yanantin = -20 }
+			god:supay_god = { add_yanantin = -20 }
+			god:mamaquilla = { add_yanantin = 20 }
+			god:pachamama = { add_yanantin = 20 }
+			god:mama_cocha = { add_yanantin = 20 }
+			god:urpihuachac_god = { add_yanantin = 20 }
+		}
+	}
+
+	#if = { #P:A Removed vanilla reference
+		#limit = { religion = { modifier:allow_mysticism_vs_jurisprudence = yes } } #P:A Removed vanilla reference
+		#if = { #P:A Removed vanilla reference
+			#limit = { societal_value:mysticism_vs_jurisprudence > 0 } #P:A Removed vanilla reference
+			#change_societal_value = { type = mysticism_vs_jurisprudence value = societal_value_move_to_right } #P:A Removed vanilla reference
+		#} #P:A Removed vanilla reference
+		#else = { #P:A Removed vanilla reference
+			#change_societal_value = { type = mysticism_vs_jurisprudence value = societal_value_move_to_left } #P:A Removed vanilla reference
+		#} #P:A Removed vanilla reference
+	#} #P:A Removed vanilla reference
+
+	if = {
+		limit = {
+			$site$ = { is_holding_of_any_religious_order = yes }
+		}
+		$site$ = {
+			set_variable = { name = recent_order_pilgrimage value = yes days = 1825 }
+			custom_tooltip = holy_site_pilgrimage_expedition_order_zeal_tt
+		}
+	}
+}
+
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_effects/seven_cities_effects.txt
 #P:A TODO Review imported vanilla file (1.4.7)
 REPLACE_OR_CREATE:grant_seven_cities_expedition_loot_effect = {
 	if = {
@@ -8508,7 +8770,10 @@ REPLACE_OR_CREATE:seven_cities_expedition_calamity_effect = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_effects/situation_effects.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_effects/situation_effects.txt
+#P:A TODO Not sure: no exact older vanilla copy exists for these, so PA's own edits could not be told apart
+#P:A   from vanilla's changes. Check the diff of:
+#P:A   rise_of_the_ottomans_recalculate_top_3
 #P:A TODO Manual cleanup of file required
 #For situation scopes and everything related to situations
 # Generic stuff
@@ -8553,7 +8818,7 @@ REPLACE_OR_CREATE:join_situation_faction = {
 			if = {
 				limit = {
 					has_variable = $leave_variable$
-					var:$leave_variable$ = $international_organization$
+					var:$leave_variable$ ?= $international_organization$
 				}
 				remove_variable = $leave_variable$
 			}
@@ -8591,7 +8856,7 @@ REPLACE_OR_CREATE:leave_situation_faction = {
 			if = {
 				limit = {
 					has_variable = $join_variable$
-					var:$join_variable$ = $international_organization$
+					var:$join_variable$ ?= $international_organization$
 				}
 				remove_variable = $join_variable$
 			}
@@ -8726,6 +8991,9 @@ REPLACE_OR_CREATE:rtr_grant_annexation_cb_in = {
 			limit = {
 				NOT = { this = $country$ }
 				NOT = { is_subject_or_below_of = $country$ }
+				#any_owned_location = { #P:A Removed vanilla reference; TODO Not sure: vanilla 1.4.10 requires international_organization:middle_kingdom, which PA lacks, so this is left out
+					#is_owned_by_international_organization = international_organization:middle_kingdom
+				#}
 			}
 			#$country$ = { add_casus_belli = { target = prev type = casus_belli:cb_chinese_unification } } #P:A Removed vanilla reference
 		}
@@ -8880,6 +9148,10 @@ REPLACE_OR_CREATE:rise_of_the_ottomans_recalculate_top_3 = {
 				OR = {
 					NOT = { country_exists = this }
 					is_subject = yes
+					NOR = {
+						#culture = culture:turkish_culture #P:A Removed vanilla reference
+						culture = culture:turkoman_culture
+					}
 				}
 			}
 		}
@@ -8890,6 +9162,10 @@ REPLACE_OR_CREATE:rise_of_the_ottomans_recalculate_top_3 = {
 				OR = {
 					NOT = { country_exists = this }
 					is_subject = yes
+					NOR = {
+						#culture = culture:turkish_culture #P:A Removed vanilla reference
+						culture = culture:turkoman_culture
+					}
 				}
 			}
 
@@ -9570,7 +9846,7 @@ REPLACE_OR_CREATE:reconcile_single_italian_wars_league_land = {
 	
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/scripted_effects/unit_effects.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/scripted_effects/unit_effects.txt
 #P:A TODO Manual cleanup of file required
 #root = unit
 REPLACE_OR_CREATE:grant_special_unit_experience = {

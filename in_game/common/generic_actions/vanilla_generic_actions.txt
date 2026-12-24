@@ -1,6 +1,6 @@
 ﻿#P:A Vanilla objects Project Alexander keeps, in its own version, over PA: Core. Each section names the vanilla file and the game version its text was last matched to, the base for the next patch's 3-way diff.
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/generic_actions/bureaucracy_actions.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/bureaucracy_actions.txt
 REPLACE_OR_CREATE:add_bureaucracy_action = {
 	type = owncountry
 	
@@ -47,7 +47,11 @@ REPLACE_OR_CREATE:add_bureaucracy_action = {
 		target_flag = target_bureaucracy
 		name = "select_bureaucracy"
 		none_available_msg_key = "no_bureaucracies_available"
+		default_sort = name
 		column = { data = name }
+		column = { data = negative_modifiers }
+		column = { data = constant_modifiers }
+		column = { data = positive_modifiers }
 		visible = {
 			scope:actor = {
 				not = { 
@@ -97,16 +101,17 @@ REPLACE_OR_CREATE:remove_bureaucracy_action = {
 		}
 	}
 	price_modifier = {
-		add = {
-			value = 1
-			desc = BASE_VALUE
-		}
 		if = {
 			limit = { exists = scope:target_bureaucracy }
 			add = {
-				desc = "[entrenchment|e]"
-				value = scope:target_bureaucracy.entrenchment
-				multiply = 0.01
+				desc = "[target_bureaucracy.GetName]"
+				value = scope:target_bureaucracy.removal_price_modifier
+			}
+		}
+		else = {
+			add = {
+				value = 1
+				desc = BASE_VALUE
 			}
 			divide = {
 				desc = "MODIFIER_TYPE_NAME_global_bureaucracy_removal_efficiency"
@@ -150,7 +155,7 @@ REPLACE_OR_CREATE:remove_bureaucracy_action = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/generic_actions/coup_attempt_actions.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/coup_attempt_actions.txt
 REPLACE_OR_CREATE:conduct_investigation = {
 	type = disaster
 	ai_tick = daily
@@ -398,7 +403,7 @@ REPLACE_OR_CREATE:call_private_council = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/generic_actions/court_and_country_actions.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/court_and_country_actions.txt
 #P:A TODO Manual cleanup of file required
 REPLACE_OR_CREATE:legitimize_parliament_abolition = {
 	type = disaster
@@ -791,7 +796,7 @@ REPLACE_OR_CREATE:rein_in_peasants = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/generic_actions/create_building_subject.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/create_building_subject.txt
 REPLACE_OR_CREATE:create_building_subject = {
 	type = owncountry
 
@@ -907,6 +912,11 @@ REPLACE_OR_CREATE:create_building_subject = {
 							ruler = scope:ruler
 							subject_type = scope:subject_type
 							overlord = scope:actor
+							save_scope_as = new_building_subject
+							add_truce_with = {
+								target = scope:actor
+								mutual = yes
+							}
 						}
 					}
 				}
@@ -939,11 +949,14 @@ REPLACE_OR_CREATE:create_building_subject = {
 							region = scope:target_region
 							ruler = scope:ruler
 							subject_type = scope:subject_type
+							overlord = scope:actor
+							save_scope_as = new_building_subject
 						}
 					}
 				}
 			}
 		}
+		#P:A Removed special case for trade companies
 	}
 	
 	ai_tick = never #We do not want the AI to release subject countries...
@@ -954,7 +967,7 @@ REPLACE_OR_CREATE:create_building_subject = {
 	automation_tick_frequency = 12
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/generic_actions/create_province_subject.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/create_province_subject.txt
 REPLACE_OR_CREATE:create_province_subject = {
 	type = owncountry
 
@@ -964,18 +977,6 @@ REPLACE_OR_CREATE:create_province_subject = {
 				is_subject = no
 				subject_type = {
 					allow_subject_creation = yes
-				}
-			}
-			custom_tooltip = {
-				text = create_province_subject_union_tt
-				trigger_if = {
-					limit = { exists = union }
-					union ?= {
-						OR = {
-							NOT = { has_active_senior_partner = yes }
-							country_is_senior_partner = { country = scope:actor }
-						}
-					}
 				}
 			}
 		}
@@ -1018,6 +1019,27 @@ REPLACE_OR_CREATE:create_province_subject = {
 			scope:target_province = {
 				NOT = {
 					any_location_in_province = { integration_level = colonized }
+				}
+			}
+		}
+		enabled = {
+			trigger_if = {
+				limit = {
+					root != subject_type:colonial_nation
+				}
+				scope:actor = {
+					custom_tooltip = {
+						text = create_province_subject_union_tt
+						trigger_if = {
+							limit = { exists = union }
+							union ?= {
+								OR = {
+									NOT = { has_active_senior_partner = yes }
+									country_is_senior_partner = { country = scope:actor }
+								}
+							}
+						}
+					}
 				}
 			}
 		}
@@ -1092,6 +1114,10 @@ REPLACE_OR_CREATE:create_province_subject = {
 							save_scope_as = new_province
 						}
 					}
+					add_truce_with = {
+						target = scope:actor
+						mutual = yes
+					}
 				}
 			}
 		}
@@ -1126,6 +1152,10 @@ REPLACE_OR_CREATE:create_province_subject = {
 					}
 
 					save_scope_as = new_country
+					add_truce_with = {
+						target = scope:actor
+						mutual = yes
+					}
 				}
 			}
 
@@ -1145,7 +1175,7 @@ REPLACE_OR_CREATE:create_province_subject = {
 	automation_tick_frequency = 12
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/generic_actions/culture.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/culture.txt
 REPLACE_OR_CREATE:add_accepted_culture = {
 	type = owncountry
 
@@ -1153,6 +1183,9 @@ REPLACE_OR_CREATE:add_accepted_culture = {
 	}
 
 	allow = {
+		scope:actor = {
+			in_civil_war = no
+		}
 		trigger_if = {
 			limit = {
 				exists = scope:target
@@ -1196,20 +1229,7 @@ REPLACE_OR_CREATE:add_accepted_culture = {
 				scope:actor.culture = this
 			}
 			scope:actor = {
-				OR = {
-					culture_percentage_in_country = {
-						culture = root
-						value >= 0.025
-					}
-
-					culture_population_in_country = {
-						culture = root
-						value >= 1000
-					}
-					any_estate = {
-						dominant_culture ?= { this = root }
-					}
-				}
+				culture_meets_accept_size_threshold = { culture = root }
 			}
 		}
 	}
@@ -1221,6 +1241,7 @@ REPLACE_OR_CREATE:add_accepted_culture = {
 					exists = scope:target
 				}
 				add_accepted_culture = scope:target
+				grant_culture_bonus_advances = scope:target
 			}
 		}
 	}
@@ -1237,15 +1258,18 @@ REPLACE_OR_CREATE:remove_accepted_culture = {
 	}
 
 	allow = {
+		scope:actor = {
+			in_civil_war = no
+		}
 	}
 
 	ai_prerequisite = {
 		at_war = no
-		stability >= 50
+		stability >= 5
 		used_cultures_capacity > modifier:cultures_capacity
 	}
 
-	ai_tick = monthly
+	ai_tick = never
 	ai_tick_frequency = 12
 
 	automation_tick = monthly
@@ -1292,6 +1316,7 @@ REPLACE_OR_CREATE:remove_accepted_culture = {
 					exists = scope:target
 				}
 				demote_accepted_culture = scope:target
+				remove_culture_bonus_advances = scope:target
 				custom_tooltip = {
 					text = lose_75_pop_satisfaction_ct
 					every_pop = {
@@ -1307,27 +1332,8 @@ REPLACE_OR_CREATE:remove_accepted_culture = {
 	}
 	
 	ai_will_do = {
-		add = {
-			desc = "willingness"
-			value = 500
-		}
 
-		subtract = {
-			desc = "less accepted pops"
-			scope:actor = {
-				value = 100
-				multiply = "culture_percentage_in_country(scope:target)"
-			}
-		}
 
-		if = {
-			limit = {
-				scope:actor = {
-					"culture_percentage_in_country(scope:target)" > 0.075
-				}
-			}
-			multiply = 0
-		}
 	}
 }
 
@@ -1340,6 +1346,7 @@ REPLACE_OR_CREATE:change_primary_culture = {
 	allow = {
 		 scope:actor = {
 			is_colonial_subject = no
+			in_civil_war = no
 		 }
 	}
 
@@ -1348,7 +1355,6 @@ REPLACE_OR_CREATE:change_primary_culture = {
 
 	automation_tick = monthly
 	automation_tick_frequency = 1
-	player_automated_category = cultureacceptance
 	
 	price = price:change_primary_culture
 
@@ -1360,6 +1366,7 @@ REPLACE_OR_CREATE:change_primary_culture = {
 	select_trigger = {
 		looking_for_a = culture
 		source = actor
+		source_flags = include_all
 		target_flag = target
 		name = "change_culture_select_culture"
 		none_available_msg_key = "change_primary_culture_no_cultures"
@@ -1388,7 +1395,13 @@ REPLACE_OR_CREATE:change_primary_culture = {
 				limit = {
 					has_game_rule = dynamic_culture
 				}
-				always = yes
+				scope:actor = {
+					OR = {
+						culture = root
+						has_accepted_culture = root
+						has_tolerated_culture = root
+					}
+				}
 			}
 			trigger_else_if = {
 				limit = {
@@ -1452,6 +1465,7 @@ REPLACE_OR_CREATE:change_primary_culture = {
 				}
 				change_culture = scope:target
 				add_accepted_culture = scope:old_culture
+				grant_culture_bonus_advances = scope:target
 			}
 		}
 	}
@@ -1523,6 +1537,9 @@ REPLACE_OR_CREATE:add_tolerated_culture = {
 	}
 
 	allow = {
+		scope:actor = {
+			in_civil_war = no
+		}
 		trigger_if = {
 			limit = {
 				exists = scope:target
@@ -1564,21 +1581,7 @@ REPLACE_OR_CREATE:add_tolerated_culture = {
 				is_accepted_in = scope:actor
 			}
 			scope:actor = {
-				OR = {
-					culture_percentage_in_country = {
-						culture = root
-						value >= 0.01
-					}
-
-
-					culture_population_in_country = {
-						culture = root
-						value >= 1000
-					}
-					any_estate = {
-						dominant_culture ?= { this = root }
-					}
-				}
+				culture_meets_tolerate_size_threshold = { culture = root }
 			}
 		}
 	}
@@ -1607,15 +1610,18 @@ REPLACE_OR_CREATE:remove_tolerated_culture = {
 	}
 
 	allow = {
+		scope:actor = {
+			in_civil_war = no
+		}
 	}
 
 	ai_prerequisite = {
 		at_war = no
-		stability >= 50
+		stability >= 5
 		used_cultures_capacity > modifier:cultures_capacity
 	}
 
-	ai_tick = monthly
+	ai_tick = never
 	ai_tick_frequency = 12
 
 	automation_tick = monthly
@@ -1677,33 +1683,16 @@ REPLACE_OR_CREATE:remove_tolerated_culture = {
 	}
 	
 	ai_will_do = {
-		add = {
-			desc = "willingness"
-			value = 500
-		}
 
-		subtract = {
-			desc = "less tolerated pops"
-			scope:actor = {
-				value = 100
-				multiply = "culture_percentage_in_country(scope:target)"
-			}
-		}
 
-		if = {
-			limit = {
-				scope:actor = {
-					"culture_percentage_in_country(scope:target)" > 0.075
-				}
-			}
-			multiply = 0
-		}
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/generic_actions/decline_of_empire_actions.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/decline_of_empire_actions.txt
 REPLACE_OR_CREATE:cd_inspect_area = {
 	type = disaster
+	ai_tick = monthly
+	ai_tick_frequency = 6
 
 	allow = {
 		scope:actor = {
@@ -1904,7 +1893,7 @@ REPLACE_OR_CREATE:cd_purge_cabinet_member = {
 	}
 }
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/generic_actions/employment_system.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/employment_system.txt
 REPLACE_OR_CREATE:change_employment_system = {
 	type = owncountry
 
@@ -1967,10 +1956,12 @@ REPLACE_OR_CREATE:change_employment_system = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/generic_actions/estate_emergency_actions.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/estate_emergency_actions.txt
 #P:A TODO Manual cleanup of file required
 REPLACE_OR_CREATE:ask_for_extra_levies = {
+	icon = ask_for_extra_levies
 	type = owncountry
+	estate_interaction_action = yes
 
 	ai_tick = daily
 	ai_tick_frequency = 180
@@ -1990,6 +1981,24 @@ REPLACE_OR_CREATE:ask_for_extra_levies = {
 	cooldown = {
 		type = ask_for_extra_levies_cooldown
 		years = 5
+	}
+	price = price:ask_for_extra_levies
+	price_modifier = {
+		add = {
+			value = 1
+			desc = BASE_VALUE
+		}
+		if = {
+			limit = {
+				scope:actor = {
+					is_in_defensive_war = yes
+				}
+			}
+			multiply = {
+				value = 0.5
+				desc = estate_emergency_war_defender_discount
+			}
+		}
 	}
 
 	select_trigger = {
@@ -2014,17 +2023,19 @@ REPLACE_OR_CREATE:ask_for_extra_levies = {
 			}
 			if = {
 				limit = {
-					any_current_war = { is_a_defender = scope:actor }
+					scope:actor = {
+						is_in_defensive_war = yes
+					}
 				}
 				add_estate_satisfaction = {
 					type = scope:target.estate_type
-					value = -0.125
+					value = -0.0625
 				}
 			}
 			else = {
 				add_estate_satisfaction = {
 					type = scope:target.estate_type
-					value = -0.25
+					value = -0.125
 				}
 			}
 		}
@@ -2039,42 +2050,30 @@ REPLACE_OR_CREATE:ask_for_extra_levies = {
 	}
 
 	ai_will_do = {
+		add = -1 #base reluctance
 		if = {
 			limit = {
-				exists = scope:target
-				scope:target = { satisfaction > 0.55 }
 				scope:actor = {
 					at_war = yes
-					lowest_war_score < -10
+					lowest_war_strength_balance < 0.6
 				}
 			}
 
-			subtract = {
-				desc = "War score pressure"
-				value = scope:actor.lowest_war_score
-			}
 
-			if = {
-				limit = { scope:actor = { max_manpower < 5 } }
-				add = { desc = "Critically low manpower" value = 20 }
-			}
 
 			add = {
-				desc = "Estate satisfaction buffer"
-				value = scope:target.satisfaction
-				multiply = 30
+				desc = "we need more units for war"
+				value = 2
 			}
 
-			if = {
-				limit = { scope:target = { satisfaction < 0.55 } }
-				multiply = 0
-			}
 		}
 	}
 }
 
 REPLACE_OR_CREATE:extraordinary_taxes = {
+	icon = extraordinary_taxes
 	type = owncountry
+	estate_interaction_action = yes
 
 	ai_tick = daily
 	ai_tick_frequency = 180
@@ -2094,6 +2093,24 @@ REPLACE_OR_CREATE:extraordinary_taxes = {
 	cooldown = {
 		type = extraordinary_taxes_cooldown
 		years = 5
+	}
+	price = price:extraordinary_taxes
+	price_modifier = {
+		add = {
+			value = 1
+			desc = BASE_VALUE
+		}
+		if = {
+			limit = {
+				scope:actor = {
+					is_in_defensive_war = yes
+				}
+			}
+			multiply = {
+				value = 0.5
+				desc = estate_emergency_war_defender_discount
+			}
+		}
 	}
 
 	# Catholic clergy is tax-free by religion definition (christian.txt: clergy_estate_max_tax = -1.0).
@@ -2181,17 +2198,19 @@ REPLACE_OR_CREATE:extraordinary_taxes = {
 
 			if = {
 				limit = {
-					any_current_war = { is_a_defender = scope:actor }
+					scope:actor = {
+						is_in_defensive_war = yes
+					}
 				}
 				add_estate_satisfaction = {
 					type = scope:target.estate_type
-					value = -0.125
+					value = -0.0625
 				}
 			}
 			else = {
 				add_estate_satisfaction = {
 					type = scope:target.estate_type
-					value = -0.25
+					value = -0.125
 				}
 			}
 		}
@@ -2209,6 +2228,7 @@ REPLACE_OR_CREATE:extraordinary_taxes = {
 			}
 		}
 		any_estate = { satisfaction > 0.55 }
+		political_influence >= 100
 	}
 
 	ai_will_do = {
@@ -2252,7 +2272,10 @@ REPLACE_OR_CREATE:extraordinary_taxes = {
 }
 
 REPLACE_OR_CREATE:ask_clergy_for_legitimacy = {
+	icon = ask_clergy_for_legitimacy
 	type = owncountry
+	estate_reward_action = clergy_estate
+	estate_interaction_action = yes
 
 	ai_tick = daily
 	ai_tick_frequency = 180
@@ -2268,11 +2291,38 @@ REPLACE_OR_CREATE:ask_clergy_for_legitimacy = {
 	}
 
 	allow = {
+		scope:actor = {
+			has_ruler = yes
+			ruler = {
+				custom_tooltip = {
+					text = ask_clergy_for_legitimacy_ruler_tt
+					not = { has_variable = endorsed_by_clergy }
+				}
+			}
+		}
 	}
 	
 	cooldown = {
-		type = ask_clergy_for_legitimacy_cooldown
+		type = estate_emergency_favor_cooldown
 		years = 5
+	}
+	price = price:ask_clergy_for_legitimacy
+	price_modifier = {
+		add = {
+			value = 1
+			desc = BASE_VALUE
+		}
+		if = {
+			limit = {
+				scope:actor = {
+					is_in_defensive_war = yes
+				}
+			}
+			multiply = {
+				value = 0.5
+				desc = estate_emergency_war_defender_discount
+			}
+		}
 	}
 
 	select_trigger = {
@@ -2293,7 +2343,10 @@ REPLACE_OR_CREATE:ask_clergy_for_legitimacy = {
 			add_legitimacy = legitimacy_severe_bonus
 			add_estate_satisfaction = {
 				type = scope:target.estate_type
-				value = -0.15
+				value = -0.075
+			}
+			ruler = {
+				set_variable = endorsed_by_clergy
 			}
 		}
 	}
@@ -2327,15 +2380,36 @@ REPLACE_OR_CREATE:ask_clergy_for_legitimacy = {
 }
 
 REPLACE_OR_CREATE:ask_nobility_for_diplomats = {
+	icon = ask_nobility_for_diplomats
 	type = owncountry
+	estate_reward_action = nobles_estate
+	estate_interaction_action = yes
 
 	ai_tick = daily
 	ai_tick_frequency = 90
 	automation_tick = never
 
 	cooldown = {
-		type = ask_nobility_for_diplomats_cooldown
+		type = estate_emergency_favor_cooldown
 		years = 5
+	}
+	price = price:ask_nobility_for_diplomats
+	price_modifier = {
+		add = {
+			value = 1
+			desc = BASE_VALUE
+		}
+		if = {
+			limit = {
+				scope:actor = {
+					is_in_defensive_war = yes
+				}
+			}
+			multiply = {
+				value = 0.5
+				desc = estate_emergency_war_defender_discount
+			}
+		}
 	}
 
 	potential = {
@@ -2368,7 +2442,7 @@ REPLACE_OR_CREATE:ask_nobility_for_diplomats = {
 			add_diplomats = 5
 			add_estate_satisfaction = {
 				type = scope:target.estate_type
-				value = -0.15
+				value = -0.1
 			}
 		}
 	}
@@ -2403,7 +2477,10 @@ REPLACE_OR_CREATE:ask_nobility_for_diplomats = {
 }
 
 REPLACE_OR_CREATE:ask_burghers_for_loan = {
+	icon = ask_burghers_for_loan
 	type = owncountry
+	estate_reward_action = burghers_estate
+	estate_interaction_action = yes
 
 	# ai_tick = never — AI bailout still goes through take_estate_loan (real loans against
 	# RemainingLoanCapacity), because the AI needs more headroom than the burgher pool
@@ -2440,8 +2517,26 @@ REPLACE_OR_CREATE:ask_burghers_for_loan = {
 	}
 
 	cooldown = {
-		type = ask_burghers_for_loan_cooldown
+		type = estate_emergency_favor_cooldown
 		years = 5
+	}
+	price = price:ask_burghers_for_loan
+	price_modifier = {
+		add = {
+			value = 1
+			desc = BASE_VALUE
+		}
+		if = {
+			limit = {
+				scope:actor = {
+					is_in_defensive_war = yes
+				}
+			}
+			multiply = {
+				value = 0.5
+				desc = estate_emergency_war_defender_discount
+			}
+		}
 	}
 
 	select_trigger = {
@@ -2467,19 +2562,22 @@ REPLACE_OR_CREATE:ask_burghers_for_loan = {
 				estate_type = estate_type:burghers_estate
 				value = {
 					value = country_estate_loan_size
-					multiply = 12
+					multiply = 6
 				}
 			}
 			add_estate_satisfaction = {
-				type = scope:target.estate_type
-				value = -0.1
+				type = estate_type:burghers_estate
+				value = -0.15
 			}
 		}
 	}
 }
 
 REPLACE_OR_CREATE:ask_commoners_for_stability = {
+	icon = ask_commoners_for_stability
 	type = owncountry
+	estate_reward_action = peasants_estate
+	estate_interaction_action = yes
 
 	ai_tick = daily
 	ai_tick_frequency = 180
@@ -2504,8 +2602,26 @@ REPLACE_OR_CREATE:ask_commoners_for_stability = {
 	}
 
 	cooldown = {
-		type = ask_commoners_for_stability_cooldown
+		type = estate_emergency_favor_cooldown
 		years = 5
+	}
+	price = price:ask_commoners_for_stability
+	price_modifier = {
+		add = {
+			value = 1
+			desc = BASE_VALUE
+		}
+		if = {
+			limit = {
+				scope:actor = {
+					is_in_defensive_war = yes
+				}
+			}
+			multiply = {
+				value = 0.5
+				desc = estate_emergency_war_defender_discount
+			}
+		}
 	}
 
 	select_trigger = {
@@ -2526,10 +2642,27 @@ REPLACE_OR_CREATE:ask_commoners_for_stability = {
 
 	effect = {
 		scope:actor = {
-			add_stability = stability_extreme_bonus
-			add_estate_satisfaction = {
-				type = scope:target.estate_type
-				value = -0.2
+			add_stability = {
+				value = 10
+				multiply = {
+					value = societal_value:serfdom_vs_free_subjects
+					multiply = 0.005
+					add = 1
+				}
+			}
+			if = {
+				limit = { scope:target = { estate_type = estate_type:peasants_estate } }
+				add_estate_satisfaction = {
+					type = estate_type:peasants_estate
+					value = -0.15
+				}
+			}
+			else_if = {
+				limit = { scope:target = { estate_type = estate_type:dhimmi_estate } }
+				add_estate_satisfaction = {
+					type = estate_type:dhimmi_estate
+					value = -0.15
+				}
 			}
 		}
 	}
@@ -2575,7 +2708,9 @@ REPLACE_OR_CREATE:ask_commoners_for_stability = {
 }
 
 REPLACE_OR_CREATE:ask_tribes_for_manpower = {
+	icon = ask_tribes_for_manpower
 	type = owncountry
+	estate_interaction_action = yes
 
 	ai_tick = daily
 	ai_tick_frequency = 180
@@ -2602,8 +2737,26 @@ REPLACE_OR_CREATE:ask_tribes_for_manpower = {
 	}
 
 	cooldown = {
-		type = ask_tribes_for_manpower_cooldown
+		type = estate_emergency_favor_cooldown
 		years = 5
+	}
+	price = price:ask_tribes_for_manpower
+	price_modifier = {
+		add = {
+			value = 1
+			desc = BASE_VALUE
+		}
+		if = {
+			limit = {
+				scope:actor = {
+					is_in_defensive_war = yes
+				}
+			}
+			multiply = {
+				value = 0.5
+				desc = estate_emergency_war_defender_discount
+			}
+		}
 	}
 
 	select_trigger = {
@@ -2630,7 +2783,7 @@ REPLACE_OR_CREATE:ask_tribes_for_manpower = {
 			}
 			add_estate_satisfaction = {
 				type = scope:target.estate_type
-				value = -0.2
+				value = -0.20
 			}
 		}
 	}
@@ -2679,7 +2832,9 @@ REPLACE_OR_CREATE:ask_tribes_for_manpower = {
 }
 
 REPLACE_OR_CREATE:call_emergency_parliament = {
+	icon = call_emergency_parliament
 	type = owncountry
+	estate_interaction_action = yes
 
 	ai_tick = never
 	automation_tick = never
@@ -2755,14 +2910,17 @@ REPLACE_OR_CREATE:call_emergency_parliament = {
 				}
 			}
 			add_legitimacy = legitimacy_mild_penalty
+			add_political_influence = political_influence_severe_penalty
 		}
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/generic_actions/estates.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/estates.txt
 #P:A TODO Manual cleanup of file required
 REPLACE_OR_CREATE:bribe_estate = {
+	icon = bribe_estate
 	type = owncountry
+	estate_interaction_action = yes
 	sound = BRIBE_ESTATE
 	potential = {
 	}
@@ -2771,20 +2929,49 @@ REPLACE_OR_CREATE:bribe_estate = {
 	}
 
 	ai_tick = daily
-	ai_tick_frequency = 180
+	ai_tick_frequency = {
+		if = {
+			limit = {
+				is_active_parliament = yes
+			}
+			value = 20
+		}
+		else = {
+			value = 180
+		}
+	}
 	automation_tick = monthly
 	automation_tick_frequency = 6
 	player_automated_category = estates
 
 	ai_prerequisite = {
-		any_estate = {
-			satisfaction < 0.3
-			monthly_satisfaction_change < {
-				value = target_satisfaction
-				subtract = satisfaction
-				divide = 12
+		OR = {
+			AND = {
+				is_active_parliament = yes
+				parliament_issue_support < 0.5
+				any_estate = {
+					root = {
+						estate_type_allowed_in_parliament = {
+							estate_type = prev.estate_type
+						}
+					}
+					satisfaction < {
+						value = "define:NAI|AI_ESTATE_SATISFACTION_TARGET_PARLIAMENT_AGENDAS"
+						add = 0.05
+					}
+				}
 			}
-			estate_tax_base > 0.01
+			AND = {
+				any_estate = {
+					satisfaction < 0.3
+					monthly_satisfaction_change < {
+						value = target_satisfaction
+						subtract = satisfaction
+						divide = 12
+					}
+					estate_tax_base > 0.01
+				}
+			}
 		}
 	}
 
@@ -2910,7 +3097,9 @@ REPLACE_OR_CREATE:bribe_estate = {
 }
 
 REPLACE_OR_CREATE:perform_reduction = {
+	icon = perform_reduction
 	type = owncountry
+	estate_interaction_action = yes
 	#sound = BRIBE_ESTATE
 	potential = {
 	}
@@ -3002,7 +3191,7 @@ REPLACE_OR_CREATE:perform_reduction = {
 	}
 }
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/generic_actions/expeditions.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/expeditions.txt
 #P:A TODO Review imported vanilla file (1.4.7)
 # scope:actor = country
 # scope:target = expedition_type (selected via dialog or pre-set from UI)
@@ -3085,7 +3274,7 @@ REPLACE_OR_CREATE:start_expedition = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/generic_actions/explorers.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/explorers.txt
 # scope:actor = country, scope:recipient = country
 REPLACE_OR_CREATE:start_exploration = {
 	type = owncountry
@@ -3227,6 +3416,7 @@ REPLACE_OR_CREATE:start_exploration = {
 				exists = scope:launch_location
 			}
 			add = "scope:actor.exploration_utility(scope:target|scope:character|scope:launch_location)"
+			add = "scope:actor.explore_bias(scope:target)"
 		}
 	}
 }
@@ -3356,7 +3546,7 @@ REPLACE_OR_CREATE:cancel_exploration = {
 	}
 }
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/generic_actions/favor_heir.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/favor_heir.txt
 #P:A TODO Review imported vanilla file (1.4.7)
 REPLACE_OR_CREATE:favor_heir = {
 	type = owncountry
@@ -3479,7 +3669,10 @@ REPLACE_OR_CREATE:favor_heir = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/generic_actions/general_religion.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/general_religion.txt
+#P:A TODO Not sure: no exact older vanilla copy exists for these, so PA's own edits could not be told apart
+#P:A   from vanilla's changes. Check the diff of:
+#P:A   convert_religion
 #P:A TODO Manual cleanup of file required
 REPLACE_OR_CREATE:convert_religion = {
 	type = owncountry
@@ -3693,8 +3886,16 @@ REPLACE_OR_CREATE:convert_religion = {
 					second = scope:actor
 				}
 			}
-			change_religion = scope:target
-			change_religion_for_ruler_and_family = { country = scope:actor religion = scope:target }
+			if = {
+				limit = {
+					exists = scope:target
+				}
+				change_religion = scope:target
+				change_religion_for_ruler_and_family = { country = scope:actor religion = scope:target }
+			}
+			else = {
+				custom_tooltip = convert_religion_effect_tt
+			}
 			
 			ruler ?= { remove_character_modifier = enacted_placitum_regium }
 		}
@@ -4112,7 +4313,7 @@ REPLACE_OR_CREATE:remove_religious_aspect = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/generic_actions/government_conversions.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/government_conversions.txt
 #P:A TODO Manual cleanup of file required
 # scope:actor = country, scope:recipient = same country
 
@@ -4224,9 +4425,26 @@ REPLACE_OR_CREATE:monarchy_to_republic = {
 			has_any_active_disaster = no
 			is_during_bankruptcy = no
             country_has_estate = estate_type:burghers_estate
-            "estate_power(estate_type:burghers_estate)" > "estate_power(estate_type:nobles_estate)"
-            societal_value:aristocracy_vs_plutocracy >= 95
-            legitimacy > 80
+			trigger_if = {
+				limit = {
+					#custom_tooltip = { #P:A Removed vanilla reference
+						#text = variable_rise_of_szlachta_burghers_outcome_variable_tt
+						#has_variable = rise_of_szlachta_burghers_outcome_variable
+					#}
+					always = no #P:A Removed vanilla reference
+				}
+				"estate_power(estate_type:burghers_estate)" > {
+					value = "estate_power(estate_type:nobles_estate)"
+					multiply = 0.5
+				}
+				societal_value:aristocracy_vs_plutocracy >= 50
+				legitimacy > 50
+			}
+			trigger_else = {
+				"estate_power(estate_type:burghers_estate)" > "estate_power(estate_type:nobles_estate)"
+				societal_value:aristocracy_vs_plutocracy >= 95
+				legitimacy > 80
+			}
 			stability > 0
 			custom_tooltip = {
 				text = not_in_union_tt
@@ -4676,7 +4894,7 @@ REPLACE_OR_CREATE:tribal_to_monarchy = {
     }
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/generic_actions/hindu_branches.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/hindu_branches.txt
 REPLACE_OR_CREATE:join_branch = {
 	type = religious
 
@@ -4757,6 +4975,9 @@ REPLACE_OR_CREATE:join_branch = {
 		#how useful is this branch?
 		add = {
 			value = "scope:target.modifier_utility(scope:actor)"
+		}
+		add = {
+			value = "scope:actor.object_bias(scope:target)"
 		}
 		
 		#if we're already in one, subtract the utility of the current one
@@ -5381,6 +5602,7 @@ REPLACE_OR_CREATE:favor_god = {
 }
 
 REPLACE_OR_CREATE:stop_favoring_god = {
+	icon = favor_god
 	type = religious
 
 	sound = UI_action_religion_generic
@@ -5499,7 +5721,7 @@ REPLACE_OR_CREATE:stop_favoring_god = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/generic_actions/hire_advisor.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/hire_advisor.txt
 #P:A TODO Review file
 REPLACE_OR_CREATE:hire_advisor = {
 	type = owncountry
@@ -5619,7 +5841,7 @@ REPLACE_OR_CREATE:hire_advisor = {
 	}
 }
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/generic_actions/hire_artist.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/hire_artist.txt
 REPLACE_OR_CREATE:hire_artist = {
 	type = owncountry
 
@@ -5667,7 +5889,7 @@ REPLACE_OR_CREATE:hire_artist = {
 			custom_tooltip = {
 				text = hire_artist_effect
 				create_character = {
-					important_character_counts = none
+					important_character_counts = artist
 					skip_update_inheritance = yes
 					skip_on_created_action = yes
 					use_random_core_location = yes
@@ -5680,7 +5902,7 @@ REPLACE_OR_CREATE:hire_artist = {
 	}
 }
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/generic_actions/improve_our_cultural_view.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/improve_our_cultural_view.txt
 REPLACE_OR_CREATE:improve_our_cultural_view = {
 	type = owncountry
 
@@ -5789,7 +6011,7 @@ REPLACE_OR_CREATE:reduce_our_cultural_view = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/generic_actions/international_organizations.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/international_organizations.txt
 #P:A TODO Manual cleanup of file required
 REPLACE_OR_CREATE:add_location_to_international_organization = {
 	type = owncountry
@@ -6158,45 +6380,31 @@ REPLACE_OR_CREATE:withdraw_from_organization_treasury = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/generic_actions/invite_foreign_cleric.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/invite_foreign_cleric.txt
 # scope:actor = country, scope:recipient = religion
 REPLACE_OR_CREATE:invite_foreign_cleric = {
 	type = religious
 
 	sound = UI_action_religion_generic
+	ai_prerequisite = {
+		estate_type_allowed_in_cabinet = { estate_type = estate_type:clergy_estate }
+		NOT = { has_country_modifier = invited_foreign_cleric_modifier }
+	}
 	
 	ai_tick = monthly
-	ai_tick_frequency = 24
+	ai_tick_frequency = 60
 	automation_tick = monthly
-	automation_tick_frequency = 6
+	automation_tick_frequency = 60
 
-	automation_tick = monthly
-	automation_tick_frequency = 12
 	player_automated_category = religiousdoctrines
 
 	
-	potential = {
-	}
 
 	allow = {
 		scope:actor = {
 			#country_rank_level >= 2
 			estate_type_allowed_in_cabinet = { estate_type = estate_type:clergy_estate }
-			estate_satisfaction:clergy_estate >= {
-				value = estate_satisfaction_severe_penalty
-				multiply = -1
-			}
-		}
-		custom_tooltip = {
-			text = invite_foreign_cleric_no_countries_tt
-			scope:recipient = {
-				any_country_in_religion = {
-					NOT = { this = scope:actor }
-					scope:actor = { within_diplomatic_range = prev }
-					capital ?= { is_discovered_by = scope:actor }		
-					has_discovered = scope:actor.capital
-				}
-			}
+			NOT = { has_country_modifier = invited_foreign_cleric_modifier }
 		}
 	}
 	
@@ -6214,108 +6422,109 @@ REPLACE_OR_CREATE:invite_foreign_cleric = {
 			has_religious_influence = yes
 		}
 	}
+	select_trigger = {
+		looking_for_a = country
+		source = actor
+		source_flags = diplomatic_range
+		target_flag = target_country
+		name = "choose_country"
+		none_available_msg_key = no_country_available
+		default_sort = key
+		column = { data = country_diplomacy_info }
+		pre_evaluation_sort_value = {
+			value = religious_influence
+		}
+		pre_evaluation_number_to_evaluate_fully = 1
+		visible = {
+			religion = scope:recipient
+			NOT = { is_at_war_with = scope:actor }
+			NOR = {
+				is_rival_of = scope:actor
+				is_enemy_of = scope:actor
+			}
+			has_discovered = scope:actor.capital
+		}
+	}
+	select_trigger = {
+		looking_for_a = character
+		source = target_country
+		target_flag = new_character
+		show_why_not_enabled = yes
+		name = "choose_character"
+		none_available_msg_key = "NO_POSSIBLE_CHARACTERS"
+		column = { data = character_info }
+		pre_evaluation_sort_value = {
+			value = adm
+		}
+		pre_evaluation_number_to_evaluate_fully = 1
+		visible = {
+			has_estate = estate_type:clergy_estate
+			is_alive = yes
+			is_adult = yes
+			is_ruler = no
+			is_heir = no
+			is_consort = no
+			religion = scope:recipient
+		}
+
+		#This is to not be able to steal characters currently employed by the target_country
+		enabled = { is_courtier = yes }
+	}
 
 	effect = {
-		custom_tooltip = {
-			text = invite_foreign_cleric_tt
-			scope:recipient = {
-				random_country_in_religion = {  
-					limit = {
-						NOT = { this = scope:actor }		
-						capital ?= { is_discovered_by = scope:actor }		
-						has_discovered = scope:actor.capital	
-						scope:actor = { 
-							within_diplomatic_range = prev
-						}
-					}
-
-					weight = {
-						factor = 1
-						modifier = {
-							factor = {
-								value = total_population
-							}
-						}
-					}
-
-					create_character = {
-						trait_category = cabinet
-						religion = scope:actor.religion
-						estate = estate_type:clergy_estate
-						age = { 30 50 }
-						female = no
-						adm = { 70 100 }
-						dip = { 30 70 }
-						mil = { 0 30 }
-						create_in_limbo = yes
-						save_scope_as = new_character
-						move_country = scope:actor
-					}
-				}
+		if = {
+			limit = {
+				NOT = { exists = scope:new_character }
 			}
+			custom_tooltip = invite_foreign_cleric_tt
+		}
+		else = {
+			scope:new_character = { move_country = scope:actor }
 		}
 		scope:actor = { 
-			add_estate_satisfaction = { type = estate_type:clergy_estate value = estate_satisfaction_severe_penalty }
-		change_societal_value = { type = spiritualist_vs_humanist value = societal_value_minor_move_to_left }
+			if = {
+				limit = { exists = scope:target_country }
+				add_opinion_mutual_effect = {
+					target = scope:target_country
+					modifier = opinion_invited_foreign_cleric
+				}
+			}
+			add_estate_satisfaction = { type = estate_type:clergy_estate value = estate_satisfaction_mild_penalty }
+			add_country_modifier = {
+				modifier = invited_foreign_cleric_modifier
+				mode = replace
+				years = modifier_duration_years_short
+			}
 		}
 	}
 
 	ai_will_do = {
-		add = -100
 		
 		add = {
-			if = {
-				limit = {
-					scope:actor = {
-						any_character = {
-							religion = scope:recipient
-							is_ruler = no
-							is_adult = yes
-							has_estate = estate_type:clergy_estate
-							religion = scope:actor.religion
-							count = 0
-						}
-					}
-				}
-				value = 100
-			}
+			value = "scope:actor.societal_value:spiritualist_vs_humanist"
+			multiply = -0.1
+			desc = "How [ShowSocietyDirectionName('spiritualist')] our [country|e] is"
+		}
+		add = {
+			value = 1
+			subtract = "scope:actor.estate_satisfaction:clergy_estate"
+			multiply = -25
+			desc = "Our Clergy's [estate_satisfaction|e]"
 		}
 
 		add = {
-			if = {
-				limit = {
-					scope:actor = {
-						NOT = {
-							any_character = {
-								is_ruler = no
-								is_adult = yes
-								adm >= 60
-							}
-						}
-					}
-				}
-				value = 100
-			}
+			value = scope:actor.religious_influence
+			desc = "Our [religious_influence|e]"
 		}
 		
 		add = {
-			if = {
-				limit = {
-					scope:actor = {
-						any_character = {
-							is_ruler = no
-							is_adult = yes
-							count = 0
-						}
-					}
-				}
-				value = 100
-			}
+			value = -20
+			desc = "BASE_VALUE"
 		}
 	}
 }
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/generic_actions/invoke_omen.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/invoke_omen.txt
 # scope:actor = country, scope:recipient = religion
 REPLACE_OR_CREATE:select_omen = {
 	type = religious
@@ -6488,7 +6697,7 @@ REPLACE_OR_CREATE:select_omen_god = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/generic_actions/io_parliament.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/io_parliament.txt
 #P:A TODO Manual cleanup of file required
 REPLACE_OR_CREATE:call_organization_parliament = {
 	type = internationalorganization
@@ -6643,6 +6852,7 @@ REPLACE_OR_CREATE:call_organization_parliament = {
 					exists = scope:parliament_issue
 				}
 				add = "parliament_issue_chance(scope:parliament_issue)"
+				add = "object_bias(scope:parliament_issue)"
 			}
 		}
 
@@ -7027,7 +7237,7 @@ REPLACE_OR_CREATE:vote_in_organization_parliament = {
 	}
 }
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/generic_actions/io_parliament_bribes.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/io_parliament_bribes.txt
 REPLACE_OR_CREATE:union_call_organization_parliament = {
 	type = internationalorganization
 	
@@ -7297,7 +7507,7 @@ REPLACE_OR_CREATE:union_bribe = {
 	}
 }
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/generic_actions/join_international_organization.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/join_international_organization.txt
 #P:A TODO Review imported vanilla file (1.4.7)
 REPLACE_OR_CREATE:join_international_organization = {
 	type = internationalorganization
@@ -7372,7 +7582,7 @@ REPLACE_OR_CREATE:join_international_organization = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/generic_actions/languages.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/languages.txt
 #P:A TODO Manual cleanup of file required
 REPLACE_OR_CREATE:change_liturgical_language = {
 	type = owncountry
@@ -7396,8 +7606,14 @@ REPLACE_OR_CREATE:change_liturgical_language = {
 				}
 				is_protestant = yes
 			}
+			NOT = { has_country_modifier = parliament_recently_changed_liturgical_language }
+			NOT = { has_cooldown = change_liturgical_language }
 			
 		}
+	}
+	cooldown = {
+		type = change_liturgical_language
+		years = 10
 	}
 
 	price = price:change_liturgical_language
@@ -7666,11 +7882,14 @@ REPLACE_OR_CREATE:change_court_language = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/generic_actions/leave_international_organization.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/leave_international_organization.txt
 #P:A TODO Manual cleanup of file required
 REPLACE_OR_CREATE:leave_international_organization = {
 	type = internationalorganization
 	show_in_gui_list = no
+	show_message = no
+	ai_tick = monthly
+	ai_tick_frequency = 3
 
 	automation_tick = never
 	automation_tick_frequency = 12
@@ -7715,38 +7934,12 @@ REPLACE_OR_CREATE:leave_international_organization = {
 
 	ai_will_do = {
 		value = 0
-		if = {
-			limit = {
-				scope:recipient = {
-					#this = international_organization:ghibellines_io #P:A Removed vanilla reference
-					always = no #P:A Removed vanilla reference
-				}
-				scope:actor = {
-					NOT = {
-						capital ?= {
-							region = region:italy_region
-						}
-					}
-					#NOT = { #P:A Removed vanilla reference
-						#is_leader_of_international_organization = international_organization:hre #P:A Removed vanilla reference
-					#}
-				}
-			}
-			add = 10
-		}
-		if = {
-			limit = {
-				scope:recipient = {
-					#this = international_organization:swiss_confederation #P:A Removed vanilla reference
-					always = no #P:A Removed vanilla reference
-				}
-			}
-			add = -1000
-		}
+		#P:A Removed ghibellines special case
+		#P:A Removed swiss confederation special case
 	}
 }
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/generic_actions/make_unit_available_for_hire.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/make_unit_available_for_hire.txt
 REPLACE_OR_CREATE:make_unit_available_for_hire = {
 	type = owncountry
 
@@ -7948,7 +8141,7 @@ REPLACE_OR_CREATE:delist_unit = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/generic_actions/markets.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/markets.txt
 # scope:actor = country, scope:recipient = country
 REPLACE_OR_CREATE:relocate_market = {
 	type = owncountry
@@ -7965,12 +8158,14 @@ REPLACE_OR_CREATE:relocate_market = {
 	automation_tick_frequency = 12
 	
 	price = price:relocate_market
+	price_location = scope:target_location
 	
 	#market in scope:from
 	select_trigger = {
 		looking_for_a = market
 		source = actor
 		target_flag = target
+		source_flags = include_subjects
 		name = "relocate_market_select_market"
 		none_available_msg_key = "relocate_market_no_markets"
 		column = {
@@ -7978,7 +8173,19 @@ REPLACE_OR_CREATE:relocate_market = {
 		}
 		visible = {
 			location = {
-				owner ?= scope:actor
+				OR = {
+					owner ?= scope:actor
+					AND = {
+						owner = {
+							is_subject_of = scope:actor
+						}
+						owner ?= {
+							subject_type ?= {
+								overlord_can_destroy_markets = yes
+							}
+						}
+					}
+				}
 			}
 		}
 	}
@@ -7988,6 +8195,7 @@ REPLACE_OR_CREATE:relocate_market = {
 		looking_for_a = location
 		source = actor
 		target_flag = target_location
+		source_flags = include_subjects
 		name = "relocate_market_select_location"
 		none_available_msg_key = "relocate_market_no_locations"
 		column = {
@@ -8000,7 +8208,7 @@ REPLACE_OR_CREATE:relocate_market = {
 			is_city = yes
 			market = scope:target
 			this != scope:target.location
-			owner ?= scope:actor
+			owner ?= scope:target.location.owner
 		}
 	}
 	
@@ -8050,6 +8258,8 @@ REPLACE_OR_CREATE:destroy_market = {
 	automation_tick_frequency = 12
 	
 	price = price:destroy_market
+	goods_demand = market_destroy_demand
+	price_location = scope:target.location
 	
 	#market in scope:target
 	select_trigger = {
@@ -8080,7 +8290,6 @@ REPLACE_OR_CREATE:destroy_market = {
 			}
 		}
 		enabled = {
-			has_temporary_demands = no
 		}
 	}
 	
@@ -8133,6 +8342,8 @@ REPLACE_OR_CREATE:create_market = {
 	#we don't execute the price for this action because it creates a construction, which needs its own price information in order to be able to restore the price if it is cancelled. We leave the price in here though for display
 	should_execute_price = no
 	price = price:create_market
+	goods_demand = market_create_demand
+	price_location = scope:target
 	
 	
 	price_modifier = {
@@ -8158,6 +8369,8 @@ REPLACE_OR_CREATE:create_market = {
 		source_flags = include_subjects
 		name = "create_market_select_location"
 		none_available_msg_key = "create_market_no_locations"
+		show_why_not_visible = yes
+		show_why_not_enabled = yes
 		column = {
 			data = name
 		}
@@ -8168,7 +8381,10 @@ REPLACE_OR_CREATE:create_market = {
 			data = left_click_and_confirm_cost
 		}
 		visible = {
-			not = { this = market.location }
+			custom_tooltip = {
+				text = CREATE_MARKET_NOT_MARKET_CENTER
+				not = { this = market.location }
+			}
 			is_ownable = yes
 			OR = {
 				is_city = yes
@@ -8179,7 +8395,8 @@ REPLACE_OR_CREATE:create_market = {
 			OR = {
 				owner = scope:actor
 				has_owned_buildings = scope:actor
-				AND = {
+				custom_tooltip = {
+					text = CREATE_MARKET_SUBJECT_ALLOWS_OVERLORD
 					owner ?= {
 						is_subject_of = scope:actor
 					}
@@ -8189,10 +8406,13 @@ REPLACE_OR_CREATE:create_market = {
 				}
 			}
 			has_market_construction = no
-			not = {
-				market ?= {
-					owner = {
-						has_trade_treaty_with = scope:actor
+			custom_tooltip = {
+				text = CREATE_MARKET_NO_MARKET_TREATY
+				not = {
+					market ?= {
+						owner = {
+							has_trade_treaty_with = scope:actor
+						}
 					}
 				}
 			}
@@ -8249,9 +8469,11 @@ REPLACE_OR_CREATE:create_trade = {
 	type = owncountry
 	
 	potential = {
+		always = no
 	}
 
 	allow = {
+		always = no
 	}
 
 	ai_tick = never
@@ -8498,7 +8720,7 @@ REPLACE_OR_CREATE:create_trade = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/generic_actions/mayan.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/mayan.txt
 # scope:actor = country, scope:recipient = religion
 REPLACE_OR_CREATE:sacrifice_noble_blood = {
 	type = religious
@@ -8865,7 +9087,7 @@ REPLACE_OR_CREATE:mayan_ceremonial_festivals = {
 	}
 
 	ai_tick = monthly
-	ai_tick_frequency = 1
+	ai_tick_frequency = 6
 
 	automation_tick = monthly
 	automation_tick_frequency = 1
@@ -9110,7 +9332,7 @@ REPLACE_OR_CREATE:mayan_ceremonial_festivals = {
 	}
 }
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/generic_actions/military_stance.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/military_stance.txt
 REPLACE_OR_CREATE:change_military_stance = {
 	type = owncountry
 
@@ -9171,7 +9393,7 @@ REPLACE_OR_CREATE:change_military_stance = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/generic_actions/nahuatl.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/nahuatl.txt
 #P:A TODO Manual cleanup of file required
 #NAHUATL RELIGION
 REPLACE_OR_CREATE:appease_the_gods = {
@@ -9838,7 +10060,7 @@ REPLACE_OR_CREATE:reform_society_action = {
 	ai_will_do = 100
 }
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/generic_actions/negotiate_rebels.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/negotiate_rebels.txt
 REPLACE_OR_CREATE:negotiate_rebels_buy_off = {
 	type = owncountry
 	ai_tick = monthly
@@ -10145,7 +10367,7 @@ REPLACE_OR_CREATE:negotiate_rebels_accept_demands = {
 	}
 }
 
-#P:A Vanilla 1.4.7 via REPLACE_OR_CREATE: in_game/common/generic_actions/colonial_charters.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/colonial_charters.txt
 #P:A Restored vanilla entry from colonial_charters.txt, used by gui/expansion_lateralview.gui:229
 REPLACE_OR_CREATE:abandon_colonial_charter = {
 	type = owncountry
@@ -10189,7 +10411,7 @@ REPLACE_OR_CREATE:abandon_colonial_charter = {
 	}
 }
 
-#P:A Vanilla 1.4.7 via REPLACE_OR_CREATE: in_game/common/generic_actions/conquistadors.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/conquistadors.txt
 #P:A Restored vanilla entry from conquistadors.txt, used by gui/expansion_lateralview.gui:1890
 REPLACE_OR_CREATE:create_conquistador = {
 	type = owncountry
@@ -10239,6 +10461,7 @@ REPLACE_OR_CREATE:create_conquistador = {
 		}
 		visible = {
 			always = no
+			can_launch_conquistador_from_homeland = scope:actor
 		}
 	}
 
@@ -10250,7 +10473,7 @@ REPLACE_OR_CREATE:create_conquistador = {
 	}
 }
 
-#P:A Vanilla 1.4.7 via REPLACE_OR_CREATE: in_game/common/generic_actions/catholic.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/catholic.txt
 #P:A Restored vanilla entry from catholic.txt (pdx_db_ptr.h:46)
 REPLACE_OR_CREATE:request_aid = {
 	type = religious
@@ -10279,7 +10502,7 @@ REPLACE_OR_CREATE:request_aid = {
 	}
 }
 
-#P:A Vanilla 1.4.7 via REPLACE_OR_CREATE: in_game/common/generic_actions/sengoku.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/sengoku.txt
 #P:A Restored vanilla entry from sengoku.txt (pdx_db_ptr.h:46)
 REPLACE_OR_CREATE:sengoku_proclaim_clan_independence = {
 	type = situation
@@ -10307,7 +10530,7 @@ REPLACE_OR_CREATE:sengoku_proclaim_clan_independence = {
 	}
 }
 
-#P:A Vanilla 1.4.7 via REPLACE_OR_CREATE: in_game/common/generic_actions/crusade_actions.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/crusade_actions.txt
 #P:A Restored vanilla entry from crusade_actions.txt, bound by gui/panels/organization/crusade.gui
 REPLACE_OR_CREATE:claim_crusade_war_leadership = {
 	type = internationalorganization
@@ -10336,7 +10559,7 @@ REPLACE_OR_CREATE:claim_crusade_war_leadership = {
 	}
 }
 
-#P:A Vanilla 1.4.7 via REPLACE_OR_CREATE: in_game/common/generic_actions/council_of_trent.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/council_of_trent.txt
 #P:A Restored vanilla entry from council_of_trent.txt, bound by gui/panels/situation/council_of_trent.gui
 REPLACE_OR_CREATE:council_of_trent_withdraw_vote = {
 	type = internationalorganization
@@ -10365,7 +10588,7 @@ REPLACE_OR_CREATE:council_of_trent_withdraw_vote = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/generic_actions/parliament.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/parliament.txt
 REPLACE_OR_CREATE:call_parliament = {
 	type = owncountry
 	
@@ -10387,7 +10610,10 @@ REPLACE_OR_CREATE:call_parliament = {
 	select_trigger = {
 		show_if = {
 			scope:actor = {
-				country_type = location
+				NOR = {
+					country_type = building
+					country_type = pop
+				}
 				modifier:permanent_parliament_location = no
 			}
 		}
@@ -10405,7 +10631,7 @@ REPLACE_OR_CREATE:call_parliament = {
 		name = "select_parliament_location"
 		none_available_msg_key = "call_parliament_no_locations"
 		column = {
-			data = name
+			data = name_no_rank
 		}
 		column = {
 			data = population
@@ -10430,7 +10656,7 @@ REPLACE_OR_CREATE:call_parliament = {
 					}
 					OR = {
 						is_province_capital = yes
-						modifier:fort_level > 0
+						has_fort = yes
 					}
 					OR = {
 						is_city = yes
@@ -10509,6 +10735,13 @@ REPLACE_OR_CREATE:call_parliament = {
 			else = {
 				custom_tooltip = select_parliament_location_inform_choice_tt
 				set_parliament_location = scope:actor.capital
+				scope:actor.capital = {
+					add_location_modifier = {
+						modifier = parliament_location
+						mode = replace
+						days = 180
+					}
+				}
 			}
 			
 
@@ -10587,6 +10820,7 @@ REPLACE_OR_CREATE:call_parliament = {
 					exists = scope:parliament_issue
 				}
 				add = "parliament_issue_chance(scope:parliament_issue)"
+				add = "object_bias(scope:parliament_issue)"
 			}
 		}
 		if = {
@@ -10669,7 +10903,7 @@ REPLACE_OR_CREATE:request_more_taxes = {
 		scope:actor = {	
 			is_active_parliament = yes
 			NOT = { has_country_modifier = parliament_approved_extra_taxes }
-			parliament_issue_support > modifier:parliament_request_issue_support_needed
+			parliament_issue_support >= parliament_request_support
 		}
 	}
 	
@@ -10677,7 +10911,7 @@ REPLACE_OR_CREATE:request_more_taxes = {
 		scope:actor = {
 			add_country_modifier = { modifier = parliament_approved_extra_taxes years = 1 mode = add_and_extend }  
 			change_parliament_issue_support = {
-				value = modifier:parliament_request_issue_support_needed
+				value = parliament_request_support
 				multiply = -1
 			}
 		}
@@ -10728,7 +10962,7 @@ REPLACE_OR_CREATE:prepare_for_war = {
 		scope:actor = {	
 			country_type = location
 			is_active_parliament = yes
-			parliament_issue_support > {
+			parliament_issue_support >= {
                 value = parliament_request_support
             }
 		}
@@ -10738,19 +10972,53 @@ REPLACE_OR_CREATE:prepare_for_war = {
 		looking_for_a = country
 		ai_interaction_source_list = {
 			scope:actor = {
-				every_country_in_diplomatic_range = {
+				every_country_wants_casus_belli_with = {
 					limit = {
+						NOT = { this = scope:actor }
 						scope:actor = {
-							or = {
-								wants_casus_belli_with = prev
-								and = {
-									NOT = { has_casus_belli_on = prev }
-									wants_to_attack = prev
+							NOT = {
+								has_casus_belli_of_type_on = {
+									type = casus_belli:cb_parliament_conquer_province
+									target = prev
 								}
+								is_at_war_with = prev
 							}
 						}
 					}
 					add_to_list = source
+				}
+				every_country_wants_to_attack = {
+					limit = {
+						NOT = { this = scope:actor }
+						scope:actor = {
+							NOT = {
+								has_casus_belli_on = prev
+								is_at_war_with = prev
+							}
+						}
+					}
+					add_to_list = source
+				}
+				if = {
+					limit = {
+						scope:actor = {
+							OR = {
+								ai_personality = ai_personality:ai_expansionist
+								ai_personality = ai_personality:ai_aggressive
+							}
+						}
+					}
+					every_potential_expansion_target = { #Countries we want some CBs against
+						limit = {
+							scope:actor = {
+								NOT = {
+									has_casus_belli_on = prev
+									is_at_war_with = prev
+								}
+							}
+						}
+						add_to_list = source
+					}
 				}
 			}
 		}
@@ -10796,7 +11064,7 @@ REPLACE_OR_CREATE:prepare_for_war = {
 			scope:actor = {
 				within_diplomatic_range = root
 			}
-			capital = {
+			capital ?= {
 				is_discovered_by = scope:actor
 			}
 		}
@@ -10812,7 +11080,7 @@ REPLACE_OR_CREATE:prepare_for_war = {
 					capital = {
 						add = {
 							value = "border_distance_to(scope:actor)" # capital location only — one cache lookup vs O(locations_per_province)
-							multiply = -1
+							multiply = -10
 						}
 					}
 				}
@@ -10849,7 +11117,7 @@ REPLACE_OR_CREATE:prepare_for_war = {
 			}
 			else = { custom_tooltip = select_a_country_to_get_casus_belli_on }			
 			change_parliament_issue_support = {
-				value = modifier:parliament_request_issue_support_needed
+				value = parliament_request_support
 				multiply = -1
 			}
 		}
@@ -10857,42 +11125,43 @@ REPLACE_OR_CREATE:prepare_for_war = {
 	
 	ai_will_do = {
 		add = {
-			value = 50 #we don't like these people
+			value = -1 #we don't like these people
+			desc = "base reluctance"
 		}
-
+		#P:A Removed rise of the ottomans special case
 		if = {
 			limit = {
-				scope:actor = { ai_personality = ai_personality:ai_aggressive }
-			}
-			
-			add = 250
-		}
-
-		if = {
-			limit = {
-				scope:actor = { ai_personality = ai_personality:ai_expansionist }
-			}
-			
-			add = 100
-		}
-
-		if = {
-			limit = {
-				NOT = {
-					scope:actor = {
-						wants_to_attack = scope:target
+				scope:actor = {
+					 
+					or = {
+						and = {
+							wants_to_attack = scope:target
+							not = {
+								scope:actor = { has_casus_belli_on = scope:target_country }
+							}
+						}
+						wants_casus_belli_with = scope:target
 					}
 				}
 			}
-			add = {
-				value = -1000
-				desc = "doesnt want CB"
-			}
-		}
-		else = {
+			
 			add = {
 				value = 1000
 				desc = "we want to attack"
+			}
+		}
+
+		if = {
+			limit = {
+				or = {
+					scope:actor = { ai_personality = ai_personality:ai_expansionist }
+					scope:actor = { ai_personality = ai_personality:ai_aggressive }
+				}
+				scope:actor.num_cbs < 1
+			}
+			add = {
+				value = 100
+				desc = "we want CBs"
 			}
 		}
 	}
@@ -10913,7 +11182,7 @@ REPLACE_OR_CREATE:ask_for_larger_levies = {
 		scope:actor = {	
 			is_active_parliament = yes
 			NOT = { has_country_modifier = parliament_approved_extra_levies }
-			parliament_issue_support > modifier:parliament_request_issue_support_needed
+			parliament_issue_support >= parliament_request_support
 		}
 	}
 	
@@ -10921,7 +11190,7 @@ REPLACE_OR_CREATE:ask_for_larger_levies = {
 		scope:actor = {
 			add_country_modifier = { modifier = parliament_approved_extra_levies years = 3 mode = add_and_extend }  
 			change_parliament_issue_support = {
-				value = modifier:parliament_request_issue_support_needed
+				value = parliament_request_support
 				multiply = -1
 			}
 		}
@@ -10938,13 +11207,8 @@ REPLACE_OR_CREATE:ask_for_larger_levies = {
 			if = {
 				limit = {
 					scope:actor = {
-						OR = {
-							is_in_losing_war = yes
-							AND = {
-								at_war = yes
-								stability >= 10
-							}
-						}
+						at_war = yes
+						lowest_war_strength_balance < 0.6
 					}
 				}
 				value = 2
@@ -10973,7 +11237,14 @@ REPLACE_OR_CREATE:ask_for_law_changes = {
 	allow = {
 		scope:actor = {
 			is_active_parliament = yes
-			parliament_issue_support > modifier:parliament_request_issue_support_needed
+			parliament_issue_support >= parliament_request_support
+		}
+	}
+	price = price:change_policy
+	price_modifier = {
+		add = {
+			value = 0.2
+			desc = ask_for_law_changes_price_reason
 		}
 	}
 
@@ -10990,7 +11261,7 @@ REPLACE_OR_CREATE:ask_for_law_changes = {
 		ai_interaction_source_list = {
 			scope:actor = {
 				every_current_law = {
-					limit = { is_ai_preferred_parliament_change_law = scope:actor }
+					limit = { is_ai_preferred_parliament_change_law = scope:actor NOT = { is_locked_for = scope:actor } }
 					add_to_list = source
 				}
 			}
@@ -11046,7 +11317,7 @@ REPLACE_OR_CREATE:ask_for_law_changes = {
 				custom_tooltip = ask_for_law_changes_select_law_title
 			}			
 			change_parliament_issue_support = {
-				value = modifier:parliament_request_issue_support_needed
+				value = parliament_request_support
 				multiply = -1
 			}
 		}
@@ -11066,11 +11337,6 @@ REPLACE_OR_CREATE:ask_for_law_changes = {
 REPLACE_OR_CREATE:change_parliament_type = {
 	type = owncountry
 	
-	ai_prerequisite = {
-		at_war = no
-		stability >= 40
-		legitimacy >= 90
-	}
 
 
 	allow = {
@@ -11112,22 +11378,11 @@ REPLACE_OR_CREATE:change_parliament_type = {
 		}
 	}
 	
-	ai_tick = daily
-	ai_tick_frequency = 365
+	ai_tick = never
 
 	automation_tick = daily
 	automation_tick_frequency = 365
 	player_automated_category = parliament
-	ai_will_do = {
-		# base reluctance
-		subtract = {
-			value = 10
-		}
-
-		scope:actor = {
-			add = "parliament_type_utility(scope:parliament_type|yes)"
-		}
-	}
 }
 
 REPLACE_OR_CREATE:force_parliament_issue = {
@@ -11225,7 +11480,7 @@ REPLACE_OR_CREATE:challenge_bureaucratic_entrenchment = {
 		scope:actor = {
 			is_active_parliament = yes
 			modifier:parliament_abolished = no
-			parliament_issue_support > modifier:parliament_request_issue_support_needed
+			parliament_issue_support >= parliament_request_support
 			any_current_bureaucracy = { entrenchment > entrenchment_radical_penalty }
 		}
 	}
@@ -11266,7 +11521,10 @@ REPLACE_OR_CREATE:challenge_bureaucratic_entrenchment = {
 					years = modifier_duration_years_short
 					mode = replace
 					size = {
-						value = 1
+						add = {
+							value = 1
+							desc = BASE_VALUE
+						}
 						if = {
 							limit = { exists = scope:target_bureaucracy }
 							add = {
@@ -11281,7 +11539,7 @@ REPLACE_OR_CREATE:challenge_bureaucratic_entrenchment = {
 		}
 		scope:actor = {
 			change_parliament_issue_support = {
-				value = modifier:parliament_request_issue_support_needed
+				value = parliament_request_support
 				multiply = -1
 			}
 		}
@@ -11325,7 +11583,7 @@ REPLACE_OR_CREATE:declare_holidays_request = { #P:A TODO Not sure if we wanna ke
 			has_reform = government_reform:enlightened_council_reform
 			is_active_parliament = yes
 			NOT = { has_country_modifier = parliament_declared_holidays }
-			parliament_issue_support > modifier:parliament_request_issue_support_needed
+			parliament_issue_support >= parliament_request_support
 		}
 	}
 	
@@ -11334,7 +11592,7 @@ REPLACE_OR_CREATE:declare_holidays_request = { #P:A TODO Not sure if we wanna ke
 			add_country_modifier = { modifier = parliament_declared_holidays years = 1 mode = add_and_extend }  
 			add_stability = stability_severe_bonus
 			change_parliament_issue_support = {
-				value = modifier:parliament_request_issue_support_needed
+				value = parliament_request_support
 				multiply = -1
 			}
 		}
@@ -11537,7 +11795,7 @@ REPLACE_OR_CREATE:iw_militarize_country = { #P:A TODO Add something like this fo
 		scope:actor = {	
 			is_active_parliament = yes
 			NOT = { has_country_modifier = parliament_approved_extra_levies }
-			parliament_issue_support > modifier:parliament_request_issue_support_needed
+			parliament_issue_support >= parliament_request_support
 			regular_army_size > 0
 		}
 
@@ -11569,7 +11827,7 @@ REPLACE_OR_CREATE:iw_militarize_country = { #P:A TODO Add something like this fo
 				}
 			}
 			change_parliament_issue_support = {
-				value = modifier:parliament_request_issue_support_needed
+				value = parliament_request_support
 				multiply = -1
 			}
 		}
@@ -11660,6 +11918,7 @@ REPLACE_OR_CREATE:seat_the_itinerant_court = {
 						move_building = {
 							from = scope:old_court_seat
 							type = itinerant_court_seat
+							from_owner = scope:actor
 							owner = scope:actor
 						}
 					}
@@ -11737,238 +11996,7 @@ REPLACE_OR_CREATE:seat_the_itinerant_court = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/generic_actions/piety.txt
-#P:A TODO Manual cleanup of file required
-# scope:actor = country, scope:recipient = religion
-REPLACE_OR_CREATE:call_upon_the_faithful = {
-	type = religious
-
-	sound = UI_action_religion_generic
-	
-	potential = {
-		scope:actor = {
-			modifier:allow_mysticism_vs_jurisprudence = yes
-		}
-	}
-
-	allow = {
-		scope:actor = {
-			#societal_value:mysticism_vs_jurisprudence < -50 #P:A Removed vanilla reference
-			NOT = { has_country_modifier = fervor_of_the_faithful_modifier }
-			always = no #P:A Removed vanilla reference
-		}
-	}
-
-	ai_tick = monthly
-	ai_tick_frequency = 1
-
-	automation_tick = monthly
-	automation_tick_frequency = 1
-	player_automated_category = religiousdoctrines
-	
-	select_trigger = {
-		looking_for_a = religion
-		source = actor
-		target_flag = recipient
-		name = "choose_religion"
-		column = {
-			data = name
-		}
-	}
-
-	effect = {
-		scope:actor = {
-			add_country_modifier = {
-				modifier = fervor_of_the_faithful_modifier
-				years = modifier_duration_years_short
-				mode = replace
-			}
-			
-			#change_societal_value = { type = mysticism_vs_jurisprudence value = societal_value_large_move_to_right } #P:A Removed vanilla reference
-		}
-	}
-	
-	ai_will_do = {
-		add = "scope:actor.currency_utility(manpower|scope:actor.yearly_manpower)"
-		multiply = 2
-	}
-}
-
-REPLACE_OR_CREATE:study_islamic_texts = {
-	type = religious
-
-	sound = UI_action_religion_generic
-	
-	potential = {
-		scope:actor = {
-			modifier:allow_mysticism_vs_jurisprudence = yes
-		}
-	}
-	
-	allow = {
-		scope:actor = {
-			#societal_value:mysticism_vs_jurisprudence > 50 #P:A Removed vanilla reference
-			NOT = { has_country_modifier = studying_jurisprudence_modifier }
-			always = no #P:A Removed vanilla reference
-		}
-	}
-
-	ai_tick = monthly
-	ai_tick_frequency = 1
-
-	automation_tick = monthly
-	automation_tick_frequency = 1
-	player_automated_category = religiousdoctrines
-	
-	select_trigger = {
-		looking_for_a = religion
-		source = actor
-		target_flag = recipient
-		name = "choose_religion"
-		column = {
-			data = name
-		}
-	}
-
-	effect = {
-		scope:actor = {
-			add_country_modifier = {
-				modifier = studying_jurisprudence_modifier
-				years = modifier_duration_years_short
-				mode = replace
-			}
-			
-			#change_societal_value = { type = mysticism_vs_jurisprudence value = societal_value_large_move_to_left } #P:A Removed vanilla reference
-		}
-	}
-
-	ai_will_do = {
-		add = "scope:actor.currency_utility(stability|10)"
-	}
-}
-
-REPLACE_OR_CREATE:change_main_school = {
-	type = religious
-
-	sound = UI_action_religion_generic
-	
-	potential = {
-		scope:actor.religion = {
-			has_religious_schools = yes
-		}
-	}
-
-	allow = {
-		scope:actor = {
-			any_invited_religious_figure = {
-				count > 0
-			}
-		}
-	}
-
-	ai_tick = monthly
-	ai_tick_frequency = 1
-
-	automation_tick = monthly
-	automation_tick_frequency = 1
-	player_automated_category = religiousdoctrines
-	
-	price = price:change_main_school
-
-	select_trigger = {
-		looking_for_a = religion
-		source = actor
-		target_flag = recipient
-		name = "choose_religion"
-		column = {
-			data = name
-		}
-	}
-
-	select_trigger = {
-		looking_for_a = religious_school
-		source = recipient
-		target_flag = target
-		name = "choose_religious_school"
-		none_available_msg_key = "no_valid_religious_school"
-		column = {
-			data = name
-		}
-		visible = {
-			scope:actor = {
-				any_invited_religious_figure ?= {
-					religious_school ?= root
-				}
-			}
-		}
-	}
-
-	effect = {
-		if = {
-			limit = { exists = scope:target }
-			scope:actor = {
-				set_religious_school = scope:target
-				if = {
-					limit = {
-						#has_law = sharia_law #P:A Removed vanilla reference
-						always = no #P:A Removed vanilla reference
-					}
-					if = {
-						#limit = { scope:target = religious_school:hanafi_school } #P:A Removed vanilla reference
-						limit = { always = no } #P:A Removed vanilla reference
-						#add_policy = policy:hanafi_policy #P:A Removed vanilla reference
-					}
-					if = {
-						#limit = { scope:target = religious_school:hanbali_school } #P:A Removed vanilla reference
-						limit = { always = no } #P:A Removed vanilla reference
-						#add_policy = policy:hanbali_policy #P:A Removed vanilla reference
-					}
-					if = {
-						#limit = { scope:target = religious_school:maliki_school } #P:A Removed vanilla reference
-						limit = { always = no } #P:A Removed vanilla reference
-						#add_policy = policy:maliki_policy #P:A Removed vanilla reference
-					}
-					if = {
-						#limit = { scope:target = religious_school:shafii_school } #P:A Removed vanilla reference
-						limit = { always = no } #P:A Removed vanilla reference
-						#add_policy = policy:shafii_policy #P:A Removed vanilla reference
-					}
-					if = {
-						#limit = { scope:target = religious_school:zahiri_school } #P:A Removed vanilla reference
-						limit = { always = no } #P:A Removed vanilla reference
-						#add_policy = policy:zahiri_policy #P:A Removed vanilla reference
-					}
-					if = {
-						#limit = { scope:target = religious_school:ismaili_school } #P:A Removed vanilla reference
-						limit = { always = no } #P:A Removed vanilla reference
-						#add_policy = policy:ismaili_policy #P:A Removed vanilla reference
-					}
-					if = {
-						#limit = { scope:target = religious_school:jafari_school } #P:A Removed vanilla reference
-						limit = { always = no } #P:A Removed vanilla reference
-						#add_policy = policy:jafari_policy #P:A Removed vanilla reference
-					}
-					if = {
-						#limit = { scope:target = religious_school:zaidi_school } #P:A Removed vanilla reference
-						limit = { always = no } #P:A Removed vanilla reference
-						#add_policy = policy:zaidi_policy #P:A Removed vanilla reference
-					}
-					if = {
-						#limit = { scope:target = religious_school:hanbali_school } #P:A Removed vanilla reference
-						limit = { always = no } #P:A Removed vanilla reference
-						#add_policy = policy:hanbali_policy #P:A Removed vanilla reference
-					}
-				}
-			}
-		}
-	}
-
-	ai_will_do = {
-		add = "scope:target.modifier_utility(scope:actor)"
-	}
-}
-
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/generic_actions/pilgrimage.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/pilgrimage.txt
 #P:A TODO Manual cleanup of file required
 REPLACE_OR_CREATE:pilgrimage_action = {
 	type = religious
@@ -11986,6 +12014,7 @@ REPLACE_OR_CREATE:pilgrimage_action = {
 			has_ruler = yes
 			ruler = {
 				NOT = { has_character_modifier = character_on_pilgrimage }
+				owner = scope:actor
 			}
 		}
 	}
@@ -12068,11 +12097,23 @@ REPLACE_OR_CREATE:pilgrimage_action = {
 		}
 		cache_interaction_source_list = yes
 		pre_evaluation_sort_value = {
-			value = "scope:actor.capital.distance_to_squared(root.location)"
-			multiply = -1
+			value = 0
+			if = {
+				limit = { location.owner ?= { this = scope:actor } }
+				add = 3
+			}
+			else_if = {
+				limit = { location.owner ?= { is_allied_with = { target = scope:actor } } }
+				add = 2
+			}
+			else_if = {
+				limit = { location.owner ?= { "opinion(scope:actor)" > 50 } }
+				add = 1
+			}
 		}
-		pre_evaluation_number_to_evaluate_fully = 3
+		pre_evaluation_number_to_evaluate_fully = 5
 		enabled = {
+			NOT = { location = scope:actor.capital }
 			location.owner ?= {
 				OR = {
 					this = scope:actor
@@ -12087,56 +12128,23 @@ REPLACE_OR_CREATE:pilgrimage_action = {
 		scope:actor = {
 			if = {
 				limit = {exists = scope:target}
-				add_religious_currency_pilgrimage = { currency = religious_influence }
-				add_religious_currency_pilgrimage = { currency = purity }
-				add_religious_currency_pilgrimage = { currency = karma }
-				if = {
-					limit = { religion = { has_yanantin = yes } }
-					switch = {
-						trigger = scope:target.god
-						#If male god
-						god:viracocha = { add_yanantin = -20 }
-						god:inti_god = { add_yanantin = -20 }
-						god:illapa_god = { add_yanantin = -20 }
-						god:supay_god = { add_yanantin = -20 }
-						#If female god
-						god:mamaquilla = { add_yanantin = 20 }
-						god:pachamama = { add_yanantin = 20 }
-						god:mama_cocha = { add_yanantin = 20 }
-						god:urpihuachac_god = { add_yanantin = 20 }
-					}
-				}
-				if = {
-					limit = { religion = { modifier:allow_mysticism_vs_jurisprudence = yes} }
-					if = {
-						#limit = { societal_value:mysticism_vs_jurisprudence > 0 } #P:A Removed vanilla reference
-						limit = { always = no } #P:A Removed vanilla reference
-						#change_societal_value = { type = mysticism_vs_jurisprudence value = societal_value_move_to_right } #P:A Removed vanilla reference
-					}
-					else = {
-						#change_societal_value = { type = mysticism_vs_jurisprudence value = societal_value_move_to_left } #P:A Removed vanilla reference
+				hidden_effect = {
+					set_variable = {
+						name = pilgrimage_holy_site
+						value = scope:target
 					}
 				}
 				ruler ?= {
 					add_character_modifier = { 
 						modifier = character_on_pilgrimage
-						months = {
-							value = 2
-							add = {
-								value = "scope:actor.capital.distance_to_squared(scope:target.location)"
-								divide = 2
-								multiply = 0.0001
-							}
-						}
-						mode = add_and_extend
+						months = -1
+						mode = replace
+						desc = character_on_pilgrimage_duration_desc
 					}
-					hidden_effect = {
-						set_variable = {
-							name = pilgrimage_holy_site
-							value = scope:target
-							months = 12
-						}
-					}
+				}
+				start_expedition = {
+					type = expedition_type:holy_site_pilgrimage_expedition
+					leader = scope:actor.ruler
 				}
 			}
 		}
@@ -12187,7 +12195,7 @@ REPLACE_OR_CREATE:pilgrimage_action = {
 	}
 }
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/generic_actions/pop_based_countries.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/pop_based_countries.txt
 # scope:actor = country, scope:recipient = same country
 REPLACE_OR_CREATE:migrate_pop_based_country = {
 	type = owncountry
@@ -12247,7 +12255,7 @@ REPLACE_OR_CREATE:migrate_pop_based_country = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/generic_actions/privateers.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/privateers.txt
 REPLACE_OR_CREATE:hire_privateer = {
 	type = owncountry
 	
@@ -12268,9 +12276,14 @@ REPLACE_OR_CREATE:hire_privateer = {
 		scope:actor = {
 			modifier:can_hire_privateers = yes
 		}
-		scope:target ?= {
-			not = {
-				has_privateers_from = scope:actor
+		trigger_if = {
+			limit = {
+				exists = scope:target
+			}
+			scope:target = {
+				not = {
+					has_privateers_from = scope:actor
+				}
 			}
 		}
 	}
@@ -12281,6 +12294,7 @@ REPLACE_OR_CREATE:hire_privateer = {
 	automation_tick = monthly
 	automation_tick_frequency = 1
 	player_automated_category = privateers
+	show_message = no
 	
 	price = price:hire_privateer
 	
@@ -12296,6 +12310,9 @@ REPLACE_OR_CREATE:hire_privateer = {
 		visible = {
 			within_naval_range_of = scope:actor
 			is_area_coastal_sea = yes
+			not = {
+				has_privateers_from = scope:actor
+			}
 			any_adjacent_ports_to_area = {
 				or = {
 					has_owner = no
@@ -12377,6 +12394,7 @@ REPLACE_OR_CREATE:dismiss_privateer = {
 	automation_tick = monthly
 	automation_tick_frequency = 1
 	player_automated_category = privateers
+	show_message = no
 	
 	price = price:dismiss_privateer
 	
@@ -12429,7 +12447,7 @@ REPLACE_OR_CREATE:dismiss_privateer = {
 	}
 }
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/generic_actions/province_capital.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/province_capital.txt
 REPLACE_OR_CREATE:set_province_capital = {
 	type = owncountry
 
@@ -12459,16 +12477,30 @@ REPLACE_OR_CREATE:set_province_capital = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/generic_actions/provoke_rebels.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/provoke_rebels.txt
 REPLACE_OR_CREATE:provoke_rebels = {
 	type = owncountry
+	ai_tick = monthly
+	ai_tick_frequency = 6
 	
 	allow = {
 		scope:actor = {
-			any_rebel = {
-                rebel_progress > 0.7
-                rebel_progress < 1.0
-            }
+			num_rebels > 0
+		}
+		trigger_if = {
+			limit = { exists = scope:target }
+			scope:target = {
+				rebel_progress > 0.7
+				rebel_progress < 1.0
+			}
+		}
+		trigger_else = {
+			scope:actor = {
+				any_rebel = {
+					rebel_progress > 0.7
+					rebel_progress < 1.0
+				}
+			}
 		}
 	}
 
@@ -12562,7 +12594,7 @@ REPLACE_OR_CREATE:provoke_rebels = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/generic_actions/purity.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/purity.txt
 # scope:actor = country, scope:recipient = religion
 REPLACE_OR_CREATE:cleansing_ritual_purity = {
 	type = religious
@@ -12628,7 +12660,7 @@ REPLACE_OR_CREATE:religious_offering = {
 	}
 
 	ai_tick = monthly
-	ai_tick_frequency = 1
+	ai_tick_frequency = 6
 
 	automation_tick = monthly
 	automation_tick_frequency = 6
@@ -12665,6 +12697,7 @@ REPLACE_OR_CREATE:religious_offering = {
 			this != work_of_art:kusanagi_no_tsurugi
 			this != work_of_art:yata_no_kagami
 			this != work_of_art:yasakani_no_magatama
+			is_art_destroyed = no
 		}
 	}
 
@@ -12686,7 +12719,7 @@ REPLACE_OR_CREATE:religious_offering = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/generic_actions/recall_lent_unit.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/recall_lent_unit.txt
 REPLACE_OR_CREATE:recall_lent_unit = {
 	type = owncountry
 
@@ -12700,17 +12733,32 @@ REPLACE_OR_CREATE:recall_lent_unit = {
 	}
 
 	ai_tick = monthly
+	ai_tick_frequency = 6
 
 	# Pick which lent unit to recall
 	select_trigger = {
 		looking_for_a = mercenary
-		source = actor
 		target_flag = lent_merc_target
+		interaction_source_list = {
+			scope:actor = {
+				every_rented_out_mercenary = {
+					limit = {
+						is_lent_unit = yes
+						# Skip embarked units — RecallLentUnit() destroys and recreates the
+						# underlying unit, which would tear the embark link and drown loaded armies.
+						NOT = { is_carrying_or_loaded_unit = yes }
+					}
+					add_to_list = source
+				}
+			}
+		}
+		cache_interaction_source_list = yes
 		name = "recall_lent_unit_choose_unit"
 		none_available_msg_key = "recall_lent_unit_no_units"
 		column = { data = name }
 		visible = {
 			is_lent_unit = yes
+			NOT = { is_carrying_or_loaded_unit = yes }
 		}
 	}
 
@@ -12753,1520 +12801,16 @@ REPLACE_OR_CREATE:recall_lent_unit = {
 		# Recall when the lender is under serious threat
 		if = {
 			limit = {
-				scope:actor = { lowest_war_score < -15 }
+				scope:actor = { lowest_war_score < -15 at_war = yes }
 			}
 			add = 100
 		}
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/generic_actions/religious_factions.txt
-#P:A TODO Manual cleanup of file required
-# scope:actor ?= country, scope:recipient = religion
+#P:A Removed entries from religious_factions.txt but they could be a nice source of inspiration for IO actions
 
-#
-# Imperial Court
-#
-REPLACE_OR_CREATE:get_claim_from_imperial_court = {
-	type = religiousfaction
-
-	sound = UI_action_religion_generic
-	
-	potential = {
-		scope:actor.religion = {
-			has_religious_factions = yes
-		}
-	}
-
-	allow = {
-		scope:actor ?= { 
-			at_war = no
-			#NOT = { is_leader_of_international_organization = international_organization:japanese_shogunate } #P:A Removed vanilla reference
-		}
-	}
-
-	automation_tick = never
-	automation_tick_frequency = 12
-	
-	ai_tick = monthly
-	ai_tick_frequency = 6
-
-	price = price:get_claim_from_imperial_court
-	
-	select_trigger = {
-		looking_for_a = religion
-		source = actor
-		target_flag = recipient
-		name = "choose_religion"
-		column = {
-			data = name
-		}
-	}
-	
-	select_trigger = {
-		looking_for_a = country
-		target_flag = target
-		name = "choose_country_to_get_claim"
-		none_available_msg_key = "no_valid_countries"
-		column = { data = name }
-		column = { data = population }
-		interaction_source_list = {
-			religion:shinto = {
-				every_country_in_religion = {
-					add_to_list = source
-				}
-			}
-		}
-		visible = {
-			exists = scope:actor
-			custom_tooltip = {
-				text = get_claim_from_imperial_court_tt
-				this != scope:actor
-				trigger_if = {
-					limit = { is_subject = yes }
-					overlord ?= { this != scope:actor }
-				}
-				NOT = { is_allied_with = { target = scope:actor } }
-				OR = {
-					AND = {
-						scope:actor = { country_type = location }
-						country_type = location
-						is_neighbor_of = scope:actor
-					}
-					AND = {
-						scope:actor = { country_type = building }
-						country_type = building
-						any_owned_foreign_building_location = {
-							OR = {
-								any_foreign_building_countries_in_location = { this = scope:actor }
-								any_neighbor_location = {
-									any_foreign_building_countries_in_location = { this = scope:actor }
-								}
-							}
-						}
-					}
-				}
-			}
-		}
-		enabled = {
-			OR = {
-				NOT = { exists = scope:target }
-				scope:target ?= {
-					is_japanese_emperor_or_shogun = no
-					scope:actor ?= { 
-						opinion = { target = scope:target value <= 50 }
-						#NOT = { has_casus_belli_of_type_on = { type = casus_belli:cb_japanese_clan_expand_authority target = scope:target } } #P:A Removed vanilla reference
-					}
-				}
-			}
-		}
-	}
-
-	cooldown = {
-		type = get_claim_from_imperial_court
-		years = 2
-	}
-
-	effect = {
-		if = {
-			limit = {
-				exists = scope:target
-			}
-			scope:actor ?= {
-				#add_casus_belli = {  #P:A Removed vanilla reference
-					#type = casus_belli:cb_japanese_clan_expand_authority 
-					#target = scope:target 
-				#}
-			}
-		}
-		else = {
-			custom_tooltip = claim_from_imperial_court_tt
-		}
-	}
-
-	ai_will_do = {
-		if = {
-			limit = { exists = scope:target }
-			scope:actor ?= {
-				add = {
-					desc = "game_concept_opinion"
-					value = "opinion(scope:target)"
-					multiply = -1
-				}
-			}
-		}
-	}
-}
-
-REPLACE_OR_CREATE:get_marriage_from_imperial_court = {
-	type = religiousfaction
-	
-	sound = UI_action_religion_generic
-
-	potential = {
-		scope:actor.religion = {
-			has_religious_factions = yes
-		}
-	}
-
-	allow = {
-	}
-
-	automation_tick = never
-	automation_tick_frequency = 12
-
-	ai_tick = monthly
-	ai_tick_frequency = 12
-
-	select_trigger = {
-		looking_for_a = religion
-		source = actor
-		target_flag = recipient
-		name = "choose_religion"
-		column = {
-			data = name
-		}
-	}
-	
-	select_trigger = {
-		looking_for_a = character
-		source = actor
-		target_flag = target
-		name = "marry_kuge"
-		none_available_msg_key = "no_valid_characters"
-		column = {
-			data = character_info
-		}
-		visible = {
-			has_dynasty = yes
-			character_can_marry_trigger = yes
-		}
-	}
-
-	price = price:get_marriage_from_imperial_court
-	
-	cooldown = {
-		type = get_marriage_from_imperial_court
-		years = 2
-	}
-
-	effect = {
-		if = {
-			limit = { exists = scope:target }
-			if = {
-				limit = { scope:target = { is_female = no } }
-				scope:actor ?= {
-					create_character = {
-						culture = scope:actor.culture
-						religion = scope:actor.religion
-						age = 18
-						female = yes
-						estate = estate_type:nobles_estate
-						marry_character = scope:target
-					}
-				}
-			}
-			else = {
-				scope:actor ?= {
-					create_character = {
-						culture = scope:actor.culture
-						religion = scope:actor.religion
-						age = 18
-						female = no
-						estate = estate_type:nobles_estate
-						marry_character = scope:target
-					}
-				}
-			}
-		}
-		custom_tooltip = marriage_from_imperial_court_tt
-		scope:actor = {
-			add_legitimacy = legitimacy_weak_bonus
-		}
-	}
-
-	ai_will_do = {
-		# Old rulers must get married
-		if = {
-			limit = {
-				scope:actor ?= {
-					has_ruler = yes
-				}
-			}
-			add = {
-				value = scope:actor.ruler.age_in_years
-				subtract = 22 # This gives a few years to try to find diplomatic marriages first
-				multiply = 5
-			}
-			# Add randomness so they don't all marry on their birthday (or at game start)
-			# This makes it more organic, and gives a few years to try to find diplomatic marriages first
-			add = {
-				value = scope:recipient.random_integer
-				modulo = 1000 # This gives approximately 1% chance first year, 2% second year, etc. 
-				multiply = -10
-			}
-		}
-		# Old heirs must get married
-		if = {
-			limit = {
-				scope:actor ?= { has_heir = yes }
-			}
-			add = {
-				value = scope:actor.heir.age_in_years
-				subtract = 22 # This gives a few years to try to find diplomatic marriages first
-				multiply = 5
-			}
-			# Add randomness so they don't all marry on their birthday (or at game start)
-			# This makes it more organic, and gives a few years to try to find diplomatic marriages first
-			add = {
-				value = scope:recipient.random_integer
-				modulo = 1000 # This gives approximately 1% chance first year, 2% second year, etc. 
-				multiply = -10
-			}
-		}
-		if = {
-			limit = { 
-				exists = scope:target
-			}
-			if = {
-				limit = { scope:target = { is_ruler = yes } }
-				add = 50
-			}
-			if = {
-				limit = { scope:target = { is_heir = yes } }
-				add = 20
-			}
-			if = {
-				limit = { scope:target = { has_dynasty = yes } }
-				add = 5
-			}
-		}
-	}
-}
-
-REPLACE_OR_CREATE:become_shogun_from_imperial_court = {
-	type = religiousfaction
-
-	sound = UI_action_religion_generic
-	
-	potential = {
-		scope:actor ?= {
-			any_international_organizations_member_of = {
-				#international_organization_type = international_organization_type:japanese_shogunate #P:A Removed vanilla reference
-				always = no #P:A Removed vanilla reference
-			}
-		}
-		scope:actor.religion = {
-			has_religious_factions = yes
-		}
-	}
-
-	automation_tick = never
-	automation_tick_frequency = 12
-
-	allow = {
-		scope:actor ?= {
-			has_regent = no
-			has_ruler = yes
-			ruler ?= {
-				NOT = { has_character_modifier = allowed_shogun_title }
-			}
-			is_japanese_emperor_or_shogun = no
-		}
-	}
-
-	cooldown = {
-		type = become_shogun_from_imperial_court
-		years = 5
-	}
-	
-	price = price:become_shogun_from_imperial_court
-	
-	ai_tick = monthly
-	ai_tick_frequency = 12
-
-	select_trigger = {
-		looking_for_a = religion
-		source = actor
-		target_flag = recipient
-		name = "choose_religion"
-		column = {
-			data = name
-		}
-	}
-
-	effect = {
-		if = {
-			#limit = { international_organization:japanese_shogunate = { international_organization_has_leader = yes } } #P:A Removed vanilla reference
-			limit = { always = no } #P:A Removed vanilla reference
-			scope:actor ?= {
-				ruler = {
-					add_character_modifier = { modifier = allowed_shogun_title years = -1 mode = add }
-				}
-				#add_casus_belli = { type = casus_belli:cb_take_shogunate target = international_organization:japanese_shogunate.leader_country } #P:A Removed vanilla reference
-			}
-		}
-		else = {
-			#international_organization:japanese_shogunate = { set_leader_country = scope:actor } #P:A Removed vanilla reference
-		}
-	}
-
-	ai_will_do = {
-		if = {
-			#limit = { international_organization:japanese_shogunate = { international_organization_has_leader = yes } } #P:A Removed vanilla reference
-			limit = { always = no } #P:A Removed vanilla reference
-			#add = { #P:A Removed vanilla reference
-				#desc = "game_concept_opinion"
-				#value = "scope:actor.opinion(international_organization:japanese_shogunate.leader_country)"
-				#multiply = -1
-			#}
-		}
-	}
-}
-
-#
-# Shogun Court
-#
-REPLACE_OR_CREATE:appease_nobles_estate_from_shogun_court = {
-	type = religiousfaction
-
-	sound = UI_action_religion_generic
-	
-	potential = {
-		scope:actor.religion = {
-			has_religious_factions = yes
-		}
-	}
-
-	allow = {
-		trigger_if = {
-			limit = {
-				#international_organization:japanese_shogunate ?= { #P:A Removed vanilla reference
-					#exists = leader_country
-				#}
-				always = no #P:A Removed vanilla reference
-			}
-			scope:actor ?= {
-				#NOT = { is_at_war_with = international_organization:japanese_shogunate.leader_country } #P:A Removed vanilla reference
-			}
-		}
-	}
-
-	automation_tick = never
-	automation_tick_frequency = 12
-	
-	ai_tick = monthly
-	ai_tick_frequency = 6
-
-	price = price:appease_nobles_estate_from_shogun_court
-	
-	select_trigger = {
-		looking_for_a = religion
-		source = actor
-		target_flag = recipient
-		name = "choose_religion"
-		column = {
-			data = name
-		}
-	}
-
-	effect = {
-		scope:actor ?= {
-			add_estate_satisfaction = { type = estate_type:nobles_estate 
-				value = estate_satisfaction_mild_bonus
-			}
-		}
-	}
-
-	cooldown = {
-		type = appease_nobles_estate_from_shogun_court
-		years = 2
-	}
-
-	ai_will_do = {
-		add = "scope:actor.add_estate_satisfaction_utility(nobles_estate|0.1)"
-	}
-}
-
-REPLACE_OR_CREATE:increase_levies_from_shogun_court = {
-	type = religiousfaction
-	
-	sound = UI_action_religion_generic
-
-	potential = {
-		scope:actor.religion = {
-			has_religious_factions = yes
-		}
-	}
-
-	allow = {
-		trigger_if = {
-			limit = {
-				#international_organization:japanese_shogunate ?= { #P:A Removed vanilla reference
-					#exists = leader_country
-				#}
-				always = no #P:A Removed vanilla reference
-			}
-			scope:actor ?= {
-				#NOT = { is_at_war_with = international_organization:japanese_shogunate.leader_country } #P:A Removed vanilla reference
-			}
-		}
-	}
-	
-	cooldown = {
-		type = increase_levies_from_shogun_court
-		years = 5
-	}
-
-	automation_tick = never
-	automation_tick_frequency = 12
-
-	ai_tick = monthly
-	ai_tick_frequency = 12
-
-	price = price:increase_levies_from_shogun_court
-	
-	select_trigger = {
-		looking_for_a = religion
-		source = actor
-		target_flag = recipient
-		name = "choose_religion"
-		column = {
-			data = name
-		}
-	}
-
-	effect = {
-		scope:actor ?= {
-			add_country_modifier = { 
-				modifier = increased_levies_from_shogun_court 
-				years = 5 
-				mode = add_and_extend
-			}
-		}
-	}
-
-	ai_will_do = {
-		add = "scope:actor.add_static_modifier_utility(increased_levies_from_shogun_court)"
-	}
-}
-
-REPLACE_OR_CREATE:increase_tax_income_from_shogun_court = {
-	type = religiousfaction
-
-	sound = UI_action_religion_generic
-	
-	potential = {
-		scope:actor.religion = {
-			has_religious_factions = yes
-		}
-	}
-
-	allow = {
-		trigger_if = {
-			limit = {
-				#international_organization:japanese_shogunate ?= { #P:A Removed vanilla reference
-					#exists = leader_country
-				#}
-				always = no #P:A Removed vanilla reference
-			}
-			scope:actor ?= {
-				#NOT = { is_at_war_with = international_organization:japanese_shogunate.leader_country } #P:A Removed vanilla reference
-			}
-		}
-	}
-
-	cooldown = {
-		type = increase_tax_income_from_shogun_court
-		years = 5
-	}
-
-	automation_tick = never
-	automation_tick_frequency = 12
-	
-	ai_tick = monthly
-	ai_tick_frequency = 12
-
-	price = price:increase_tax_income_from_shogun_court
-	
-	select_trigger = {
-		looking_for_a = religion
-		source = actor
-		target_flag = recipient
-		name = "choose_religion"
-		column = {
-			data = name
-		}
-	}
-
-	effect = {
-		scope:actor ?= {
-			add_country_modifier = { 
-				modifier = increased_tax_income_from_shogun_court 
-				years = 5 
-				mode = add_and_extend
-			}
-		}
-	}
-
-	ai_will_do = {
-		add = "scope:actor.add_static_modifier_utility(increased_tax_income_from_shogun_court)"
-	}
-}
-
-REPLACE_OR_CREATE:demand_extra_payment_from_shogun_court = {
-	icon = become_shogun_from_imperial_court
-	type = religiousfaction
-
-	sound = UI_action_religion_generic
-	
-	potential = {
-		scope:actor.religion = {
-			has_religious_factions = yes
-		}
-	}
-
-	allow = {
-		#international_organization:japanese_shogunate ?= { #P:A Removed vanilla reference
-			#exists = leader_country
-		#}
-		scope:actor ?= {
-			#NOT = { is_leader_of_international_organization = international_organization:japanese_shogunate } #P:A Removed vanilla reference
-			#NOT = { is_at_war_with = international_organization:japanese_shogunate.leader_country } #P:A Removed vanilla reference
-			OR = {
-				monthly_income_trade_and_tax > 0
-				monthly_manpower > 0
-			}
-		}
-		#international_organization:japanese_shogunate.leader_country ?= { #P:A Removed vanilla reference
-			#opinion = { target = scope:actor value > 0 }
-		#}
-		always = no #P:A Removed vanilla reference
-	}
-
-	cooldown = {
-		type = demand_extra_payment_from_shogun_court
-		years = 5
-	}
-
-	automation_tick = never
-	automation_tick_frequency = 12
-	
-	ai_tick = monthly
-	ai_tick_frequency = 12
-
-	price = price:demand_extra_payment_from_shogun_court
-	
-	select_trigger = {
-		looking_for_a = religion
-		source = actor
-		target_flag = recipient
-		name = "choose_religion"
-		column = {
-			data = name
-		}
-	}
-
-	effect = {
-		scope:actor ?= {
-			if = {
-				limit = { monthly_income_trade_and_tax > 0 }
-				add_gold = { value = scope:actor.monthly_income_trade_and_tax multiply = 24 }
-			}
-			if = {
-				limit = { monthly_manpower > 0 }
-				add_manpower = { value = scope:actor.monthly_manpower multiply = 3 }
-			}
-		}
-		#international_organization:japanese_shogunate.leader_country ?= { #P:A Removed vanilla reference
-			#add_opinion = { target = scope:actor modifier = opinion_demanded_extra_payment }
-		#}
-	}
-
-	ai_will_do = {
-		add = {
-			desc = "IS_BANKRUPT_TOOLTIP"
-			if = {
-				limit = {	
-					scope:actor = { 
-						is_during_bankruptcy = yes
-						monthly_income_trade_and_tax > 0
-					}
-				}
-				value = 1000
-			}
-		}
-		add = {
-			desc = "IS_AT_WAR"
-			if = {
-				limit = {	
-					scope:actor = { 
-						at_war = yes
-					}
-				}
-				value = 25
-			}
-		}
-		add = {
-			desc = "NEEDS_MONEY"
-			if = {
-				limit = {
-					scope:actor = {
-						monthly_income_trade_and_tax > 0
-						gold <= {
-							value = scope:actor.monthly_income_trade_and_tax
-							multiply = 6
-						}
-					}
-				}
-				value = 50
-			}
-		}
-		add = {
-			desc = "NEEDS_MANPOWER"
-			if = {
-				limit = {
-					scope:actor = {
-						monthly_manpower > 0
-						gold <= {
-							value = scope:actor.monthly_manpower
-							multiply = 6
-						}
-					}
-				}
-				value = 50
-			}
-		}
-
-	}
-}
-
-#
-# Ikko-ikki
-#
-REPLACE_OR_CREATE:increase_peasant_satisfaction_from_ikko_ikki = {
-	type = religiousfaction
-	
-	sound = UI_action_religion_generic
-
-	potential = {
-		scope:actor.religion = {
-			has_religious_factions = yes
-		}
-	}
-
-	allow = {
-	}
-
-	automation_tick = never
-	automation_tick_frequency = 12
-	
-	ai_tick = monthly
-	ai_tick_frequency = 6
-
-	price = price:increase_peasant_satisfaction_from_ikko_ikki
-
-	cooldown = {
-		type = increase_peasant_satisfaction_from_ikko_ikki
-		years = 2
-	}
-	
-	select_trigger = {
-		looking_for_a = religion
-		source = actor
-		target_flag = recipient
-		name = "choose_religion"
-		column = {
-			data = name
-		}
-	}
-
-	effect = {
-		scope:actor ?= {
-			add_estate_satisfaction = { type = estate_type:peasants_estate 
-				value = estate_satisfaction_mild_bonus
-			}
-		}
-	}
-
-	ai_will_do = {
-		add = "scope:actor.add_estate_satisfaction_utility(peasants_estate|0.1)"
-	}
-}
-
-REPLACE_OR_CREATE:reduce_rebels_from_ikko_ikki = {
-	type = religiousfaction
-
-	sound = UI_action_religion_generic
-	
-	potential = {
-		scope:actor.religion = {
-			has_religious_factions = yes
-		}
-	}
-
-	allow = {
-		scope:actor ?= {
-			any_rebel = { 	
-				rebel_progress > 0.5
-				rebel_category = religious
-			}
-		}
-	}
-
-	automation_tick = never
-	automation_tick_frequency = 12
-	
-	ai_tick = monthly
-	ai_tick_frequency = 6
-
-	price = price:reduce_rebels_from_ikko_ikki
-
-	cooldown = {
-		type = reduce_rebels_from_ikko_ikki
-		years = 2
-	}
-	
-	select_trigger = {
-		looking_for_a = religion
-		source = actor
-		target_flag = recipient
-		name = "choose_religion"
-		column = {
-			data = name
-		}
-	}
-
-	effect = {
-		scope:actor ?= {
-			every_rebel = { 	
-				if = {
-					limit = {
-						rebel_progress > 0.5
-						rebel_category = religious
-					}
-					add_rebel_progress = -0.3
-				}
-			}
-		}
-	}
-
-	ai_will_do = {
-		scope:actor ?= {
-			every_rebel = { 	
-				add = "scope:actor.short_term_trigger_currency_utility(rebel_progress|1|this)"
-			}
-		}
-	}
-}
-
-REPLACE_OR_CREATE:allow_safe_refuge = {
-	type = religiousfaction
-
-	sound = UI_action_religion_generic
-	
-	potential = {
-		scope:actor.religion = {
-			has_religious_factions = yes
-		}
-	}
-
-	allow = {
-	}
-
-	automation_tick = never
-	automation_tick_frequency = 12
-	
-	ai_tick = monthly
-	ai_tick_frequency = 6
-
-	price = price:allow_safe_refuge
-
-	cooldown = {
-		type = allow_safe_refuge
-		years = 3
-	}
-	
-	select_trigger = {
-		looking_for_a = religion
-		source = actor
-		target_flag = recipient
-		name = "choose_religion"
-		column = {
-			data = name
-		}
-	}
-
-	effect = {
-		scope:actor ?= {
-			if = {
-				limit = { country_type = building }
-				random_owned_foreign_building_location = {
-					save_temporary_scope_as = target_location
-					religion:shinto.var:ikko_ikki_enabled = {
-						add_location_to_international_organization = scope:target_location
-					}
-				}
-			}
-			if = {
-				limit = { country_type = location }
-				random_owned_location = {
-					save_temporary_scope_as = target_location
-					religion:shinto.var:ikko_ikki_enabled = {
-						add_location_to_international_organization = scope:target_location
-					}
-				}
-			}
-		}
-	}
-
-	ai_will_do = {
-		#inertia
-		add = -10
-
-		#how useful is the IO?
-		if = {
-			limit = { religion:shinto = { has_variable = ikko_ikki_enabled } }
-			add = {
-				value = "religion:shinto.var:ikko_ikki_enabled.modifier_utility(scope:actor)"
-			}
-		}
-	}
-}
-
-REPLACE_OR_CREATE:crackdown_their_strongholds = {
-	type = religiousfaction
-	
-	sound = UI_action_religion_generic
-
-	potential = {
-		scope:actor.religion = {
-			has_religious_factions = yes
-		}
-	}
-
-	allow = {
-		scope:actor ?= {
-			NOT = { is_member_of_international_organization = "religion:shinto.var:ikko_ikki_enabled" }
-			OR = {
-				AND = {
-					country_type = building
-					any_owned_foreign_building_location = {
-						is_owned_by_international_organization = "religion:shinto.var:ikko_ikki_enabled"
-					}
-				}
-				AND = {
-					country_type = location
-					any_owned_location = {
-						is_owned_by_international_organization = "religion:shinto.var:ikko_ikki_enabled"
-					}
-				}
-			}
-		}
-	}
-
-	automation_tick = never
-	automation_tick_frequency = 12
-	
-	ai_tick = monthly
-	ai_tick_frequency = 6
-
-	price = price:crackdown_their_strongholds
-
-	cooldown = {
-		type = crackdown_their_strongholds
-		years = 3
-	}
-	
-	select_trigger = {
-		looking_for_a = religion
-		source = actor
-		target_flag = recipient
-		name = "choose_religion"
-		column = {
-			data = name
-		}
-	}
-
-	effect = {
-		scope:actor ?= {
-			if = {
-				limit = { country_type = building }
-				random_owned_foreign_building_location = {
-					save_temporary_scope_as = target_location
-					religion:shinto.var:ikko_ikki_enabled = {
-						remove_location_from_international_organization = scope:target_location
-					}
-				}
-			}
-			if = {
-				limit = { country_type = location }
-				random_owned_location = {
-					save_temporary_scope_as = target_location
-					religion:shinto.var:ikko_ikki_enabled = {
-						remove_location_from_international_organization = scope:target_location
-					}
-				}
-			}
-		}
-	}
-
-	ai_will_do = {
-		#how useful is the IO?
-		add = {
-			value = "religion:shinto.var:ikko_ikki_enabled.modifier_utility(scope:actor)"
-			multiply = -1
-		}
-
-		# are we not in the org?
-		add = {
-			if = {
-				limit = {
-					scope:actor ?= {
-						NOT = {
-							is_member_of_international_organization = "religion:shinto.var:ikko_ikki_enabled"
-						}
-					}
-				}
-				value = 10
-			}
-		}
-	}
-}
-
-#
-# Religious sects
-#
-REPLACE_OR_CREATE:increase_literacy_from_religious_sects = {
-	type = religiousfaction
-
-	sound = UI_action_religion_generic
-	
-	potential = {
-		scope:actor.religion = {
-			has_religious_factions = yes
-		}
-	}
-
-	allow = {
-	}
-
-	cooldown = {
-		type = increase_literacy_from_religious_sects
-		years = 5
-	}
-
-	automation_tick = never
-	automation_tick_frequency = 12
-	
-	ai_tick = monthly
-	ai_tick_frequency = 6
-
-	price = price:increase_literacy_from_religious_sects
-	
-	select_trigger = {
-		looking_for_a = religion
-		source = actor
-		target_flag = recipient
-		name = "choose_religion"
-		column = {
-			data = name
-		}
-	}
-
-	effect = {
-		scope:actor ?= {
-			add_country_modifier = { 
-				modifier = increased_literacy_from_religious_sects 
-				years = 5 
-				mode = add_and_extend
-			}
-		}
-	}
-
-	ai_will_do = {
-		add = "scope:actor.add_static_modifier_utility(increased_literacy_from_religious_sects)"
-	}
-}
-
-REPLACE_OR_CREATE:increase_clergy_satisfaction_from_religious_sects = {
-	type = religiousfaction
-
-	sound = UI_action_religion_generic
-	
-	potential = {
-		scope:actor.religion = {
-			has_religious_factions = yes
-		}
-	}
-
-	allow = {
-	}
-	
-	cooldown = {
-		type = increase_clergy_satisfaction_from_religious_sects
-		years = 2
-	}
-
-	automation_tick = never
-	automation_tick_frequency = 12
-	
-	ai_tick = monthly
-	ai_tick_frequency = 6
-
-	price = price:increase_clergy_satisfaction_from_religious_sects
-	
-	select_trigger = {
-		looking_for_a = religion
-		source = actor
-		target_flag = recipient
-		name = "choose_religion"
-		column = {
-			data = name
-		}
-	}
-
-	effect = {
-		scope:actor ?= {
-			add_estate_satisfaction = { type = estate_type:clergy_estate 
-				value = estate_satisfaction_mild_bonus
-			}
-		}
-	}
-
-	ai_will_do = {
-		add = "scope:actor.add_estate_satisfaction_utility(clergy_estate|0.1)"
-	}
-}
-
-REPLACE_OR_CREATE:favor_buddhist_schools_from_religious_sects = {
-	type = religiousfaction
-
-	sound = UI_action_religion_generic
-	
-	potential = {
-		scope:actor.religion = {
-			has_religious_factions = yes
-		}
-	}
-
-	allow = {
-		scope:actor = { 
-			NOT = { has_country_modifier = favoring_buddhism_schools }
-		}
-	}
-	
-	cooldown = {
-		type = favor_buddhist_schools_from_religious_sects
-		years = 10
-	}
-
-	automation_tick = never
-	automation_tick_frequency = 12
-	
-	ai_tick = monthly
-	ai_tick_frequency = 12
-
-	price = price:favor_buddhist_schools_from_religious_sects
-	
-	select_trigger = {
-		looking_for_a = religion
-		source = actor
-		target_flag = recipient
-		name = "choose_religion"
-		column = {
-			data = name
-		}
-	}
-
-	effect = {
-		scope:actor ?= {
-			if = {
-				limit = { has_country_modifier = favoring_kami_worship }
-				remove_country_modifier = favoring_kami_worship
-			}
-			add_country_modifier = { modifier = favoring_buddhism_schools years = -1 mode = add_and_extend }
-		}
-	}
-
-	ai_will_do = {
-		add = "scope:actor.add_static_modifier_utility(favoring_buddhism_schools)"
-		subtract = "scope:actor.add_static_modifier_utility(favoring_kami_worship)"
-	}
-}
-
-REPLACE_OR_CREATE:favor_kami_worship_from_religious_sects = {
-	type = religiousfaction
-
-	sound = UI_action_religion_generic
-	
-	potential = {
-		scope:actor.religion = {
-			has_religious_factions = yes
-		}
-	}
-
-	allow = {
-		scope:actor = { 
-			NOT = { has_country_modifier = favoring_kami_worship }
-		}
-	}
-	
-	cooldown = {
-		type = favor_kami_worship_from_religious_sects
-		years = 10
-	}
-
-	automation_tick = never
-	automation_tick_frequency = 12
-	
-	ai_tick = monthly
-	ai_tick_frequency = 12
-
-	price = price:favor_kami_worship_from_religious_sects
-	
-	select_trigger = {
-		looking_for_a = religion
-		source = actor
-		target_flag = recipient
-		name = "choose_religion"
-		column = {
-			data = name
-		}
-	}
-
-	effect = {
-		scope:actor ?= {
-			if = {
-				limit = { has_country_modifier = favoring_buddhism_schools }
-				remove_country_modifier = favoring_buddhism_schools
-			}
-			add_country_modifier = { modifier = favoring_kami_worship years = -1 mode = add_and_extend }
-		}
-	}
-
-	ai_will_do = {
-		add = "scope:actor.add_static_modifier_utility(favoring_kami_worship)"
-		subtract = "scope:actor.add_static_modifier_utility(favoring_buddhism_schools)"
-	}
-}
-
-REPLACE_OR_CREATE:keep_kami_and_buddha_balanced_from_religious_sects = {
-	icon = favor_buddhist_schools_from_religious_sects
-	type = religiousfaction
-
-	sound = UI_action_religion_generic
-	
-	potential = {
-		scope:actor.religion = {
-			has_religious_factions = yes
-		}
-	}
-
-	allow = {
-		scope:actor = { 
-			OR = { 
-				has_country_modifier = favoring_kami_worship
-				has_country_modifier = favoring_buddhism_schools
-			}
-		}
-	}
-	
-	cooldown = {
-		type = keep_kami_and_buddha_balanced_from_religious_sects
-		years = 10
-	}
-
-	automation_tick = never
-	automation_tick_frequency = 12
-	
-	ai_tick = monthly
-	ai_tick_frequency = 12
-
-	price = price:keep_kami_and_buddha_balanced_from_religious_sects
-	
-	select_trigger = {
-		looking_for_a = religion
-		source = actor
-		target_flag = recipient
-		name = "choose_religion"
-		column = {
-			data = name
-		}
-	}
-
-	effect = {
-		scope:actor ?= {
-			if = {
-				limit = { has_country_modifier = favoring_kami_worship }
-				remove_country_modifier = favoring_kami_worship
-			}
-			if = {
-				limit = { has_country_modifier = favoring_buddhism_schools }
-				remove_country_modifier = favoring_buddhism_schools
-			}
-		}
-	}
-
-	ai_will_do = {
-		subtract = "scope:actor.add_static_modifier_utility(favoring_kami_worship)"
-		subtract = "scope:actor.add_static_modifier_utility(favoring_buddhism_schools)"
-	}
-}
-
-#Kirishitan
-REPLACE_OR_CREATE:baptize_ruler_from_kirishitan = {
-	icon = allow_safe_refuge
-	type = religiousfaction
-
-	sound = UI_action_religion_generic
-	
-	potential = {
-		scope:actor.religion = {
-			has_religious_factions = yes
-		}
-	}
-
-	allow = {
-		scope:actor ?= {
-			#ruler ?= { religion.group != religion_group:christian } #P:A Removed vanilla reference
-			NOT = { has_country_modifier = limited_kirishitan_movement }
-		}
-	}
-	
-	cooldown = {
-		type = baptize_ruler_from_kirishitan
-		years = 1
-	}
-
-	automation_tick = never
-	automation_tick_frequency = 12
-	
-	ai_tick = monthly
-	ai_tick_frequency = 12
-
-	price = price:baptize_ruler_from_kirishitan
-	
-	select_trigger = {
-		looking_for_a = religion
-		source = actor
-		target_flag = recipient
-		name = "choose_religion"
-		column = {
-			data = name
-		}
-	}
-
-	effect = {
-		scope:actor ?= {
-			#ruler ?= { change_character_religion = religion:catholic } #P:A Removed vanilla reference
-		}
-	}
-
-	ai_will_do = {
-		add = -100
-		#add = "scope:actor.religion_percentage_in_country(religion:catholic)" #P:A Removed vanilla reference
-		#add = "religion:catholic.modifier_utility(scope:actor)" #P:A Removed vanilla reference
-	}
-}
-
-REPLACE_OR_CREATE:hold_public_kirishitan_mass = {
-	type = religiousfaction
-
-	sound = UI_action_religion_generic
-	
-	potential = {
-		scope:actor.religion = {
-			has_religious_factions = yes
-		}
-	}
-
-	allow = {
-		scope:actor ?= {
-			exists = capital
-			NOT = { has_country_modifier = limited_kirishitan_movement }
-		}
-	}
-	
-	cooldown = {
-		type = hold_public_kirishitan_mass
-		years = 2
-	}
-
-	automation_tick = never
-	automation_tick_frequency = 12
-	
-	ai_tick = monthly
-	ai_tick_frequency = 12
-
-	price = price:hold_public_kirishitan_mass
-	
-	select_trigger = {
-		looking_for_a = religion
-		source = actor
-		target_flag = recipient
-		name = "choose_religion"
-		column = {
-			data = name
-		}
-	}
-
-	effect = {
-		scope:actor ?= {
-			capital ?= { 
-				save_scope_as = target_location
-				convert_pops_in_location_to_catholic = yes
-			}
-			add_gold = { value = monthly_income_trade_and_tax multiply = 2}
-		}
-
-	}
-
-	ai_will_do = {
-		value = {
-			scope:actor = {
-				value = monthly_income_trade_and_tax
-				multiply = 2
-				save_temporary_value_as = gains
-			}
-		}
-		#add = "religion:catholic.modifier_utility(scope:actor)" #P:A Removed vanilla reference
-		add = "scope:actor.currency_utility(gold|scope:gains)"
-	}
-}
-
-REPLACE_OR_CREATE:establish_treaty_with_kirishitan = {
-	type = religiousfaction
-
-	sound = UI_action_religion_generic
-	
-	potential = {
-		scope:actor.religion = {
-			has_religious_factions = yes
-		}
-	}
-
-	allow = {
-		scope:actor = { 
-			exists = capital
-			NOT = { has_country_modifier = limited_kirishitan_movement }
-		}
-	}
-	
-	cooldown = {
-		type = establish_treaty_with_kirishitan
-		years = 5
-	}
-
-	automation_tick = never
-	automation_tick_frequency = 12
-	
-	ai_tick = monthly
-	ai_tick_frequency = 6
-
-	price = price:establish_treaty_with_kirishitan
-	
-	select_trigger = {
-		looking_for_a = religion
-		source = actor
-		target_flag = recipient
-		name = "choose_religion"
-		column = {
-			data = name
-		}
-	}
-
-	effect = {
-		scope:actor ?= {
-			capital ?= { 
-				market = {
-					add_goods_supply = {
-						goods = goods:firearms
-						amount = market_goods_weak_gain
-					}
-				}
-				save_scope_as = target_location
-				convert_pops_in_location_to_catholic = yes
-			}
-			if = {
-				limit = {
-					scope:actor.monthly_manpower > 0
-				}
-				add_manpower = { value = scope:actor.monthly_manpower multiply = 3 }
-			}
-			custom_tooltip = {
-				text = convert_pops_in_location_to_catholic_tt
-				if = {
-					limit = { country_type = building }
-					random_owned_foreign_building_location = {
-						convert_pops_in_location_to_catholic = yes
-					}
-				}
-				if = {
-					limit = { country_type = location }
-					random_owned_location = {
-						convert_pops_in_location_to_catholic = yes
-					}
-				}
-			}
-		}
-	}
-
-	ai_will_do = {
-		add = "scope:actor.currency_utility(manpower|scope:actor.monthly_manpower)"
-		#add = "religion:catholic.modifier_utility(scope:actor)" #P:A Removed vanilla reference
-	}
-}
-
-REPLACE_OR_CREATE:limit_movement_of_kirishitan = {
-	type = religiousfaction
-
-	sound = UI_action_religion_generic
-	
-	potential = {
-		scope:actor.religion = {
-			has_religious_factions = yes
-		}
-	}
-
-	allow = {
-	}
-	
-	cooldown = {
-		type = limit_movement_of_kirishitan
-		years = 10
-	}
-
-	automation_tick = never
-	automation_tick_frequency = 12
-
-	ai_tick = monthly
-	ai_tick_frequency = 6
-	
-	price = price:limit_movement_of_kirishitan
-	
-	select_trigger = {
-		looking_for_a = religion
-		source = actor
-		target_flag = recipient
-		name = "choose_religion"
-		column = {
-			data = name
-		}
-	}
-
-	effect = {
-		scope:actor = {
-			add_country_modifier = { modifier = limited_kirishitan_movement years = 10 mode = add_and_extend }
-		}
-	}
-
-	ai_will_do = {
-		add = "scope:actor.add_static_modifier_utility(limited_kirishitan_movement)"
-	}
-}
-
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/generic_actions/return_lent_unit.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/return_lent_unit.txt
 #P:A TODO Review imported vanilla file (1.4.7)
 REPLACE_OR_CREATE:return_lent_unit = {
 	type = owncountry
@@ -14355,7 +12899,7 @@ REPLACE_OR_CREATE:return_lent_unit = {
 	}
 }
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/generic_actions/revoke_town_rights.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/revoke_town_rights.txt
 REPLACE_OR_CREATE:revoke_town_rights = {
 	type = owncountry
 	
@@ -14382,7 +12926,7 @@ REPLACE_OR_CREATE:revoke_town_rights = {
 
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/generic_actions/sects.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/sects.txt
 #P:A TODO Manual cleanup of file required
 REPLACE_OR_CREATE:join_sect = {
 	type = religious
@@ -14491,6 +13035,9 @@ REPLACE_OR_CREATE:join_sect = {
 		#how useful is this sect?
 		add = {
 			value = "scope:target.modifier_utility(scope:actor)"
+		}
+		add = {
+			value = "scope:actor.object_bias(scope:target)"
 		}
 	}
 }
@@ -15230,7 +13777,7 @@ REPLACE_OR_CREATE:commission_religious_images = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/generic_actions/sell_work_of_art_to_estates.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/sell_work_of_art_to_estates.txt
 REPLACE_OR_CREATE:sell_work_of_art_to_estates = {
 	type = owncountry
 
@@ -15266,6 +13813,8 @@ REPLACE_OR_CREATE:sell_work_of_art_to_estates = {
 		}
 		visible = {
 			art_is_priceless = no
+			is_art_destroyed = no
+			#work_of_art_is_imperial_regalia = no #P:A Removed vanilla reference
 		}
 	}
 
@@ -15293,7 +13842,7 @@ REPLACE_OR_CREATE:sell_work_of_art_to_estates = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/generic_actions/settle_country.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/settle_country.txt
 #P:A TODO Manual cleanup of file required
 REPLACE_OR_CREATE:settle_country = {
 	type = owncountry
@@ -15340,7 +13889,7 @@ REPLACE_OR_CREATE:settle_country = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/generic_actions/siege.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/siege.txt
 REPLACE_OR_CREATE:garrison_sortie = {
 	type = owncountry
 
@@ -15353,6 +13902,12 @@ REPLACE_OR_CREATE:garrison_sortie = {
 			location ?= {
 				garrison_percentage > 0.5
 				is_garrison_strong_enough_to_come_out = yes
+				owner ?= {
+					OR = {
+						can_build_units_of_category = sub_unit_category:army_heavy_infantry
+						can_build_units_of_category = sub_unit_category:army_light_infantry
+					}
+				}
 			}
 		}
 	}
@@ -15406,7 +13961,7 @@ REPLACE_OR_CREATE:garrison_sortie = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/generic_actions/succession_crisis_actions.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/succession_crisis_actions.txt
 #P:A TODO Manual cleanup of file required
 REPLACE_OR_CREATE:sc_seek_foreign_aid = {
 	type = disaster
@@ -15740,7 +14295,7 @@ REPLACE_OR_CREATE:sc_ask_help_from_the_nobility = {
 			num_possible_estate_privileges:nobles_estate > 0
 			trigger_if = {
 				limit = { has_variable = succession_crisis_pretender_variable }
-				var:succession_crisis_pretender_variable = {
+				var:succession_crisis_pretender_variable ?= {
 					has_support_from = pop_type:nobles
 				}
 			}
@@ -15824,7 +14379,7 @@ REPLACE_OR_CREATE:sc_ask_help_from_the_clergy = {
 			num_possible_estate_privileges:clergy_estate > 0
 			trigger_if = {
 				limit = { has_variable = succession_crisis_pretender_variable }
-				var:succession_crisis_pretender_variable = {
+				var:succession_crisis_pretender_variable ?= {
 					has_support_from = pop_type:nobles
 				}
 			}
@@ -15912,7 +14467,7 @@ REPLACE_OR_CREATE:sc_ask_help_from_the_burghers = {
 			num_possible_estate_privileges:burghers_estate > 0
 			trigger_if = {
 				limit = { has_variable = succession_crisis_pretender_variable }
-				var:succession_crisis_pretender_variable = {
+				var:succession_crisis_pretender_variable ?= {
 					has_support_from = pop_type:nobles
 				}
 			}
@@ -15985,7 +14540,7 @@ REPLACE_OR_CREATE:sc_ask_help_from_the_burghers = {
 	}
 }
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/generic_actions/take_bank_loan.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/take_bank_loan.txt
 REPLACE_OR_CREATE:take_estate_loan = {
 	type = owncountry
 
@@ -16014,7 +14569,7 @@ REPLACE_OR_CREATE:take_estate_loan = {
 	}
 }
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/generic_actions/train_admiral.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/train_admiral.txt
 REPLACE_OR_CREATE:train_admiral = {
 	type = owncountry
 
@@ -16194,7 +14749,7 @@ REPLACE_OR_CREATE:train_admiral = {
 	}
 }
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/generic_actions/train_general.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/train_general.txt
 REPLACE_OR_CREATE:train_general = {
 	type = owncountry
 
@@ -16346,7 +14901,7 @@ REPLACE_OR_CREATE:train_general = {
 	}
 }
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/generic_actions/unlockable_io_actions.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/generic_actions/unlockable_io_actions.txt
 #Generic actions which could be unlocked and used in IOs
 REPLACE_OR_CREATE:hire_cabinet_character_from_member = {
 	icon = cd_purge_cabinet_member

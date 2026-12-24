@@ -1,6 +1,8 @@
 ﻿#P:A Vanilla objects Project Alexander keeps, in its own version, over PA: Core. Each section names the vanilla file and the game version its text was last matched to, the base for the next patch's 3-way diff.
+#P:A TODO Review File
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/resolutions/enact_policy.txt
+
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/resolutions/enact_policy.txt
 REPLACE_OR_CREATE:enact_policy =
 {
 	#special hardcoded
@@ -119,10 +121,6 @@ REPLACE_OR_CREATE:enact_policy =
 			scope:recipient = {
 				add_policy_to_international_organization = scope:vote
 				hidden_effect = {
-					if = {
-						limit = { scope:vote = { exists = price } }
-						scope:proposer = { pay_price = scope:vote.price }
-					}
 					pay_policy_price_effect = scope:vote
 				}
 			}
@@ -151,7 +149,7 @@ REPLACE_OR_CREATE:enact_policy =
 	}
 }
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/resolutions/international_organization_election.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/resolutions/international_organization_election.txt
 #Hardcoded
 #Do NOT delete this. This is the default voting resolution when an IO changes its leadership_election_resolution through effects
 REPLACE_OR_CREATE:international_organization_election = {
@@ -299,7 +297,7 @@ REPLACE_OR_CREATE:international_organization_election = {
 	}
 }
 
-#P:A Vanilla 1.3 via REPLACE_OR_CREATE: in_game/common/resolutions/policy_vote.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/resolutions/policy_vote.txt
 #P:A TODO Manual cleanup of file required
 REPLACE_OR_CREATE:policy_vote =
 {
@@ -308,6 +306,15 @@ REPLACE_OR_CREATE:policy_vote =
 	}
 
 	allow = {
+		scope:recipient ?= {
+			trigger_if = {
+				limit = {
+					exists = scope:actor
+					is_proposal = { international_organization = scope:recipient resolution = resolution:policy_vote }
+				}
+				can_initiate_policy_votes = scope:actor
+			}
+		}
 	}
 
 	days = 365
@@ -572,6 +579,7 @@ REPLACE_OR_CREATE:policy_vote =
 		}
 		name = "policy_vote_select_policy"
 		none_available_msg_key = "policy_vote_no_policies"
+		show_why_not_enabled = no
 		column = {
 			data = policy_voting
 		}
@@ -586,7 +594,7 @@ REPLACE_OR_CREATE:policy_vote =
 				trigger_if = {
 					limit = {
 						NOT = {
-							resolution_is_active = resolution:policy_vote
+							international_organization_has_policy = root
 						}
 					}
 					policy_enabled_to_international_organization = root
@@ -596,11 +604,16 @@ REPLACE_OR_CREATE:policy_vote =
 					text = policy_vote_select_policy_at
 					trigger_if = {
 						limit = {
-							exists = scope:actor
-							exists = scope:proposer
-							scope:actor = scope:proposer
+							is_proposal = { international_organization = scope:recipient resolution = resolution:policy_vote }
 							NOT = {
-								resolution_is_active = resolution:policy_vote
+								exists = scope:previewed_vote
+							}
+							NOT = {
+								AND = {
+									#this = international_organization:catholic_church #P:A Removed vanilla reference
+									resolution_is_active = resolution:policy_vote
+									always = no #P:A Removed vanilla reference
+								}
 							}
 						}
 						not = { international_organization_has_policy = root }
@@ -612,9 +625,10 @@ REPLACE_OR_CREATE:policy_vote =
 					trigger_if = {
 						limit = {
 							modifier:forbid_multiple_policies_vote = yes
-							exists = scope:actor
-							exists = scope:proposer
-							scope:actor != scope:proposer
+							or = {
+								is_vote = { international_organization = scope:recipient resolution = resolution:policy_vote }
+								exists = scope:previewed_vote
+							}
 						}
 						OR = {
 							international_organization_has_policy = root
@@ -856,15 +870,7 @@ REPLACE_OR_CREATE:policy_vote =
 		if = {
 			limit = { exists = scope:actor }
 			if = {
-				limit = { scope:actor = { NOT = { has_variable = dont_trigger_vote_effect } } }
-				if = {
-					limit = { exists = scope:recipient }
-					scope:actor = { set_variable = dont_trigger_vote_effect }
-					#council_of_trent_vote_effect = yes #P:A Removed vanilla reference
-				}
-			}
-			else = {
-				scope:actor = { remove_variable = dont_trigger_vote_effect }
+				limit = { exists = scope:recipient }
 			}
 			scope:recipient = {
 				if = {
@@ -893,17 +899,10 @@ REPLACE_OR_CREATE:policy_vote =
 	abstain_effect = {
 		if = {
 			limit = { country_exists = scope:actor }
-			if = {
-				limit = { scope:actor = { NOT = { has_variable = dont_trigger_abstain_effect } } }
-				if = {
-					limit = { exists = scope:recipient }
-					scope:actor = { set_variable = dont_trigger_abstain_effect }
-					#council_of_trent_abstain_effect = yes #P:A Removed vanilla reference
-				}
-			}
-			else = {
-				scope:actor = { remove_variable = dont_trigger_abstain_effect }
-			}
+			#if = { #P:A Removed vanilla reference
+				#limit = { exists = scope:recipient }
+				#council_of_trent_abstain_effect = yes
+			#}
 			if = {
 				limit = { exists = scope:recipient  }
 				scope:recipient = {
@@ -990,6 +989,16 @@ REPLACE_OR_CREATE:policy_vote =
 			add = {
 				desc = "[cardinals|e]"
 				value = scope:actor.num_cardinals
+			}
+			if = {
+				limit = {
+					#situation:council_of_trent = { situation_is_active = yes } #P:A Removed vanilla reference
+					always = no #P:A Removed vanilla reference
+				}
+				add = {
+					desc = "COUNCIL_OF_TRENT_EXTRA_CARDINAL_VOTE"
+					value = 1
+				}
 			}
 			multiply = {
 				desc = "[country_rank|e]"
@@ -1082,8 +1091,7 @@ REPLACE_OR_CREATE:policy_vote =
 			}
 		}
 	}
-
-	ai_will_do = {
+	ai_vote_weight = {
 		#add on voting bias from the international organization
 		if = {
 			limit = {
@@ -1225,9 +1233,10 @@ REPLACE_OR_CREATE:policy_vote =
 			}
 		}
 	}
+
 }
 
-#P:A Vanilla 1.4.9 via REPLACE_OR_CREATE: in_game/common/resolutions/repeal_law.txt
+#P:A Vanilla 1.4.10 via REPLACE_OR_CREATE: in_game/common/resolutions/repeal_law.txt
 REPLACE_OR_CREATE:repeal_law =
 {
 	#special hardcoded
