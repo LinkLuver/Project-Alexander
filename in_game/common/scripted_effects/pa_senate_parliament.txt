@@ -1,10 +1,22 @@
 ﻿# Country scope; the selected motion has already calculated its faction votes.
 pa_senate_open_motion_debate = {
-	change_variable = { name = pa_senate_vote_opt add = 0 min = 0 max = var:pa_senate_optimates_seats }
-	change_variable = { name = pa_senate_vote_boni add = 0 min = 0 max = var:pa_senate_boni_seats }
-	change_variable = { name = pa_senate_vote_pop add = 0 min = 0 max = var:pa_senate_populares_seats }
-	set_variable = { name = pa_senate_last_vote value = { value = var:pa_senate_vote_opt add = var:pa_senate_vote_boni add = var:pa_senate_vote_pop } }
-	set_variable = { name = pa_senate_half_seats value = { value = var:pa_senate_size divide = 2 } }
+	remove_variable = pa_lobby_support
+	remove_variable = pa_lobby_oppose
+	remove_variable = pa_lobby_sabotage
+	remove_variable = pa_lobby_exposed
+	remove_variable = pa_lobby_used
+    # A specific bill sets the party positions once. Lobbying only recounts.
+    if = {
+        limit = {
+            $issue$ = parliament_issue:pa_senate_reform_debate
+            has_variable = pa_senate_reform_proposal_law
+            has_variable = pa_senate_reform_proposal_level
+        }
+        pa_lobby_recount = yes
+        pa_senate_reform_positions = yes
+        pa_lobby_recount = yes
+    }
+    else = { pa_senate_opening_positions = yes }
 	remove_variable = pa_senate_last_motion_passed
 	remove_variable = pa_senate_last_motion_compromise
 	remove_variable = pa_senate_last_motion_rejected
@@ -16,15 +28,16 @@ pa_senate_open_motion_debate = {
 		set_parliament_location = scope:pa_senate_proposing_rome.capital
 		set_parliament_active = yes
 		set_parliament_issue = $issue$
-		scope:pa_senate_proposing_rome = {
-			if = { limit = { var:pa_senate_last_vote > var:pa_senate_half_seats } set_participated_in_parliament = { international_organization = international_organization:pa_roman_senate vote = yes } }
-			else = { set_participated_in_parliament = { international_organization = international_organization:pa_roman_senate vote = no } }
-		}
-		set_parliament_issue_support = { value = scope:pa_senate_proposing_rome.var:pa_senate_last_vote divide = scope:pa_senate_proposing_rome.var:pa_senate_size }
+		pa_lobby_publish_vote = yes
 	}
 }
 
 pa_senate_motion_passed_effect = {
+	remove_variable = pa_lobby_support
+	remove_variable = pa_lobby_oppose
+	remove_variable = pa_lobby_sabotage
+	remove_variable = pa_lobby_exposed
+	remove_variable = pa_lobby_used
 	remove_variable = pa_senate_last_motion_waiting
 	set_variable = pa_senate_last_motion_passed
 	if = { limit = { NOT = { has_variable = pa_senate_vote_defied } } change_variable = { name = pa_senate_authority add = 8 max = 100 } }
@@ -33,9 +46,363 @@ pa_senate_motion_passed_effect = {
 }
 
 pa_senate_motion_failed_effect = {
+	remove_variable = pa_lobby_support
+	remove_variable = pa_lobby_oppose
+	remove_variable = pa_lobby_sabotage
+	remove_variable = pa_lobby_exposed
+	remove_variable = pa_lobby_used
 	remove_variable = pa_senate_last_motion_waiting
 	set_variable = pa_senate_last_motion_rejected
 	remove_variable = pa_senate_vote_defied
 	remove_variable = pa_senate_war_vote_defied
 	change_variable = { name = pa_senate_authority subtract = 5 min = 0 }
+}
+
+# Same count and native vote for opening a debate and changing its forecast.
+pa_lobby_recount = {
+	change_variable = { name = pa_senate_vote_opt add = 0 min = 0 max = var:pa_senate_optimates_seats }
+	change_variable = { name = pa_senate_vote_boni add = 0 min = 0 max = var:pa_senate_boni_seats }
+	change_variable = { name = pa_senate_vote_pop add = 0 min = 0 max = var:pa_senate_populares_seats }
+	set_variable = { name = pa_senate_last_vote value = { value = var:pa_senate_vote_opt add = var:pa_senate_vote_boni add = var:pa_senate_vote_pop } }
+	set_variable = { name = pa_senate_half_seats value = { value = var:pa_senate_size divide = 2 } }
+}
+
+pa_lobby_publish_vote = {
+		scope:pa_senate_proposing_rome = {
+			if = { limit = { var:pa_senate_last_vote > var:pa_senate_half_seats } set_participated_in_parliament = { international_organization = international_organization:pa_roman_senate vote = yes } }
+			else = { set_participated_in_parliament = { international_organization = international_organization:pa_roman_senate vote = no } }
+		}
+		set_parliament_issue_support = { value = scope:pa_senate_proposing_rome.var:pa_senate_last_vote divide = scope:pa_senate_proposing_rome.var:pa_senate_size }
+}
+
+pa_lobby_shift_support = {
+	set_variable = pa_lobby_support
+	set_variable = { name = pa_lobby_delta value = { value = var:pa_senate_optimates_seats multiply = 10 divide = 100 } }
+	change_variable = { name = pa_senate_vote_opt add = var:pa_lobby_delta }
+	set_variable = { name = pa_lobby_delta value = { value = var:pa_senate_boni_seats multiply = 10 divide = 100 } }
+	change_variable = { name = pa_senate_vote_boni add = var:pa_lobby_delta }
+	set_variable = { name = pa_lobby_delta value = { value = var:pa_senate_populares_seats multiply = 10 divide = 100 } }
+	change_variable = { name = pa_senate_vote_pop add = var:pa_lobby_delta }
+	remove_variable = pa_lobby_delta
+}
+
+pa_lobby_shift_oppose = {
+	set_variable = pa_lobby_oppose
+	set_variable = { name = pa_lobby_delta value = { value = var:pa_senate_optimates_seats multiply = 10 divide = 100 } }
+	change_variable = { name = pa_senate_vote_opt subtract = var:pa_lobby_delta }
+	set_variable = { name = pa_lobby_delta value = { value = var:pa_senate_boni_seats multiply = 10 divide = 100 } }
+	change_variable = { name = pa_senate_vote_boni subtract = var:pa_lobby_delta }
+	set_variable = { name = pa_lobby_delta value = { value = var:pa_senate_populares_seats multiply = 10 divide = 100 } }
+	change_variable = { name = pa_senate_vote_pop subtract = var:pa_lobby_delta }
+	remove_variable = pa_lobby_delta
+}
+
+pa_lobby_shift_sabotage = {
+	set_variable = pa_lobby_sabotage
+	set_variable = { name = pa_lobby_delta value = { value = var:pa_senate_optimates_seats multiply = 20 divide = 100 } }
+	change_variable = { name = pa_senate_vote_opt subtract = var:pa_lobby_delta }
+	set_variable = { name = pa_lobby_delta value = { value = var:pa_senate_boni_seats multiply = 20 divide = 100 } }
+	change_variable = { name = pa_senate_vote_boni subtract = var:pa_lobby_delta }
+	set_variable = { name = pa_lobby_delta value = { value = var:pa_senate_populares_seats multiply = 20 divide = 100 } }
+	change_variable = { name = pa_senate_vote_pop subtract = var:pa_lobby_delta }
+	remove_variable = pa_lobby_delta
+}
+
+pa_lobby_shift_exposed = {
+	set_variable = pa_lobby_exposed
+	set_variable = { name = pa_lobby_delta value = { value = var:pa_senate_optimates_seats multiply = 10 divide = 100 } }
+	change_variable = { name = pa_senate_vote_opt add = var:pa_lobby_delta }
+	set_variable = { name = pa_lobby_delta value = { value = var:pa_senate_boni_seats multiply = 10 divide = 100 } }
+	change_variable = { name = pa_senate_vote_boni add = var:pa_lobby_delta }
+	set_variable = { name = pa_lobby_delta value = { value = var:pa_senate_populares_seats multiply = 10 divide = 100 } }
+	change_variable = { name = pa_senate_vote_pop add = var:pa_lobby_delta }
+	remove_variable = pa_lobby_delta
+}
+
+# Shared by the annual check and a snap Senate election.
+pa_senate_run_seat_election = {
+    set_variable = { name = pa_senate_election_opt_score value = { value = var:pa_senate_optimates_approval add = var:pa_senate_optimates_family_members add = var:pa_senate_optimates_office_influence add = var:pa_senate_optimates_campaign add = var:pa_senate_optimates_social_base subtract = var:pa_senate_optimates_defectors } }
+    set_variable = { name = pa_senate_election_boni_score value = { value = var:pa_senate_boni_approval add = var:pa_senate_boni_family_members add = var:pa_senate_boni_office_influence add = var:pa_senate_boni_campaign add = var:pa_senate_boni_social_base subtract = var:pa_senate_boni_defectors } }
+    set_variable = { name = pa_senate_election_pop_score value = { value = var:pa_senate_populares_approval add = var:pa_senate_populares_family_members add = var:pa_senate_populares_office_influence add = var:pa_senate_populares_campaign add = var:pa_senate_populares_social_base subtract = var:pa_senate_populares_defectors } }
+    remove_variable = pa_senate_last_election_optimates
+    remove_variable = pa_senate_last_election_boni
+    remove_variable = pa_senate_last_election_populares
+    var:pa_senate_optimates_leader ?= { remove_variable = pa_senate_party_leader }
+    var:pa_senate_boni_leader ?= { remove_variable = pa_senate_party_leader }
+    var:pa_senate_populares_leader ?= { remove_variable = pa_senate_party_leader }
+    remove_variable = pa_senate_optimates_leader
+    remove_variable = pa_senate_boni_leader
+    remove_variable = pa_senate_populares_leader
+    if = {
+        limit = { var:pa_senate_election_opt_score >= var:pa_senate_election_boni_score var:pa_senate_election_opt_score >= var:pa_senate_election_pop_score }
+        set_variable = pa_senate_last_election_optimates
+        set_variable = { name = pa_senate_last_election_swing value = 5 }
+        if = { limit = { var:pa_senate_election_opt_score >= 90 } set_variable = { name = pa_senate_last_election_swing value = 10 } }
+        else_if = { limit = { var:pa_senate_election_opt_score >= 70 } set_variable = { name = pa_senate_last_election_swing value = 7 } }
+        if = { limit = { var:pa_senate_election_boni_score <= var:pa_senate_election_pop_score var:pa_senate_boni_seats >= var:pa_senate_last_election_swing } change_variable = { name = pa_senate_optimates_seats add = var:pa_senate_last_election_swing } change_variable = { name = pa_senate_boni_seats subtract = var:pa_senate_last_election_swing } }
+        else_if = { limit = { var:pa_senate_populares_seats >= var:pa_senate_last_election_swing } change_variable = { name = pa_senate_optimates_seats add = var:pa_senate_last_election_swing } change_variable = { name = pa_senate_populares_seats subtract = var:pa_senate_last_election_swing } }
+        trigger_event_non_silently = pa_senate.20
+    }
+    else_if = {
+        limit = { var:pa_senate_election_boni_score >= var:pa_senate_election_opt_score var:pa_senate_election_boni_score >= var:pa_senate_election_pop_score }
+        set_variable = pa_senate_last_election_boni
+        set_variable = { name = pa_senate_last_election_swing value = 5 }
+        if = { limit = { var:pa_senate_election_boni_score >= 90 } set_variable = { name = pa_senate_last_election_swing value = 10 } }
+        else_if = { limit = { var:pa_senate_election_boni_score >= 70 } set_variable = { name = pa_senate_last_election_swing value = 7 } }
+        if = { limit = { var:pa_senate_election_opt_score <= var:pa_senate_election_pop_score var:pa_senate_optimates_seats >= var:pa_senate_last_election_swing } change_variable = { name = pa_senate_boni_seats add = var:pa_senate_last_election_swing } change_variable = { name = pa_senate_optimates_seats subtract = var:pa_senate_last_election_swing } }
+        else_if = { limit = { var:pa_senate_populares_seats >= var:pa_senate_last_election_swing } change_variable = { name = pa_senate_boni_seats add = var:pa_senate_last_election_swing } change_variable = { name = pa_senate_populares_seats subtract = var:pa_senate_last_election_swing } }
+        trigger_event_non_silently = pa_senate.21
+    }
+    else = {
+        set_variable = pa_senate_last_election_populares
+        set_variable = { name = pa_senate_last_election_swing value = 5 }
+        if = { limit = { var:pa_senate_election_pop_score >= 90 } set_variable = { name = pa_senate_last_election_swing value = 10 } }
+        else_if = { limit = { var:pa_senate_election_pop_score >= 70 } set_variable = { name = pa_senate_last_election_swing value = 7 } }
+        if = { limit = { var:pa_senate_election_opt_score <= var:pa_senate_election_boni_score var:pa_senate_optimates_seats >= var:pa_senate_last_election_swing } change_variable = { name = pa_senate_populares_seats add = var:pa_senate_last_election_swing } change_variable = { name = pa_senate_optimates_seats subtract = var:pa_senate_last_election_swing } }
+        else_if = { limit = { var:pa_senate_boni_seats >= var:pa_senate_last_election_swing } change_variable = { name = pa_senate_populares_seats add = var:pa_senate_last_election_swing } change_variable = { name = pa_senate_boni_seats subtract = var:pa_senate_last_election_swing } }
+        trigger_event_non_silently = pa_senate.22
+    }
+    set_variable = { name = pa_senate_optimates_campaign value = 0 }
+    set_variable = { name = pa_senate_boni_campaign value = 0 }
+    set_variable = { name = pa_senate_populares_campaign value = 0 }
+    set_variable = { name = pa_senate_optimates_social_base value = 0 }
+    set_variable = { name = pa_senate_boni_social_base value = 0 }
+    set_variable = { name = pa_senate_populares_social_base value = 0 }
+    set_variable = { name = pa_senate_optimates_noble_support value = 0 }
+    set_variable = { name = pa_senate_optimates_burgher_support value = 0 }
+    set_variable = { name = pa_senate_optimates_peasant_support value = 0 }
+    set_variable = { name = pa_senate_boni_noble_support value = 0 }
+    set_variable = { name = pa_senate_boni_burgher_support value = 0 }
+    set_variable = { name = pa_senate_boni_peasant_support value = 0 }
+    set_variable = { name = pa_senate_populares_noble_support value = 0 }
+    set_variable = { name = pa_senate_populares_burgher_support value = 0 }
+    set_variable = { name = pa_senate_populares_peasant_support value = 0 }
+    set_variable = { name = pa_senate_election_cooldown value = yes days = 1825 }
+}
+
+# Roman country scope. Read live estate power and satisfaction every month.
+# Only the annual endorsement awards campaign points, including the first term.
+pa_bloc_monthly = {
+    set_variable = { name = pa_bloc_optimates_power value = 0 }
+    set_variable = { name = pa_bloc_optimates_total value = 0 }
+    set_variable = { name = pa_bloc_boni_power value = 0 }
+    set_variable = { name = pa_bloc_boni_total value = 0 }
+    set_variable = { name = pa_bloc_populares_power value = 0 }
+    set_variable = { name = pa_bloc_populares_total value = 0 }
+    # Literal estate types avoid invalid dynamic scope links in quoted expressions.
+    if = {
+        limit = { "estate_power(estate_type:nobles_estate)" > 0 }
+        set_variable = { name = pa_bloc_nobles_mood value = { value = "estate_satisfaction:nobles_estate" multiply = 100 min = 0 max = 100 } }
+        set_variable = { name = pa_bloc_weight value = { value = "estate_power(estate_type:nobles_estate)" multiply = 100 } }
+        pa_bloc_estate = { estate = nobles opt = 45 bon = 35 pop = 20 }
+    }
+    else = { remove_variable = pa_bloc_nobles_mood }
+    if = {
+        limit = { "estate_power(estate_type:burghers_estate)" > 0 }
+        set_variable = { name = pa_bloc_burghers_mood value = { value = "estate_satisfaction:burghers_estate" multiply = 100 min = 0 max = 100 } }
+        set_variable = { name = pa_bloc_weight value = { value = "estate_power(estate_type:burghers_estate)" multiply = 100 } }
+        pa_bloc_estate = { estate = burghers opt = 25 bon = 45 pop = 30 }
+    }
+    else = { remove_variable = pa_bloc_burghers_mood }
+    if = {
+        limit = { "estate_power(estate_type:peasants_estate)" > 0 }
+        set_variable = { name = pa_bloc_peasants_mood value = { value = "estate_satisfaction:peasants_estate" multiply = 100 min = 0 max = 100 } }
+        set_variable = { name = pa_bloc_weight value = { value = "estate_power(estate_type:peasants_estate)" multiply = 100 } }
+        pa_bloc_estate = { estate = peasants opt = 25 bon = 30 pop = 45 }
+    }
+    else = { remove_variable = pa_bloc_peasants_mood }
+    if = {
+        limit = { "estate_power(estate_type:clergy_estate)" > 0 }
+        set_variable = { name = pa_bloc_clergy_mood value = { value = "estate_satisfaction:clergy_estate" multiply = 100 min = 0 max = 100 } }
+        set_variable = { name = pa_bloc_weight value = { value = "estate_power(estate_type:clergy_estate)" multiply = 100 } }
+        pa_bloc_estate = { estate = clergy opt = 35 bon = 40 pop = 25 }
+    }
+    else = { remove_variable = pa_bloc_clergy_mood }
+    if = {
+        limit = { "estate_power(estate_type:tribes_estate)" > 0 }
+        set_variable = { name = pa_bloc_tribes_mood value = { value = "estate_satisfaction:tribes_estate" multiply = 100 min = 0 max = 100 } }
+        set_variable = { name = pa_bloc_weight value = { value = "estate_power(estate_type:tribes_estate)" multiply = 100 } }
+        pa_bloc_estate = { estate = tribes opt = 30 bon = 25 pop = 45 }
+    }
+    else = { remove_variable = pa_bloc_tribes_mood }
+    if = {
+        limit = { "estate_power(estate_type:dhimmi_estate)" > 0 }
+        set_variable = { name = pa_bloc_dhimmi_mood value = { value = "estate_satisfaction:dhimmi_estate" multiply = 100 min = 0 max = 100 } }
+        set_variable = { name = pa_bloc_weight value = { value = "estate_power(estate_type:dhimmi_estate)" multiply = 100 } }
+        pa_bloc_estate = { estate = dhimmi opt = 25 bon = 40 pop = 35 }
+    }
+    else = { remove_variable = pa_bloc_dhimmi_mood }
+    if = {
+        limit = { "estate_power(estate_type:cossacks_estate)" > 0 }
+        set_variable = { name = pa_bloc_cossacks_mood value = { value = "estate_satisfaction:cossacks_estate" multiply = 100 min = 0 max = 100 } }
+        set_variable = { name = pa_bloc_weight value = { value = "estate_power(estate_type:cossacks_estate)" multiply = 100 } }
+        pa_bloc_estate = { estate = cossacks opt = 30 bon = 25 pop = 45 }
+    }
+    else = { remove_variable = pa_bloc_cossacks_mood }
+    pa_bloc_adjust = { party = optimates }
+    pa_bloc_adjust = { party = boni }
+    pa_bloc_adjust = { party = populares }
+
+}
+
+pa_bloc_estate = {
+    set_variable = { name = pa_bloc_contribution value = { value = var:pa_bloc_$estate$_mood multiply = var:pa_bloc_weight } }
+    if = {
+        limit = { NOT = { has_variable = pa_bloc_$estate$_pledge } }
+        set_variable = { name = pa_bloc_low value = { value = var:pa_bloc_$estate$_mood subtract = 15 } }
+        set_variable = { name = pa_bloc_high value = { value = var:pa_bloc_$estate$_mood add = 15 } }
+        # All parties remain eligible. A similar outlook adds 30 weight.
+        random_list = {
+            $opt$ = { set_variable = { name = pa_bloc_$estate$_party value = 1 } }
+            30 = { trigger = { var:pa_senate_optimates_approval >= var:pa_bloc_low var:pa_senate_optimates_approval <= var:pa_bloc_high } set_variable = { name = pa_bloc_$estate$_party value = 1 } }
+            $bon$ = { set_variable = { name = pa_bloc_$estate$_party value = 2 } }
+            30 = { trigger = { var:pa_senate_boni_approval >= var:pa_bloc_low var:pa_senate_boni_approval <= var:pa_bloc_high } set_variable = { name = pa_bloc_$estate$_party value = 2 } }
+            $pop$ = { set_variable = { name = pa_bloc_$estate$_party value = 3 } }
+            30 = { trigger = { var:pa_senate_populares_approval >= var:pa_bloc_low var:pa_senate_populares_approval <= var:pa_bloc_high } set_variable = { name = pa_bloc_$estate$_party value = 3 } }
+        }
+        if = { limit = { var:pa_bloc_$estate$_party = 1 } change_variable = { name = pa_senate_optimates_social_base add = 1 } }
+        if = { limit = { var:pa_bloc_$estate$_party = 2 } change_variable = { name = pa_senate_boni_social_base add = 1 } }
+        if = { limit = { var:pa_bloc_$estate$_party = 3 } change_variable = { name = pa_senate_populares_social_base add = 1 } }
+        set_variable = { name = pa_bloc_$estate$_pledge value = yes months = 12 }
+    }
+    if = { limit = { var:pa_bloc_$estate$_party = 1 } pa_bloc_accumulate = { party = optimates } }
+    if = { limit = { var:pa_bloc_$estate$_party = 2 } pa_bloc_accumulate = { party = boni } }
+    if = { limit = { var:pa_bloc_$estate$_party = 3 } pa_bloc_accumulate = { party = populares } }
+
+}
+
+pa_bloc_accumulate = {
+    change_variable = { name = pa_bloc_$party$_power add = var:pa_bloc_weight }
+    change_variable = { name = pa_bloc_$party$_total add = var:pa_bloc_contribution }
+}
+
+pa_bloc_adjust = {
+    if = {
+        limit = { var:pa_bloc_$party$_power > 0 }
+        set_variable = { name = pa_bloc_$party$_target value = { value = var:pa_bloc_$party$_total divide = var:pa_bloc_$party$_power min = 0 max = 100 } }
+        set_variable = { name = pa_senate_$party$_approval value = { value = var:pa_senate_$party$_approval multiply = 19 add = var:pa_bloc_$party$_target divide = 20 min = 0 max = 100 } }
+    }
+    else = { remove_variable = pa_bloc_$party$_target }
+}
+
+# Roll once at opening, never on a lobby recount. Preserve zero-support vetoes.
+pa_senate_opening_positions = {
+    pa_lobby_recount = yes
+    if = {
+        limit = {
+            var:pa_senate_optimates_seats > 0
+            var:pa_senate_populares_seats > 0
+            OR = { var:pa_senate_vote_opt > 0 var:pa_senate_vote_pop > 0 }
+        }
+        random_list = {
+            70 = {
+                set_variable = { name = pa_opt_compare value = { value = var:pa_senate_vote_opt multiply = var:pa_senate_populares_seats } }
+                set_variable = { name = pa_pop_compare value = { value = var:pa_senate_vote_pop multiply = var:pa_senate_optimates_seats } }
+                if = {
+                    limit = { var:pa_opt_compare > var:pa_pop_compare }
+                    pa_senate_polarize = { lead = opt seats = optimates rival = pop }
+                }
+                else_if = {
+                    limit = { var:pa_pop_compare > var:pa_opt_compare }
+                    pa_senate_polarize = { lead = pop seats = populares rival = opt }
+                }
+                else = {
+                    random_list = {
+                        50 = { pa_senate_polarize = { lead = opt seats = optimates rival = pop } }
+                        50 = { pa_senate_polarize = { lead = pop seats = populares rival = opt } }
+                    }
+                }
+                remove_variable = pa_opt_compare
+                remove_variable = pa_pop_compare
+                pa_lobby_recount = yes
+            }
+            30 = { }
+        }
+    }
+}
+
+pa_senate_polarize = {
+    set_variable = { name = pa_senate_vote_$lead$ value = { value = var:pa_senate_vote_$lead$ multiply = 0.4 add = { value = var:pa_senate_$seats$_seats multiply = 0.6 } } }
+    change_variable = { name = pa_senate_vote_$rival$ multiply = 0.4 }
+}
+
+# A one-step change approaches or leaves a party's ideal. Its remaining
+# senators retain the existing approval and defection calculation.
+pa_senate_policy_preference = {
+    if = {
+        limit = { var:pa_senate_reform_proposal_level = $ideal$ }
+        set_variable = { name = pa_senate_vote_$bloc$ value = { value = var:pa_senate_vote_$bloc$ multiply = 0.28 add = { value = var:pa_senate_$party$_seats multiply = 0.72 } } }
+    }
+    else_if = {
+        limit = {
+            OR = {
+                AND = { var:pa_senate_reform_proposal_level > var:pa_senate_reform_level_$law$ var:pa_senate_reform_proposal_level < $ideal$ }
+                AND = { var:pa_senate_reform_proposal_level < var:pa_senate_reform_level_$law$ var:pa_senate_reform_proposal_level > $ideal$ }
+            }
+        }
+        set_variable = { name = pa_senate_vote_$bloc$ value = { value = var:pa_senate_vote_$bloc$ multiply = 0.40 add = { value = var:pa_senate_$party$_seats multiply = 0.60 } } }
+    }
+    else_if = {
+        limit = { var:pa_senate_reform_level_$law$ = $ideal$ }
+        change_variable = { name = pa_senate_vote_$bloc$ multiply = 0.25 }
+    }
+    else = { change_variable = { name = pa_senate_vote_$bloc$ multiply = 0.45 } }
+}
+
+# The three preferred levels are also reflected in SPQR's adjacent-policy previews.
+pa_senate_reform_positions = {
+    if = {
+        limit = { var:pa_senate_reform_proposal_law = flag:levies has_variable = pa_senate_reform_level_levies }
+        pa_senate_policy_preference = { law = levies bloc = opt party = optimates ideal = 5 }
+        pa_senate_policy_preference = { law = levies bloc = boni party = boni ideal = 3 }
+        pa_senate_policy_preference = { law = levies bloc = pop party = populares ideal = 4 }
+    }
+    if = {
+        limit = { var:pa_senate_reform_proposal_law = flag:citizenship has_variable = pa_senate_reform_level_citizenship }
+        pa_senate_policy_preference = { law = citizenship bloc = opt party = optimates ideal = 1 }
+        pa_senate_policy_preference = { law = citizenship bloc = boni party = boni ideal = 4 }
+        pa_senate_policy_preference = { law = citizenship bloc = pop party = populares ideal = 5 }
+    }
+    if = {
+        limit = { var:pa_senate_reform_proposal_law = flag:colonies has_variable = pa_senate_reform_level_colonies }
+        pa_senate_policy_preference = { law = colonies bloc = opt party = optimates ideal = 2 }
+        pa_senate_policy_preference = { law = colonies bloc = boni party = boni ideal = 3 }
+        pa_senate_policy_preference = { law = colonies bloc = pop party = populares ideal = 5 }
+    }
+    if = {
+        limit = { var:pa_senate_reform_proposal_law = flag:courts has_variable = pa_senate_reform_level_courts }
+        pa_senate_policy_preference = { law = courts bloc = opt party = optimates ideal = 3 }
+        pa_senate_policy_preference = { law = courts bloc = boni party = boni ideal = 4 }
+        pa_senate_policy_preference = { law = courts bloc = pop party = populares ideal = 5 }
+    }
+    if = {
+        limit = { var:pa_senate_reform_proposal_law = flag:provincial has_variable = pa_senate_reform_level_provincial }
+        pa_senate_policy_preference = { law = provincial bloc = opt party = optimates ideal = 5 }
+        pa_senate_policy_preference = { law = provincial bloc = boni party = boni ideal = 3 }
+        pa_senate_policy_preference = { law = provincial bloc = pop party = populares ideal = 1 }
+    }
+    if = {
+        limit = { var:pa_senate_reform_proposal_law = flag:religion has_variable = pa_senate_reform_level_religion }
+        pa_senate_policy_preference = { law = religion bloc = opt party = optimates ideal = 5 }
+        pa_senate_policy_preference = { law = religion bloc = boni party = boni ideal = 2 }
+        pa_senate_policy_preference = { law = religion bloc = pop party = populares ideal = 3 }
+    }
+    if = {
+        limit = { var:pa_senate_reform_proposal_law = flag:roads has_variable = pa_senate_reform_level_roads }
+        pa_senate_policy_preference = { law = roads bloc = opt party = optimates ideal = 3 }
+        pa_senate_policy_preference = { law = roads bloc = boni party = boni ideal = 5 }
+        pa_senate_policy_preference = { law = roads bloc = pop party = populares ideal = 4 }
+    }
+    if = {
+        limit = { var:pa_senate_reform_proposal_law = flag:tribute has_variable = pa_senate_reform_level_tribute }
+        pa_senate_policy_preference = { law = tribute bloc = opt party = optimates ideal = 4 }
+        pa_senate_policy_preference = { law = tribute bloc = boni party = boni ideal = 2 }
+        pa_senate_policy_preference = { law = tribute bloc = pop party = populares ideal = 3 }
+    }
+    if = {
+        limit = { var:pa_senate_reform_proposal_law = flag:franchise has_variable = pa_senate_reform_level_franchise }
+        pa_senate_policy_preference = { law = franchise bloc = opt party = optimates ideal = 1 }
+        pa_senate_policy_preference = { law = franchise bloc = boni party = boni ideal = 3 }
+        pa_senate_policy_preference = { law = franchise bloc = pop party = populares ideal = 5 }
+    }
 }

@@ -9,3 +9,881 @@ pa_senate_veto_reform_proposal = {
 		}
 	}
 }
+
+pa_lobby_support = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    tag = ROM government_type = government_type:republic
+                    has_variable = pa_senate_last_motion_waiting
+                    OR = { has_variable = pa_senate_reform_proposal_law AND = { has_variable = pa_senate_agenda_law has_variable = pa_senate_proposed_policy } }
+                    NOT = { has_variable = pa_lobby_used }
+                    NOT = { has_variable = pa_senate_vote_defied }
+                    var:pa_senate_authority >= 10
+                    var:pa_senate_size > 0
+                    exists = international_organization:pa_roman_senate
+                    international_organization:pa_roman_senate = { is_active_parliament = yes has_ongoing_parliament_debate = yes }
+                }
+                set_variable = pa_lobby_used
+                change_variable = { name = pa_senate_authority subtract = 10 min = 0 }
+                pa_lobby_shift_support = yes
+                pa_lobby_recount = yes
+                save_scope_as = pa_senate_proposing_rome
+                international_organization:pa_roman_senate = { pa_lobby_publish_vote = yes }
+            }
+        }
+    }
+}
+
+pa_lobby_oppose = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    tag = ROM government_type = government_type:republic
+                    has_variable = pa_senate_last_motion_waiting
+                    OR = { has_variable = pa_senate_reform_proposal_law AND = { has_variable = pa_senate_agenda_law has_variable = pa_senate_proposed_policy } }
+                    NOT = { has_variable = pa_lobby_used }
+                    NOT = { has_variable = pa_senate_vote_defied }
+                    var:pa_senate_authority >= 10
+                    var:pa_senate_size > 0
+                    exists = international_organization:pa_roman_senate
+                    international_organization:pa_roman_senate = { is_active_parliament = yes has_ongoing_parliament_debate = yes }
+                }
+                set_variable = pa_lobby_used
+                change_variable = { name = pa_senate_authority subtract = 10 min = 0 }
+                pa_lobby_shift_oppose = yes
+                pa_lobby_recount = yes
+                save_scope_as = pa_senate_proposing_rome
+                international_organization:pa_roman_senate = { pa_lobby_publish_vote = yes }
+            }
+        }
+    }
+}
+
+pa_lobby_sabotage = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    tag = ROM government_type = government_type:republic
+                    has_variable = pa_senate_last_motion_waiting
+                    OR = { has_variable = pa_senate_reform_proposal_law AND = { has_variable = pa_senate_agenda_law has_variable = pa_senate_proposed_policy } }
+                    NOT = { has_variable = pa_lobby_used }
+                    NOT = { has_variable = pa_senate_vote_defied }
+                    var:pa_senate_authority >= 10
+                    var:pa_senate_size > 0
+                    exists = international_organization:pa_roman_senate
+                    international_organization:pa_roman_senate = { is_active_parliament = yes has_ongoing_parliament_debate = yes }
+                }
+                set_variable = pa_lobby_used
+                change_variable = { name = pa_senate_authority subtract = 10 min = 0 }
+                random_list = {
+                    65 = { pa_lobby_shift_sabotage = yes }
+                    35 = {
+                        pa_lobby_shift_exposed = yes
+                        change_variable = { name = pa_senate_tyranny add = 10 max = 100 }
+                    }
+                }
+                pa_lobby_recount = yes
+                save_scope_as = pa_senate_proposing_rome
+                international_organization:pa_roman_senate = { pa_lobby_publish_vote = yes }
+            }
+        }
+    }
+}
+
+pa_senate_call_early_election = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    tag = ROM government_type = government_type:republic exists = ruler
+                    has_variable = pa_senate_initialized
+                    has_variable = pa_senate_election_cooldown
+                    NOT = { has_variable = pa_senate_early_lock }
+                    NOT = { has_variable = pa_roman_dictatorship_active }
+                    NOT = { has_variable = pa_senate_reform_proposal_law }
+                    pa_roman_is_dictatorship = no
+                    var:pa_senate_authority >= 25
+                    exists = international_organization:pa_roman_senate
+                    international_organization:pa_roman_senate = { is_active_parliament = no }
+                    is_active_parliament = no
+                }
+                change_variable = { name = pa_senate_authority subtract = 25 min = 0 }
+                set_variable = { name = pa_senate_early_lock value = yes days = 730 }
+                remove_variable = pa_senate_election_cooldown
+                pa_senate_run_seat_election = yes
+            }
+        }
+    }
+}
+
+# SPQR proposes a single adjacent level. Only the normal passed debate enacts a policy.
+pa_spqr_propose_levies_1 = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    pa_spqr_can_propose > 0
+                    has_variable = pa_senate_reform_level_levies
+                    OR = { var:pa_senate_reform_level_levies = 2 }
+                }
+                set_variable = { name = pa_senate_reform_proposal_law value = flag:levies }
+                set_variable = { name = pa_senate_reform_proposal_law_id value = 3 }
+                set_variable = { name = pa_senate_reform_proposal_level value = 1 }
+                pa_spqr_submit_reform = yes
+            }
+        }
+    }
+}
+pa_spqr_propose_levies_2 = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    pa_spqr_can_propose > 0
+                    has_variable = pa_senate_reform_level_levies
+                    OR = { var:pa_senate_reform_level_levies = 1 var:pa_senate_reform_level_levies = 3 }
+                }
+                set_variable = { name = pa_senate_reform_proposal_law value = flag:levies }
+                set_variable = { name = pa_senate_reform_proposal_law_id value = 3 }
+                set_variable = { name = pa_senate_reform_proposal_level value = 2 }
+                pa_spqr_submit_reform = yes
+            }
+        }
+    }
+}
+pa_spqr_propose_levies_3 = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    pa_spqr_can_propose > 0
+                    has_variable = pa_senate_reform_level_levies
+                    OR = { var:pa_senate_reform_level_levies = 2 var:pa_senate_reform_level_levies = 4 }
+                }
+                set_variable = { name = pa_senate_reform_proposal_law value = flag:levies }
+                set_variable = { name = pa_senate_reform_proposal_law_id value = 3 }
+                set_variable = { name = pa_senate_reform_proposal_level value = 3 }
+                pa_spqr_submit_reform = yes
+            }
+        }
+    }
+}
+pa_spqr_propose_levies_4 = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    pa_spqr_can_propose > 0
+                    has_variable = pa_senate_reform_level_levies
+                    OR = { var:pa_senate_reform_level_levies = 3 var:pa_senate_reform_level_levies = 5 }
+                }
+                set_variable = { name = pa_senate_reform_proposal_law value = flag:levies }
+                set_variable = { name = pa_senate_reform_proposal_law_id value = 3 }
+                set_variable = { name = pa_senate_reform_proposal_level value = 4 }
+                pa_spqr_submit_reform = yes
+            }
+        }
+    }
+}
+pa_spqr_propose_levies_5 = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    pa_spqr_can_propose > 0
+                    has_variable = pa_senate_reform_level_levies
+                    OR = { var:pa_senate_reform_level_levies = 4 }
+                }
+                set_variable = { name = pa_senate_reform_proposal_law value = flag:levies }
+                set_variable = { name = pa_senate_reform_proposal_law_id value = 3 }
+                set_variable = { name = pa_senate_reform_proposal_level value = 5 }
+                pa_spqr_submit_reform = yes
+            }
+        }
+    }
+}
+pa_spqr_propose_citizenship_1 = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    pa_spqr_can_propose > 0
+                    has_variable = pa_senate_reform_level_citizenship
+                    OR = { var:pa_senate_reform_level_citizenship = 2 }
+                }
+                set_variable = { name = pa_senate_reform_proposal_law value = flag:citizenship }
+                set_variable = { name = pa_senate_reform_proposal_law_id value = 2 }
+                set_variable = { name = pa_senate_reform_proposal_level value = 1 }
+                pa_spqr_submit_reform = yes
+            }
+        }
+    }
+}
+pa_spqr_propose_citizenship_2 = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    pa_spqr_can_propose > 0
+                    has_variable = pa_senate_reform_level_citizenship
+                    OR = { var:pa_senate_reform_level_citizenship = 1 var:pa_senate_reform_level_citizenship = 3 }
+                }
+                set_variable = { name = pa_senate_reform_proposal_law value = flag:citizenship }
+                set_variable = { name = pa_senate_reform_proposal_law_id value = 2 }
+                set_variable = { name = pa_senate_reform_proposal_level value = 2 }
+                pa_spqr_submit_reform = yes
+            }
+        }
+    }
+}
+pa_spqr_propose_citizenship_3 = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    pa_spqr_can_propose > 0
+                    has_variable = pa_senate_reform_level_citizenship
+                    OR = { var:pa_senate_reform_level_citizenship = 2 var:pa_senate_reform_level_citizenship = 4 }
+                }
+                set_variable = { name = pa_senate_reform_proposal_law value = flag:citizenship }
+                set_variable = { name = pa_senate_reform_proposal_law_id value = 2 }
+                set_variable = { name = pa_senate_reform_proposal_level value = 3 }
+                pa_spqr_submit_reform = yes
+            }
+        }
+    }
+}
+pa_spqr_propose_citizenship_4 = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    pa_spqr_can_propose > 0
+                    has_variable = pa_senate_reform_level_citizenship
+                    OR = { var:pa_senate_reform_level_citizenship = 3 var:pa_senate_reform_level_citizenship = 5 }
+                }
+                set_variable = { name = pa_senate_reform_proposal_law value = flag:citizenship }
+                set_variable = { name = pa_senate_reform_proposal_law_id value = 2 }
+                set_variable = { name = pa_senate_reform_proposal_level value = 4 }
+                pa_spqr_submit_reform = yes
+            }
+        }
+    }
+}
+pa_spqr_propose_citizenship_5 = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    pa_spqr_can_propose > 0
+                    has_variable = pa_senate_reform_level_citizenship
+                    OR = { var:pa_senate_reform_level_citizenship = 4 }
+                }
+                set_variable = { name = pa_senate_reform_proposal_law value = flag:citizenship }
+                set_variable = { name = pa_senate_reform_proposal_law_id value = 2 }
+                set_variable = { name = pa_senate_reform_proposal_level value = 5 }
+                pa_spqr_submit_reform = yes
+            }
+        }
+    }
+}
+pa_spqr_propose_colonies_1 = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    pa_spqr_can_propose > 0
+                    has_variable = pa_senate_reform_level_colonies
+                    OR = { var:pa_senate_reform_level_colonies = 2 }
+                }
+                set_variable = { name = pa_senate_reform_proposal_law value = flag:colonies }
+                set_variable = { name = pa_senate_reform_proposal_law_id value = 5 }
+                set_variable = { name = pa_senate_reform_proposal_level value = 1 }
+                pa_spqr_submit_reform = yes
+            }
+        }
+    }
+}
+pa_spqr_propose_colonies_2 = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    pa_spqr_can_propose > 0
+                    has_variable = pa_senate_reform_level_colonies
+                    OR = { var:pa_senate_reform_level_colonies = 1 var:pa_senate_reform_level_colonies = 3 }
+                }
+                set_variable = { name = pa_senate_reform_proposal_law value = flag:colonies }
+                set_variable = { name = pa_senate_reform_proposal_law_id value = 5 }
+                set_variable = { name = pa_senate_reform_proposal_level value = 2 }
+                pa_spqr_submit_reform = yes
+            }
+        }
+    }
+}
+pa_spqr_propose_colonies_3 = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    pa_spqr_can_propose > 0
+                    has_variable = pa_senate_reform_level_colonies
+                    OR = { var:pa_senate_reform_level_colonies = 2 var:pa_senate_reform_level_colonies = 4 }
+                }
+                set_variable = { name = pa_senate_reform_proposal_law value = flag:colonies }
+                set_variable = { name = pa_senate_reform_proposal_law_id value = 5 }
+                set_variable = { name = pa_senate_reform_proposal_level value = 3 }
+                pa_spqr_submit_reform = yes
+            }
+        }
+    }
+}
+pa_spqr_propose_colonies_4 = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    pa_spqr_can_propose > 0
+                    has_variable = pa_senate_reform_level_colonies
+                    OR = { var:pa_senate_reform_level_colonies = 3 var:pa_senate_reform_level_colonies = 5 }
+                }
+                set_variable = { name = pa_senate_reform_proposal_law value = flag:colonies }
+                set_variable = { name = pa_senate_reform_proposal_law_id value = 5 }
+                set_variable = { name = pa_senate_reform_proposal_level value = 4 }
+                pa_spqr_submit_reform = yes
+            }
+        }
+    }
+}
+pa_spqr_propose_colonies_5 = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    pa_spqr_can_propose > 0
+                    has_variable = pa_senate_reform_level_colonies
+                    OR = { var:pa_senate_reform_level_colonies = 4 }
+                }
+                set_variable = { name = pa_senate_reform_proposal_law value = flag:colonies }
+                set_variable = { name = pa_senate_reform_proposal_law_id value = 5 }
+                set_variable = { name = pa_senate_reform_proposal_level value = 5 }
+                pa_spqr_submit_reform = yes
+            }
+        }
+    }
+}
+pa_spqr_propose_courts_1 = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    pa_spqr_can_propose > 0
+                    has_variable = pa_senate_reform_level_courts
+                    OR = { var:pa_senate_reform_level_courts = 2 }
+                }
+                set_variable = { name = pa_senate_reform_proposal_law value = flag:courts }
+                set_variable = { name = pa_senate_reform_proposal_law_id value = 7 }
+                set_variable = { name = pa_senate_reform_proposal_level value = 1 }
+                pa_spqr_submit_reform = yes
+            }
+        }
+    }
+}
+pa_spqr_propose_courts_2 = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    pa_spqr_can_propose > 0
+                    has_variable = pa_senate_reform_level_courts
+                    OR = { var:pa_senate_reform_level_courts = 1 var:pa_senate_reform_level_courts = 3 }
+                }
+                set_variable = { name = pa_senate_reform_proposal_law value = flag:courts }
+                set_variable = { name = pa_senate_reform_proposal_law_id value = 7 }
+                set_variable = { name = pa_senate_reform_proposal_level value = 2 }
+                pa_spqr_submit_reform = yes
+            }
+        }
+    }
+}
+pa_spqr_propose_courts_3 = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    pa_spqr_can_propose > 0
+                    has_variable = pa_senate_reform_level_courts
+                    OR = { var:pa_senate_reform_level_courts = 2 var:pa_senate_reform_level_courts = 4 }
+                }
+                set_variable = { name = pa_senate_reform_proposal_law value = flag:courts }
+                set_variable = { name = pa_senate_reform_proposal_law_id value = 7 }
+                set_variable = { name = pa_senate_reform_proposal_level value = 3 }
+                pa_spqr_submit_reform = yes
+            }
+        }
+    }
+}
+pa_spqr_propose_courts_4 = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    pa_spqr_can_propose > 0
+                    has_variable = pa_senate_reform_level_courts
+                    OR = { var:pa_senate_reform_level_courts = 3 var:pa_senate_reform_level_courts = 5 }
+                }
+                set_variable = { name = pa_senate_reform_proposal_law value = flag:courts }
+                set_variable = { name = pa_senate_reform_proposal_law_id value = 7 }
+                set_variable = { name = pa_senate_reform_proposal_level value = 4 }
+                pa_spqr_submit_reform = yes
+            }
+        }
+    }
+}
+pa_spqr_propose_courts_5 = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    pa_spqr_can_propose > 0
+                    has_variable = pa_senate_reform_level_courts
+                    OR = { var:pa_senate_reform_level_courts = 4 }
+                }
+                set_variable = { name = pa_senate_reform_proposal_law value = flag:courts }
+                set_variable = { name = pa_senate_reform_proposal_law_id value = 7 }
+                set_variable = { name = pa_senate_reform_proposal_level value = 5 }
+                pa_spqr_submit_reform = yes
+            }
+        }
+    }
+}
+pa_spqr_propose_provincial_1 = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    pa_spqr_can_propose > 0
+                    has_variable = pa_senate_reform_level_provincial
+                    OR = { var:pa_senate_reform_level_provincial = 2 }
+                }
+                set_variable = { name = pa_senate_reform_proposal_law value = flag:provincial }
+                set_variable = { name = pa_senate_reform_proposal_law_id value = 1 }
+                set_variable = { name = pa_senate_reform_proposal_level value = 1 }
+                pa_spqr_submit_reform = yes
+            }
+        }
+    }
+}
+pa_spqr_propose_provincial_2 = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    pa_spqr_can_propose > 0
+                    has_variable = pa_senate_reform_level_provincial
+                    OR = { var:pa_senate_reform_level_provincial = 1 var:pa_senate_reform_level_provincial = 3 }
+                }
+                set_variable = { name = pa_senate_reform_proposal_law value = flag:provincial }
+                set_variable = { name = pa_senate_reform_proposal_law_id value = 1 }
+                set_variable = { name = pa_senate_reform_proposal_level value = 2 }
+                pa_spqr_submit_reform = yes
+            }
+        }
+    }
+}
+pa_spqr_propose_provincial_3 = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    pa_spqr_can_propose > 0
+                    has_variable = pa_senate_reform_level_provincial
+                    OR = { var:pa_senate_reform_level_provincial = 2 var:pa_senate_reform_level_provincial = 4 }
+                }
+                set_variable = { name = pa_senate_reform_proposal_law value = flag:provincial }
+                set_variable = { name = pa_senate_reform_proposal_law_id value = 1 }
+                set_variable = { name = pa_senate_reform_proposal_level value = 3 }
+                pa_spqr_submit_reform = yes
+            }
+        }
+    }
+}
+pa_spqr_propose_provincial_4 = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    pa_spqr_can_propose > 0
+                    has_variable = pa_senate_reform_level_provincial
+                    OR = { var:pa_senate_reform_level_provincial = 3 var:pa_senate_reform_level_provincial = 5 }
+                }
+                set_variable = { name = pa_senate_reform_proposal_law value = flag:provincial }
+                set_variable = { name = pa_senate_reform_proposal_law_id value = 1 }
+                set_variable = { name = pa_senate_reform_proposal_level value = 4 }
+                pa_spqr_submit_reform = yes
+            }
+        }
+    }
+}
+pa_spqr_propose_provincial_5 = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    pa_spqr_can_propose > 0
+                    has_variable = pa_senate_reform_level_provincial
+                    OR = { var:pa_senate_reform_level_provincial = 4 }
+                }
+                set_variable = { name = pa_senate_reform_proposal_law value = flag:provincial }
+                set_variable = { name = pa_senate_reform_proposal_law_id value = 1 }
+                set_variable = { name = pa_senate_reform_proposal_level value = 5 }
+                pa_spqr_submit_reform = yes
+            }
+        }
+    }
+}
+pa_spqr_propose_religion_1 = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    pa_spqr_can_propose > 0
+                    has_variable = pa_senate_reform_level_religion
+                    OR = { var:pa_senate_reform_level_religion = 2 }
+                }
+                set_variable = { name = pa_senate_reform_proposal_law value = flag:religion }
+                set_variable = { name = pa_senate_reform_proposal_law_id value = 6 }
+                set_variable = { name = pa_senate_reform_proposal_level value = 1 }
+                pa_spqr_submit_reform = yes
+            }
+        }
+    }
+}
+pa_spqr_propose_religion_2 = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    pa_spqr_can_propose > 0
+                    has_variable = pa_senate_reform_level_religion
+                    OR = { var:pa_senate_reform_level_religion = 1 var:pa_senate_reform_level_religion = 3 }
+                }
+                set_variable = { name = pa_senate_reform_proposal_law value = flag:religion }
+                set_variable = { name = pa_senate_reform_proposal_law_id value = 6 }
+                set_variable = { name = pa_senate_reform_proposal_level value = 2 }
+                pa_spqr_submit_reform = yes
+            }
+        }
+    }
+}
+pa_spqr_propose_religion_3 = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    pa_spqr_can_propose > 0
+                    has_variable = pa_senate_reform_level_religion
+                    OR = { var:pa_senate_reform_level_religion = 2 var:pa_senate_reform_level_religion = 4 }
+                }
+                set_variable = { name = pa_senate_reform_proposal_law value = flag:religion }
+                set_variable = { name = pa_senate_reform_proposal_law_id value = 6 }
+                set_variable = { name = pa_senate_reform_proposal_level value = 3 }
+                pa_spqr_submit_reform = yes
+            }
+        }
+    }
+}
+pa_spqr_propose_religion_4 = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    pa_spqr_can_propose > 0
+                    has_variable = pa_senate_reform_level_religion
+                    OR = { var:pa_senate_reform_level_religion = 3 var:pa_senate_reform_level_religion = 5 }
+                }
+                set_variable = { name = pa_senate_reform_proposal_law value = flag:religion }
+                set_variable = { name = pa_senate_reform_proposal_law_id value = 6 }
+                set_variable = { name = pa_senate_reform_proposal_level value = 4 }
+                pa_spqr_submit_reform = yes
+            }
+        }
+    }
+}
+pa_spqr_propose_religion_5 = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    pa_spqr_can_propose > 0
+                    has_variable = pa_senate_reform_level_religion
+                    OR = { var:pa_senate_reform_level_religion = 4 }
+                }
+                set_variable = { name = pa_senate_reform_proposal_law value = flag:religion }
+                set_variable = { name = pa_senate_reform_proposal_law_id value = 6 }
+                set_variable = { name = pa_senate_reform_proposal_level value = 5 }
+                pa_spqr_submit_reform = yes
+            }
+        }
+    }
+}
+pa_spqr_propose_roads_1 = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    pa_spqr_can_propose > 0
+                    has_variable = pa_senate_reform_level_roads
+                    OR = { var:pa_senate_reform_level_roads = 2 }
+                }
+                set_variable = { name = pa_senate_reform_proposal_law value = flag:roads }
+                set_variable = { name = pa_senate_reform_proposal_law_id value = 8 }
+                set_variable = { name = pa_senate_reform_proposal_level value = 1 }
+                pa_spqr_submit_reform = yes
+            }
+        }
+    }
+}
+pa_spqr_propose_roads_2 = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    pa_spqr_can_propose > 0
+                    has_variable = pa_senate_reform_level_roads
+                    OR = { var:pa_senate_reform_level_roads = 1 var:pa_senate_reform_level_roads = 3 }
+                }
+                set_variable = { name = pa_senate_reform_proposal_law value = flag:roads }
+                set_variable = { name = pa_senate_reform_proposal_law_id value = 8 }
+                set_variable = { name = pa_senate_reform_proposal_level value = 2 }
+                pa_spqr_submit_reform = yes
+            }
+        }
+    }
+}
+pa_spqr_propose_roads_3 = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    pa_spqr_can_propose > 0
+                    has_variable = pa_senate_reform_level_roads
+                    OR = { var:pa_senate_reform_level_roads = 2 var:pa_senate_reform_level_roads = 4 }
+                }
+                set_variable = { name = pa_senate_reform_proposal_law value = flag:roads }
+                set_variable = { name = pa_senate_reform_proposal_law_id value = 8 }
+                set_variable = { name = pa_senate_reform_proposal_level value = 3 }
+                pa_spqr_submit_reform = yes
+            }
+        }
+    }
+}
+pa_spqr_propose_roads_4 = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    pa_spqr_can_propose > 0
+                    has_variable = pa_senate_reform_level_roads
+                    OR = { var:pa_senate_reform_level_roads = 3 var:pa_senate_reform_level_roads = 5 }
+                }
+                set_variable = { name = pa_senate_reform_proposal_law value = flag:roads }
+                set_variable = { name = pa_senate_reform_proposal_law_id value = 8 }
+                set_variable = { name = pa_senate_reform_proposal_level value = 4 }
+                pa_spqr_submit_reform = yes
+            }
+        }
+    }
+}
+pa_spqr_propose_roads_5 = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    pa_spqr_can_propose > 0
+                    has_variable = pa_senate_reform_level_roads
+                    OR = { var:pa_senate_reform_level_roads = 4 }
+                }
+                set_variable = { name = pa_senate_reform_proposal_law value = flag:roads }
+                set_variable = { name = pa_senate_reform_proposal_law_id value = 8 }
+                set_variable = { name = pa_senate_reform_proposal_level value = 5 }
+                pa_spqr_submit_reform = yes
+            }
+        }
+    }
+}
+pa_spqr_propose_tribute_1 = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    pa_spqr_can_propose > 0
+                    has_variable = pa_senate_reform_level_tribute
+                    OR = { var:pa_senate_reform_level_tribute = 2 }
+                }
+                set_variable = { name = pa_senate_reform_proposal_law value = flag:tribute }
+                set_variable = { name = pa_senate_reform_proposal_law_id value = 4 }
+                set_variable = { name = pa_senate_reform_proposal_level value = 1 }
+                pa_spqr_submit_reform = yes
+            }
+        }
+    }
+}
+pa_spqr_propose_tribute_2 = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    pa_spqr_can_propose > 0
+                    has_variable = pa_senate_reform_level_tribute
+                    OR = { var:pa_senate_reform_level_tribute = 1 var:pa_senate_reform_level_tribute = 3 }
+                }
+                set_variable = { name = pa_senate_reform_proposal_law value = flag:tribute }
+                set_variable = { name = pa_senate_reform_proposal_law_id value = 4 }
+                set_variable = { name = pa_senate_reform_proposal_level value = 2 }
+                pa_spqr_submit_reform = yes
+            }
+        }
+    }
+}
+pa_spqr_propose_tribute_3 = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    pa_spqr_can_propose > 0
+                    has_variable = pa_senate_reform_level_tribute
+                    OR = { var:pa_senate_reform_level_tribute = 2 var:pa_senate_reform_level_tribute = 4 }
+                }
+                set_variable = { name = pa_senate_reform_proposal_law value = flag:tribute }
+                set_variable = { name = pa_senate_reform_proposal_law_id value = 4 }
+                set_variable = { name = pa_senate_reform_proposal_level value = 3 }
+                pa_spqr_submit_reform = yes
+            }
+        }
+    }
+}
+pa_spqr_propose_tribute_4 = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    pa_spqr_can_propose > 0
+                    has_variable = pa_senate_reform_level_tribute
+                    OR = { var:pa_senate_reform_level_tribute = 3 var:pa_senate_reform_level_tribute = 5 }
+                }
+                set_variable = { name = pa_senate_reform_proposal_law value = flag:tribute }
+                set_variable = { name = pa_senate_reform_proposal_law_id value = 4 }
+                set_variable = { name = pa_senate_reform_proposal_level value = 4 }
+                pa_spqr_submit_reform = yes
+            }
+        }
+    }
+}
+pa_spqr_propose_tribute_5 = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    pa_spqr_can_propose > 0
+                    has_variable = pa_senate_reform_level_tribute
+                    OR = { var:pa_senate_reform_level_tribute = 4 }
+                }
+                set_variable = { name = pa_senate_reform_proposal_law value = flag:tribute }
+                set_variable = { name = pa_senate_reform_proposal_law_id value = 4 }
+                set_variable = { name = pa_senate_reform_proposal_level value = 5 }
+                pa_spqr_submit_reform = yes
+            }
+        }
+    }
+}
+
+pa_spqr_propose_franchise_1 = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    pa_spqr_can_propose > 0
+                    has_variable = pa_senate_reform_level_franchise
+                    OR = { var:pa_senate_reform_level_franchise = 2 }
+                }
+                set_variable = { name = pa_senate_reform_proposal_law value = flag:franchise }
+                set_variable = { name = pa_senate_reform_proposal_law_id value = 9 }
+                set_variable = { name = pa_senate_reform_proposal_level value = 1 }
+                pa_spqr_submit_reform = yes
+            }
+        }
+    }
+}
+pa_spqr_propose_franchise_2 = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    pa_spqr_can_propose > 0
+                    has_variable = pa_senate_reform_level_franchise
+                    OR = { var:pa_senate_reform_level_franchise = 1 var:pa_senate_reform_level_franchise = 3 }
+                }
+                set_variable = { name = pa_senate_reform_proposal_law value = flag:franchise }
+                set_variable = { name = pa_senate_reform_proposal_law_id value = 9 }
+                set_variable = { name = pa_senate_reform_proposal_level value = 2 }
+                pa_spqr_submit_reform = yes
+            }
+        }
+    }
+}
+pa_spqr_propose_franchise_3 = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    pa_spqr_can_propose > 0
+                    has_variable = pa_senate_reform_level_franchise
+                    OR = { var:pa_senate_reform_level_franchise = 2 var:pa_senate_reform_level_franchise = 4 }
+                }
+                set_variable = { name = pa_senate_reform_proposal_law value = flag:franchise }
+                set_variable = { name = pa_senate_reform_proposal_law_id value = 9 }
+                set_variable = { name = pa_senate_reform_proposal_level value = 3 }
+                pa_spqr_submit_reform = yes
+            }
+        }
+    }
+}
+pa_spqr_propose_franchise_4 = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    pa_spqr_can_propose > 0
+                    has_variable = pa_senate_reform_level_franchise
+                    OR = { var:pa_senate_reform_level_franchise = 3 var:pa_senate_reform_level_franchise = 5 }
+                }
+                set_variable = { name = pa_senate_reform_proposal_law value = flag:franchise }
+                set_variable = { name = pa_senate_reform_proposal_law_id value = 9 }
+                set_variable = { name = pa_senate_reform_proposal_level value = 4 }
+                pa_spqr_submit_reform = yes
+            }
+        }
+    }
+}
+pa_spqr_propose_franchise_5 = {
+    effect = {
+        root = {
+            if = {
+                limit = {
+                    pa_spqr_can_propose > 0
+                    has_variable = pa_senate_reform_level_franchise
+                    OR = { var:pa_senate_reform_level_franchise = 4 }
+                }
+                set_variable = { name = pa_senate_reform_proposal_law value = flag:franchise }
+                set_variable = { name = pa_senate_reform_proposal_law_id value = 9 }
+                set_variable = { name = pa_senate_reform_proposal_level value = 5 }
+                pa_spqr_submit_reform = yes
+            }
+        }
+    }
+}

@@ -17,21 +17,17 @@ pa_roman_election.1 = {
 		set_variable = { name = pa_consular_election_recent value = yes days = 15 }
 		set_variable = { name = pa_consular_election_pending value = yes days = 5 }
 		remove_variable = pa_consular_election_failed
-		# The election uses the most recently published forecast, rather than
-		# a separately sampled candidate order. Refresh only if it became invalid.
-		if = {
-			limit = { NOT = { var:pa_forecast_first ?= { is_alive = yes is_adult = yes is_female = no age_in_years >= 30 owner = c:ROM NOT = { has_variable = pa_senate_consul_reentry_ban } NAND = { exists = c:ROM.ruler this = c:ROM.ruler } NAND = { exists = c:ROM.var:pa_senate_co_consul this = c:ROM.var:pa_senate_co_consul } } var:pa_forecast_second ?= { is_alive = yes is_adult = yes is_female = no age_in_years >= 30 owner = c:ROM NOT = { has_variable = pa_senate_consul_reentry_ban } NAND = { exists = c:ROM.ruler this = c:ROM.ruler } NAND = { exists = c:ROM.var:pa_senate_co_consul this = c:ROM.var:pa_senate_co_consul } } } }
-			pa_roman_refresh_consular_forecast = yes
-		}
+		# Recount every city pop and recheck all five candidates on election day.
+		pa_roman_refresh_consular_forecast = yes
 		remove_variable = pa_consular_first
 		remove_variable = pa_consular_second
 		if = {
-			limit = { var:pa_forecast_first ?= { is_alive = yes is_adult = yes is_female = no age_in_years >= 30 owner = c:ROM NOT = { has_variable = pa_senate_consul_reentry_ban } NAND = { exists = c:ROM.ruler this = c:ROM.ruler } NAND = { exists = c:ROM.var:pa_senate_co_consul this = c:ROM.var:pa_senate_co_consul } NOT = { this = c:ROM.var:pa_forecast_second } } var:pa_forecast_second ?= { is_alive = yes is_adult = yes is_female = no age_in_years >= 30 owner = c:ROM NOT = { has_variable = pa_senate_consul_reentry_ban } NAND = { exists = c:ROM.ruler this = c:ROM.ruler } NAND = { exists = c:ROM.var:pa_senate_co_consul this = c:ROM.var:pa_senate_co_consul } } }
+			limit = { var:pa_people_total > 0 has_variable = pa_forecast_first has_variable = pa_forecast_second var:pa_forecast_second_score > 0 var:pa_forecast_first ?= { is_alive = yes is_adult = yes is_female = no age_in_years >= 30 owner = c:ROM NOT = { has_variable = pa_senate_consul_reentry_ban } NAND = { exists = c:ROM.ruler this = c:ROM.ruler } NAND = { exists = c:ROM.var:pa_senate_co_consul this = c:ROM.var:pa_senate_co_consul } NOT = { this = c:ROM.var:pa_forecast_second } } var:pa_forecast_second ?= { is_alive = yes is_adult = yes is_female = no age_in_years >= 30 owner = c:ROM NOT = { has_variable = pa_senate_consul_reentry_ban } NAND = { exists = c:ROM.ruler this = c:ROM.ruler } NAND = { exists = c:ROM.var:pa_senate_co_consul this = c:ROM.var:pa_senate_co_consul } } }
 			set_variable = { name = pa_consular_first value = var:pa_forecast_first }
 			set_variable = { name = pa_consular_second value = var:pa_forecast_second }
 			set_variable = { name = pa_consular_first_score value = var:pa_forecast_first_score }
 			set_variable = { name = pa_consular_second_score value = var:pa_forecast_second_score }
-			error_log = "PA_CONSUL_DIAG election uses published forecast"
+			error_log = "PA_CONSUL_DIAG Rome city popular vote ranked two candidates"
 		}
 		if = {
 			limit = { has_variable = pa_consular_first has_variable = pa_consular_second }
@@ -49,7 +45,7 @@ pa_roman_election.2 = {
 	title = empty_text
 	immediate = {
 		if = {
-			limit = { tag = ROM NOT = { pa_roman_is_dictatorship = yes } succession_law ?= heir_selection:pa_roman_consular_election var:pa_consular_first ?= { is_alive = yes is_female = no age_in_years >= 30 owner = c:ROM NOT = { has_variable = pa_senate_consul_reentry_ban } NAND = { exists = c:ROM.var:pa_senate_co_consul this = c:ROM.var:pa_senate_co_consul } NOT = { this = c:ROM.var:pa_consular_second } } var:pa_consular_second ?= { is_alive = yes is_female = no age_in_years >= 30 owner = c:ROM NOT = { has_variable = pa_senate_consul_reentry_ban } NAND = { exists = c:ROM.ruler this = c:ROM.ruler } NAND = { exists = c:ROM.var:pa_senate_co_consul this = c:ROM.var:pa_senate_co_consul } } }
+			limit = { tag = ROM owns = location:rome NOT = { pa_roman_is_dictatorship = yes } succession_law ?= heir_selection:pa_roman_consular_election var:pa_consular_first ?= { is_alive = yes NOT = { modifier:blocked_from_being_ruler = yes } is_female = no age_in_years >= 30 owner = c:ROM NOT = { has_variable = pa_senate_consul_reentry_ban } NAND = { exists = c:ROM.var:pa_senate_co_consul this = c:ROM.var:pa_senate_co_consul } NOT = { this = c:ROM.var:pa_consular_second } } var:pa_consular_second ?= { is_alive = yes NOT = { modifier:blocked_from_being_ruler = yes } is_female = no age_in_years >= 30 owner = c:ROM NOT = { has_variable = pa_senate_consul_reentry_ban } NAND = { exists = c:ROM.ruler this = c:ROM.ruler } NAND = { exists = c:ROM.var:pa_senate_co_consul this = c:ROM.var:pa_senate_co_consul } } }
 			save_scope_as = pa_consular_diag_country
 			var:pa_senate_co_consul ?= { save_scope_as = pa_outgoing_co_consul }
 			if = { limit = { NOT = { ruler ?= { this = c:ROM.var:pa_consular_first } } } set_new_ruler = var:pa_consular_first }

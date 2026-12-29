@@ -13,8 +13,6 @@ pa_roman_consular_election_dispatch = {
 pa_senate_monthly_pulse = {
     trigger = { tag = ROM government_type = government_type:republic exists = ruler }
     effect = {
-		# Give the Senate federation laws their balanced starting level.
-		pa_senate_initialize_reform_laws = yes
 		# Six monthly checks while at war unlock the emergency proposal.
 		if = {
 			limit = { at_war = yes }
@@ -59,6 +57,8 @@ pa_senate_monthly_pulse = {
 			limit = { NOT = { has_special_status_in_international_organization = { type = special_status:pa_senate_roman_citizens international_organization = international_organization:pa_roman_senate } } }
 			international_organization:pa_roman_senate = { international_organization_add_special_status = { type = special_status:pa_senate_roman_citizens country = root } }
 		}
+		# Give the Senate federation laws their balanced starting level.
+		pa_senate_initialize_reform_laws = yes
 		# No foreign country can hold a Senate seat. Join and invite actions are
 		# already hidden, but this guards against scripted joins and old saves.
 		international_organization:pa_roman_senate = {
@@ -170,62 +170,6 @@ pa_senate_monthly_pulse = {
 			change_variable = { name = pa_senate_boni_approval subtract = 0.05 min = 0 }
 			change_variable = { name = pa_senate_populares_approval subtract = 0.05 min = 0 }
 		}
-		# Record the elected consul. When a new term begins, appoint a co-consul
-		# from the strongest eligible Senate family that did not win the office.
-		# Repair older saves with an ineligible ruler through the same election.
-		if = {
-			limit = { ruler ?= { OR = { is_female = yes age_in_years < 30 } } succession_law ?= heir_selection:pa_roman_consular_election NOT = { has_variable = pa_consular_election_pending } NOT = { has_variable = pa_consular_retry_wait } }
-			set_variable = { name = pa_consular_retry_wait value = yes days = 30 }
-			trigger_event_silently = pa_roman_election.1
-		}
-		if = {
-			limit = { NOT = { pa_roman_is_dictatorship = yes } NOT = { has_variable = pa_restoration_election_in_progress } NOT = { has_variable = pa_consular_election_pending } NOT = { var:pa_senate_primary_consul ?= { this = c:ROM.ruler } } }
-			if = { limit = { has_variable = pa_senate_primary_consul } var:pa_senate_co_consul ?= { set_variable = { name = pa_senate_consul_reentry_ban value = yes years = 10 } } }
-			set_variable = { name = pa_senate_primary_consul value = ruler }
-			remove_variable = pa_senate_co_consul
-			# The runner-up faction supplies the co-consul.  A ruler whose dynasty
-			# is outside the three current party families uses the leading faction
-			# as a documented fallback rather than pretending a second result exists.
-			if = {
-				limit = { var:pa_senate_optimates_leader ?= { dynasty = c:ROM.ruler.dynasty } var:pa_senate_boni_seats >= var:pa_senate_populares_seats var:pa_senate_boni_leader ?= { is_alive = yes this != c:ROM.ruler is_female = no age_in_years >= 30 NOT = { has_variable = pa_senate_consul_reentry_ban } } }
-				set_variable = { name = pa_senate_co_consul value = var:pa_senate_boni_leader }
-			}
-			else_if = {
-				limit = { var:pa_senate_optimates_leader ?= { dynasty = c:ROM.ruler.dynasty } var:pa_senate_populares_leader ?= { is_alive = yes this != c:ROM.ruler is_female = no age_in_years >= 30 NOT = { has_variable = pa_senate_consul_reentry_ban } } }
-				set_variable = { name = pa_senate_co_consul value = var:pa_senate_populares_leader }
-			}
-			else_if = {
-				limit = { var:pa_senate_boni_leader ?= { dynasty = c:ROM.ruler.dynasty } var:pa_senate_optimates_seats >= var:pa_senate_populares_seats var:pa_senate_optimates_leader ?= { is_alive = yes this != c:ROM.ruler is_female = no age_in_years >= 30 NOT = { has_variable = pa_senate_consul_reentry_ban } } }
-				set_variable = { name = pa_senate_co_consul value = var:pa_senate_optimates_leader }
-			}
-			else_if = {
-				limit = { var:pa_senate_boni_leader ?= { dynasty = c:ROM.ruler.dynasty } var:pa_senate_populares_leader ?= { is_alive = yes this != c:ROM.ruler is_female = no age_in_years >= 30 NOT = { has_variable = pa_senate_consul_reentry_ban } } }
-				set_variable = { name = pa_senate_co_consul value = var:pa_senate_populares_leader }
-			}
-			else_if = {
-				limit = { var:pa_senate_populares_leader ?= { dynasty = c:ROM.ruler.dynasty } var:pa_senate_optimates_seats >= var:pa_senate_boni_seats var:pa_senate_optimates_leader ?= { is_alive = yes this != c:ROM.ruler is_female = no age_in_years >= 30 NOT = { has_variable = pa_senate_consul_reentry_ban } } }
-				set_variable = { name = pa_senate_co_consul value = var:pa_senate_optimates_leader }
-			}
-			else_if = {
-				limit = { var:pa_senate_populares_leader ?= { dynasty = c:ROM.ruler.dynasty } var:pa_senate_boni_leader ?= { is_alive = yes this != c:ROM.ruler is_female = no age_in_years >= 30 NOT = { has_variable = pa_senate_consul_reentry_ban } } }
-				set_variable = { name = pa_senate_co_consul value = var:pa_senate_boni_leader }
-			}
-			else_if = {
-				limit = { var:pa_senate_optimates_seats >= var:pa_senate_boni_seats var:pa_senate_optimates_seats >= var:pa_senate_populares_seats var:pa_senate_optimates_leader ?= { is_alive = yes this != c:ROM.ruler is_female = no age_in_years >= 30 NOT = { has_variable = pa_senate_consul_reentry_ban } } }
-				set_variable = { name = pa_senate_co_consul value = var:pa_senate_optimates_leader }
-			}
-			else_if = {
-				limit = { var:pa_senate_boni_seats >= var:pa_senate_populares_seats var:pa_senate_boni_leader ?= { is_alive = yes this != c:ROM.ruler is_female = no age_in_years >= 30 NOT = { has_variable = pa_senate_consul_reentry_ban } } }
-				set_variable = { name = pa_senate_co_consul value = var:pa_senate_boni_leader }
-			}
-			else_if = {
-				limit = { var:pa_senate_populares_leader ?= { is_alive = yes this != c:ROM.ruler is_female = no age_in_years >= 30 NOT = { has_variable = pa_senate_consul_reentry_ban } } }
-				set_variable = { name = pa_senate_co_consul value = var:pa_senate_populares_leader }
-			}
-			else = {
-				random_character = { limit = { owner = root is_alive = yes is_adult = yes this != c:ROM.ruler is_female = no age_in_years >= 30 NOT = { has_variable = pa_senate_consul_reentry_ban } } root = { set_variable = { name = pa_senate_co_consul value = prev } } }
-			}
-		}
         # Migration for Senate saves created before the membership-capacity system.
         if = { limit = { NOT = { has_variable = pa_senate_size } } set_variable = { name = pa_senate_size value = 300 } }
         if = { limit = { NOT = { has_variable = pa_senate_pass_threshold } } set_variable = { name = pa_senate_pass_threshold value = { value = var:pa_senate_size multiply = 51 divide = 100 } } }
@@ -318,21 +262,31 @@ pa_senate_monthly_pulse = {
 				root = { set_variable = { name = pa_senate_populares_leader value = prev } }
 			}
 		}
-		# Save migration and succession repair: an older Senate may have a
-		# primary consul but no second office. Fill it as soon as party leaders
-		# exist, always excluding the mechanical ruler.
+		# Never appoint an unelected colleague to repair a vacancy. Keep valid incumbents
+		# until the annual vote, and route any failed transition back through the ballot.
 		if = {
-			limit = { NOT = { pa_roman_is_dictatorship = yes } NOT = { has_variable = pa_restoration_election_in_progress } NOT = { has_variable = pa_consular_election_pending } NOT = { var:pa_senate_co_consul ?= { is_alive = yes is_female = no age_in_years >= 30 owner = c:ROM this != c:ROM.ruler } } }
-			var:pa_senate_co_consul ?= { if = { limit = { is_alive = yes } set_variable = { name = pa_senate_consul_reentry_ban value = yes years = 10 } } }
-			remove_variable = pa_senate_co_consul
-			if = { limit = { ruler = character:publius_sempronius_sophus character:publius_sulpicius_saverrio ?= { is_alive = yes is_female = no age_in_years >= 30 owner = c:ROM NOT = { has_variable = pa_senate_consul_reentry_ban } } } set_variable = { name = pa_senate_co_consul value = character:publius_sulpicius_saverrio } }
-			else_if = { limit = { var:pa_senate_boni_leader ?= { is_alive = yes this != c:ROM.ruler is_female = no age_in_years >= 30 NOT = { has_variable = pa_senate_consul_reentry_ban } } } set_variable = { name = pa_senate_co_consul value = var:pa_senate_boni_leader } }
-			else_if = { limit = { var:pa_senate_populares_leader ?= { is_alive = yes this != c:ROM.ruler is_female = no age_in_years >= 30 NOT = { has_variable = pa_senate_consul_reentry_ban } } } set_variable = { name = pa_senate_co_consul value = var:pa_senate_populares_leader } }
-			else_if = { limit = { var:pa_senate_optimates_leader ?= { is_alive = yes this != c:ROM.ruler is_female = no age_in_years >= 30 NOT = { has_variable = pa_senate_consul_reentry_ban } } } set_variable = { name = pa_senate_co_consul value = var:pa_senate_optimates_leader } }
-			else = { random_character = { limit = { is_alive = yes is_adult = yes owner = c:ROM this != c:ROM.ruler is_female = no age_in_years >= 30 NOT = { has_variable = pa_senate_consul_reentry_ban } } save_scope_as = pa_eligible_colleague c:ROM = { set_variable = { name = pa_senate_co_consul value = scope:pa_eligible_colleague } } } }
+			limit = {
+				has_variable = pa_senate_initialized
+				succession_law ?= heir_selection:pa_roman_consular_election
+				NOT = { pa_roman_is_dictatorship = yes }
+				NOT = { has_variable = pa_consular_election_pending }
+			}
+			pa_roman_refresh_consular_forecast = yes
+			if = {
+				limit = {
+					var:pa_people_total > 0
+					NOT = { has_variable = pa_consular_retry_wait }
+					NOT = { has_variable = pa_consular_election_recent }
+					OR = {
+						has_variable = pa_consular_election_failed
+						NOT = { var:pa_senate_primary_consul ?= { this = c:ROM.ruler is_alive = yes is_female = no age_in_years >= 30 } }
+						NOT = { var:pa_senate_co_consul ?= { is_alive = yes is_female = no age_in_years >= 30 owner = c:ROM this != c:ROM.ruler } }
+					}
+				}
+				set_variable = { name = pa_consular_retry_wait value = yes days = 30 }
+				trigger_event_silently = pa_roman_election.1
+			}
 		}
-		if = { limit = { has_variable = pa_senate_initialized NOT = { has_variable = pa_consular_election_pending } succession_law ?= heir_selection:pa_roman_consular_election } pa_roman_refresh_consular_forecast = yes }
-		if = { limit = { has_variable = pa_consular_election_failed NOT = { has_variable = pa_consular_election_pending } NOT = { has_variable = pa_consular_retry_wait } succession_law ?= heir_selection:pa_roman_consular_election } set_variable = { name = pa_consular_retry_wait value = yes days = 30 } trigger_event_silently = pa_roman_election.1 }
         # A faction is a family bloc: living adult members of its leader's
         # dynasty are tagged as members and counted every month.
         every_character = {
@@ -412,6 +366,10 @@ pa_senate_monthly_pulse = {
             limit = { var:pa_senate_populares_family_members > var:pa_senate_optimates_family_members var:pa_senate_populares_family_members > var:pa_senate_boni_family_members }
             set_variable = { name = pa_senate_populares_approval value = { value = var:pa_senate_populares_approval add = 0.05 max = 100 } }
         }
+        if = { limit = { NOT = { has_variable = pa_senate_optimates_crisis } } set_variable = { name = pa_senate_optimates_crisis value = 0 } }
+        if = { limit = { NOT = { has_variable = pa_senate_boni_crisis } } set_variable = { name = pa_senate_boni_crisis value = 0 } }
+        if = { limit = { NOT = { has_variable = pa_senate_populares_crisis } } set_variable = { name = pa_senate_populares_crisis value = 0 } }
+        pa_bloc_monthly = yes
         # A major faction that remains at or below 20 approval builds a
         # visible constitutional crisis. Reconciliation steadily lowers it.
         if = { limit = { var:pa_senate_optimates_approval <= 20 var:pa_senate_optimates_seats >= 35 } set_variable = { name = pa_senate_optimates_crisis value = { value = var:pa_senate_optimates_crisis add = 1 max = 12 } } }
@@ -488,80 +446,10 @@ pa_senate_yearly_pulse = {
             18 = { random_character = { limit = { owner = root has_variable = pa_senate_populares_member has_variable = pa_senate_populares_loyalty } remove_variable = pa_senate_populares_loyalty set_variable = pa_senate_populares_dissenter } }
             12 = { random_character = { limit = { owner = root has_variable = pa_senate_populares_member has_variable = pa_senate_populares_dissenter } remove_variable = pa_senate_populares_dissenter set_variable = pa_senate_populares_loyalty } }
         }
-        # Every faction courts every major social group. Existing pop types
-        # determine which coalitions can grow; probability creates tendencies,
-        # never exclusive class ownership of a party.
-        if = {
-            limit = { any_owned_location = { any_pop = { pop_type = pop_type:nobles } } }
-            random_list = { 45 = { change_variable = { name = pa_senate_optimates_social_base add = 1 } change_variable = { name = pa_senate_optimates_noble_support add = 1 } } 35 = { change_variable = { name = pa_senate_boni_social_base add = 1 } change_variable = { name = pa_senate_boni_noble_support add = 1 } } 20 = { change_variable = { name = pa_senate_populares_social_base add = 1 } change_variable = { name = pa_senate_populares_noble_support add = 1 } } }
-        }
-        if = {
-            limit = { any_owned_location = { any_pop = { pop_type = pop_type:burghers } } }
-            random_list = { 25 = { change_variable = { name = pa_senate_optimates_social_base add = 1 } change_variable = { name = pa_senate_optimates_burgher_support add = 1 } } 45 = { change_variable = { name = pa_senate_boni_social_base add = 1 } change_variable = { name = pa_senate_boni_burgher_support add = 1 } } 30 = { change_variable = { name = pa_senate_populares_social_base add = 1 } change_variable = { name = pa_senate_populares_burgher_support add = 1 } } }
-        }
-        if = {
-            limit = { any_owned_location = { any_pop = { pop_type = pop_type:peasants } } }
-            random_list = { 25 = { change_variable = { name = pa_senate_optimates_social_base add = 1 } change_variable = { name = pa_senate_optimates_peasant_support add = 1 } } 30 = { change_variable = { name = pa_senate_boni_social_base add = 1 } change_variable = { name = pa_senate_boni_peasant_support add = 1 } } 45 = { change_variable = { name = pa_senate_populares_social_base add = 1 } change_variable = { name = pa_senate_populares_peasant_support add = 1 } } }
-        }
+        # Estate endorsements now award coalition points on the monthly pulse.
         if = {
             limit = { NOT = { has_variable = pa_senate_election_cooldown } }
-            set_variable = { name = pa_senate_election_opt_score value = { value = var:pa_senate_optimates_approval add = var:pa_senate_optimates_family_members add = var:pa_senate_optimates_office_influence add = var:pa_senate_optimates_campaign add = var:pa_senate_optimates_social_base subtract = var:pa_senate_optimates_defectors } }
-            set_variable = { name = pa_senate_election_boni_score value = { value = var:pa_senate_boni_approval add = var:pa_senate_boni_family_members add = var:pa_senate_boni_office_influence add = var:pa_senate_boni_campaign add = var:pa_senate_boni_social_base subtract = var:pa_senate_boni_defectors } }
-            set_variable = { name = pa_senate_election_pop_score value = { value = var:pa_senate_populares_approval add = var:pa_senate_populares_family_members add = var:pa_senate_populares_office_influence add = var:pa_senate_populares_campaign add = var:pa_senate_populares_social_base subtract = var:pa_senate_populares_defectors } }
-            remove_variable = pa_senate_last_election_optimates
-            remove_variable = pa_senate_last_election_boni
-            remove_variable = pa_senate_last_election_populares
-            var:pa_senate_optimates_leader ?= { remove_variable = pa_senate_party_leader }
-            var:pa_senate_boni_leader ?= { remove_variable = pa_senate_party_leader }
-            var:pa_senate_populares_leader ?= { remove_variable = pa_senate_party_leader }
-            remove_variable = pa_senate_optimates_leader
-            remove_variable = pa_senate_boni_leader
-            remove_variable = pa_senate_populares_leader
-            if = {
-                limit = { var:pa_senate_election_opt_score >= var:pa_senate_election_boni_score var:pa_senate_election_opt_score >= var:pa_senate_election_pop_score }
-                set_variable = pa_senate_last_election_optimates
-                set_variable = { name = pa_senate_last_election_swing value = 5 }
-                if = { limit = { var:pa_senate_election_opt_score >= 90 } set_variable = { name = pa_senate_last_election_swing value = 10 } }
-                else_if = { limit = { var:pa_senate_election_opt_score >= 70 } set_variable = { name = pa_senate_last_election_swing value = 7 } }
-                if = { limit = { var:pa_senate_election_boni_score <= var:pa_senate_election_pop_score var:pa_senate_boni_seats >= var:pa_senate_last_election_swing } change_variable = { name = pa_senate_optimates_seats add = var:pa_senate_last_election_swing } change_variable = { name = pa_senate_boni_seats subtract = var:pa_senate_last_election_swing } }
-                else_if = { limit = { var:pa_senate_populares_seats >= var:pa_senate_last_election_swing } change_variable = { name = pa_senate_optimates_seats add = var:pa_senate_last_election_swing } change_variable = { name = pa_senate_populares_seats subtract = var:pa_senate_last_election_swing } }
-                trigger_event_non_silently = pa_senate.20
-            }
-            else_if = {
-                limit = { var:pa_senate_election_boni_score >= var:pa_senate_election_opt_score var:pa_senate_election_boni_score >= var:pa_senate_election_pop_score }
-                set_variable = pa_senate_last_election_boni
-                set_variable = { name = pa_senate_last_election_swing value = 5 }
-                if = { limit = { var:pa_senate_election_boni_score >= 90 } set_variable = { name = pa_senate_last_election_swing value = 10 } }
-                else_if = { limit = { var:pa_senate_election_boni_score >= 70 } set_variable = { name = pa_senate_last_election_swing value = 7 } }
-                if = { limit = { var:pa_senate_election_opt_score <= var:pa_senate_election_pop_score var:pa_senate_optimates_seats >= var:pa_senate_last_election_swing } change_variable = { name = pa_senate_boni_seats add = var:pa_senate_last_election_swing } change_variable = { name = pa_senate_optimates_seats subtract = var:pa_senate_last_election_swing } }
-                else_if = { limit = { var:pa_senate_populares_seats >= var:pa_senate_last_election_swing } change_variable = { name = pa_senate_boni_seats add = var:pa_senate_last_election_swing } change_variable = { name = pa_senate_populares_seats subtract = var:pa_senate_last_election_swing } }
-                trigger_event_non_silently = pa_senate.21
-            }
-            else = {
-                set_variable = pa_senate_last_election_populares
-                set_variable = { name = pa_senate_last_election_swing value = 5 }
-                if = { limit = { var:pa_senate_election_pop_score >= 90 } set_variable = { name = pa_senate_last_election_swing value = 10 } }
-                else_if = { limit = { var:pa_senate_election_pop_score >= 70 } set_variable = { name = pa_senate_last_election_swing value = 7 } }
-                if = { limit = { var:pa_senate_election_opt_score <= var:pa_senate_election_boni_score var:pa_senate_optimates_seats >= var:pa_senate_last_election_swing } change_variable = { name = pa_senate_populares_seats add = var:pa_senate_last_election_swing } change_variable = { name = pa_senate_optimates_seats subtract = var:pa_senate_last_election_swing } }
-                else_if = { limit = { var:pa_senate_boni_seats >= var:pa_senate_last_election_swing } change_variable = { name = pa_senate_populares_seats add = var:pa_senate_last_election_swing } change_variable = { name = pa_senate_boni_seats subtract = var:pa_senate_last_election_swing } }
-                trigger_event_non_silently = pa_senate.22
-            }
-            set_variable = { name = pa_senate_optimates_campaign value = 0 }
-            set_variable = { name = pa_senate_boni_campaign value = 0 }
-            set_variable = { name = pa_senate_populares_campaign value = 0 }
-            set_variable = { name = pa_senate_optimates_social_base value = 0 }
-            set_variable = { name = pa_senate_boni_social_base value = 0 }
-            set_variable = { name = pa_senate_populares_social_base value = 0 }
-            set_variable = { name = pa_senate_optimates_noble_support value = 0 }
-            set_variable = { name = pa_senate_optimates_burgher_support value = 0 }
-            set_variable = { name = pa_senate_optimates_peasant_support value = 0 }
-            set_variable = { name = pa_senate_boni_noble_support value = 0 }
-            set_variable = { name = pa_senate_boni_burgher_support value = 0 }
-            set_variable = { name = pa_senate_boni_peasant_support value = 0 }
-            set_variable = { name = pa_senate_populares_noble_support value = 0 }
-            set_variable = { name = pa_senate_populares_burgher_support value = 0 }
-            set_variable = { name = pa_senate_populares_peasant_support value = 0 }
-            set_variable = { name = pa_senate_election_cooldown value = yes days = 1825 }
+            pa_senate_run_seat_election = yes
         }
     }
 }
