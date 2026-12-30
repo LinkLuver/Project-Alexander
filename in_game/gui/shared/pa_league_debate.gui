@@ -1,0 +1,540 @@
+﻿# The window of a law debate, on top of the laws tab in a league's window (gui/panels/organization/league.gui): who is for the
+# proposed option and who for another one, with their reasons, and what can be done about those on the other side.
+# The game puts the members it hasn't heard from yet where they would vote now. It works that out once a month
+types LeagueDebate
+{
+	type league_debate = card_common {
+		blockoverride "common_header_icon_texture" {
+			texture = "[GetLawIcon(ResolutionGlue.GetTarget('target').GetLaw.Self)]"
+		}
+
+		blockoverride "common_header_text" {
+			text = "LEAGUE_DEBATE_TITLE"
+		}
+
+		# How much of the year is over. The tooltip is the game's own: the likely result and who hasn't voted yet
+		blockoverride "common_header_extra_right" {
+			widget = {
+				size = { 31 31 }
+				using = bg_circle
+
+				piechart = {
+					size = { 100% 100% }
+					parentanchor = center
+					using = piechart_angles
+
+					icon = {
+						parentanchor = center
+						size = { 70% 70% }
+						texture = "gfx/interface/icons/international_organizations/law_voting.dds"
+						texture_density = 2
+					}
+
+					pieslice = {
+						texture = "gfx/interface/pie_charts/pie_chart_alpha_80.dds"
+						value = "[FixedPointToFloat(ResolutionGlue.GetProgressToDeadline)]"
+						using = color_value_progress_blue
+					}
+
+					pieslice = {
+						texture = "gfx/interface/pie_charts/pie_chart_alpha_80.dds"
+						value = "[Subtract_float('(float)100.0', FixedPointToFloat(ResolutionGlue.GetProgressToDeadline))]"
+						using = color_value_progress_gray
+					}
+
+					using = bg_circle_piechart
+				}
+
+				tooltipwidget = {
+					using = international_organization_resolution_voting_tooltip
+				}
+			}
+		}
+
+		blockoverride "card_common_bottom_margin" {
+			margin = { 8 8 }
+		}
+
+		blockoverride "common_bottom_content" {
+			vbox = {
+				layoutpolicy_horizontal = expanding
+				spacing = 6
+
+				text_multi = {
+					visible = "[InternationalOrganizationsView.GetInternationalOrganization.HasPolicyForLaw(ResolutionGlue.GetTarget('target').GetLaw.Self)]"
+					layoutpolicy_horizontal = expanding
+					size = { -1 30 }
+					autoresize = yes
+					align = left|nobaseline
+					text = "LEAGUE_DEBATE_CHANGE"
+				}
+
+				text_multi = {
+					visible = "[Not(InternationalOrganizationsView.GetInternationalOrganization.HasPolicyForLaw(ResolutionGlue.GetTarget('target').GetLaw.Self))]"
+					layoutpolicy_horizontal = expanding
+					size = { -1 30 }
+					autoresize = yes
+					align = left|nobaseline
+					text = "LEAGUE_DEBATE_FIRST"
+				}
+
+				text_multi = {
+					visible = "[And(Player.IsMemberOfInternationalOrganization(InternationalOrganizationsView.GetInternationalOrganization), EqualTo_CFixedPoint(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('league_shown', InternationalOrganizationsView.GetInternationalOrganization.MakeScope).ScriptValue('league_vote_shown'), '(CFixedPoint)0'))]"
+					layoutpolicy_horizontal = expanding
+					size = { -1 30 }
+					autoresize = yes
+					align = left|nobaseline
+					text = "LEAGUE_DEBATE_CHOOSE"
+				}
+
+				text_multi = {
+					visible = "[EqualTo_CFixedPoint(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('league_shown', InternationalOrganizationsView.GetInternationalOrganization.MakeScope).ScriptValue('league_vote_shown'), '(CFixedPoint)3')]"
+					layoutpolicy_horizontal = expanding
+					size = { -1 30 }
+					autoresize = yes
+					align = left|nobaseline
+					text = "LEAGUE_DEBATE_OTHER"
+				}
+
+				hbox = {
+					layoutpolicy_horizontal = expanding
+					spacing = 8
+
+					# For the proposed option
+					vbox = {
+						layoutpolicy_vertical = expanding
+						minimumsize = { 240 -1 }
+						maximumsize = { 240 -1 }
+						spacing = 4
+
+						targetted_button_regular = {
+							name = "support button"
+							visible = "[And(PdxGuiWidget.IsUberButtonVisible, Player.IsMemberOfInternationalOrganization(InternationalOrganizationsView.GetInternationalOrganization))]"
+							layoutpolicy_horizontal = expanding
+							size = { -1 30 }
+							text = "[SelectLocalization(EqualTo_CFixedPoint(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('league_shown', InternationalOrganizationsView.GetInternationalOrganization.MakeScope).ScriptValue('league_vote_shown'), '(CFixedPoint)1'), 'LEAGUE_DEBATE_SUPPORTED', 'LEAGUE_DEBATE_SUPPORT')]"
+							down = "[EqualTo_CFixedPoint(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('league_shown', InternationalOrganizationsView.GetInternationalOrganization.MakeScope).ScriptValue('league_vote_shown'), '(CFixedPoint)1')]"
+							# Our own vote stays on, or it wouldn't look pressed
+							enabled = "[Or(PdxGuiWidget.IsUberButtonEnabled, EqualTo_CFixedPoint(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('league_shown', InternationalOrganizationsView.GetInternationalOrganization.MakeScope).ScriptValue('league_vote_shown'), '(CFixedPoint)1'))]"
+
+							scripted_action_tooltip = {
+								click_type = left
+								click_mode = single
+								action_name = "policy_vote"
+								proposer = "[ResolutionGlue.GetProposer]"
+								actor = "[InternationalOrganizationsView.GetPlayer]"
+								parameter = {
+									parameter_name = "recipient"
+									parameter_value = "[InternationalOrganizationsView.GetInternationalOrganization]"
+								}
+								parameter = {
+									parameter_name = "target"
+									parameter_value = "[ResolutionGlue.GetTarget('target').GetLaw]"
+								}
+								parameter = {
+									parameter_name = "vote"
+									parameter_value = "[InternationalOrganizationsView.GetInternationalOrganization.MakeScope.GetVariable('io_law_target').GetPolicy]"
+								}
+							}
+						}
+
+						vbox = {
+							layoutpolicy_horizontal = expanding
+							datamodel = "[ResolutionGlue.GetPossibleVotes]"
+							item = {
+								vbox = {
+									visible = "[ObjectsEqual(VoteGlue.GetVoteObject.GetPolicy, InternationalOrganizationsView.GetInternationalOrganization.MakeScope.GetVariable('io_law_target').GetPolicy.Self)]"
+									layoutpolicy_horizontal = expanding
+									spacing = 2
+
+									text_single = {
+										layoutpolicy_horizontal = expanding
+										default_format = "#yellow_titles"
+										text = "LEAGUE_DEBATE_OPTION"
+									}
+
+									vbox = {
+										layoutpolicy_horizontal = expanding
+										spacing = 2
+										datamodel = "[VoteGlue.GetVotes]"
+										item = {
+											league_voter_row = {
+												blockoverride "league_voter_buttons_visible" {
+													visible = "[And(Not(ObjectsEqual(VoterGlue.GetVoter, InternationalOrganizationsView.GetPlayer)), EqualTo_CFixedPoint(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('league_shown', InternationalOrganizationsView.GetInternationalOrganization.MakeScope).ScriptValue('league_vote_shown'), '(CFixedPoint)2'))]"
+												}
+												blockoverride "league_voter_bribe" {
+													scripted_action_tooltip = {
+														click_type = left
+														click_mode = single
+														action_name = "bribe_voter_for_policy"
+														actor = "[InternationalOrganizationsView.GetPlayer]"
+														parameter = {
+															parameter_name = "recipient"
+															parameter_value = "[VoterGlue.GetVoter]"
+														}
+														parameter = {
+															parameter_name = "organization"
+															parameter_value = "[InternationalOrganizationsView.GetInternationalOrganization]"
+														}
+														parameter = {
+															parameter_name = "law"
+															parameter_value = "[ResolutionGlue.GetTarget('target')]"
+														}
+														parameter = {
+															parameter_name = "policy"
+															parameter_value = "[InternationalOrganizationsView.GetInternationalOrganization.MakeScope.GetVariable('io_current_law').GetPolicy]"
+														}
+													}
+												}
+											}
+										}
+									}
+								}
+							}
+						}
+
+						expand = {}
+					}
+
+					# For another option. "No" is a vote for the option in force, so a law without one has no such button. The other options
+					# can only be voted for in the game's own list of laws, below this card
+					vbox = {
+						layoutpolicy_vertical = expanding
+						minimumsize = { 240 -1 }
+						maximumsize = { 240 -1 }
+						spacing = 4
+
+						targetted_button_regular = {
+							name = "oppose button"
+							visible = "[And3(PdxGuiWidget.IsUberButtonVisible, Player.IsMemberOfInternationalOrganization(InternationalOrganizationsView.GetInternationalOrganization), InternationalOrganizationsView.GetInternationalOrganization.HasPolicyForLaw(ResolutionGlue.GetTarget('target').GetLaw.Self))]"
+							layoutpolicy_horizontal = expanding
+							size = { -1 30 }
+							text = "[SelectLocalization(EqualTo_CFixedPoint(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('league_shown', InternationalOrganizationsView.GetInternationalOrganization.MakeScope).ScriptValue('league_vote_shown'), '(CFixedPoint)2'), 'LEAGUE_DEBATE_OPPOSED', 'LEAGUE_DEBATE_OPPOSE')]"
+							down = "[EqualTo_CFixedPoint(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('league_shown', InternationalOrganizationsView.GetInternationalOrganization.MakeScope).ScriptValue('league_vote_shown'), '(CFixedPoint)2')]"
+							# Our own vote stays on, or it wouldn't look pressed
+							enabled = "[Or(PdxGuiWidget.IsUberButtonEnabled, EqualTo_CFixedPoint(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('league_shown', InternationalOrganizationsView.GetInternationalOrganization.MakeScope).ScriptValue('league_vote_shown'), '(CFixedPoint)2'))]"
+
+							scripted_action_tooltip = {
+								click_type = left
+								click_mode = single
+								action_name = "policy_vote"
+								proposer = "[ResolutionGlue.GetProposer]"
+								actor = "[InternationalOrganizationsView.GetPlayer]"
+								parameter = {
+									parameter_name = "recipient"
+									parameter_value = "[InternationalOrganizationsView.GetInternationalOrganization]"
+								}
+								parameter = {
+									parameter_name = "target"
+									parameter_value = "[ResolutionGlue.GetTarget('target').GetLaw]"
+								}
+								parameter = {
+									parameter_name = "vote"
+									parameter_value = "[InternationalOrganizationsView.GetInternationalOrganization.MakeScope.GetVariable('io_current_law').GetPolicy]"
+								}
+							}
+						}
+
+						text_multi = {
+							visible = "[Not(InternationalOrganizationsView.GetInternationalOrganization.HasPolicyForLaw(ResolutionGlue.GetTarget('target').GetLaw.Self))]"
+							layoutpolicy_horizontal = expanding
+							size = { -1 30 }
+							autoresize = yes
+							align = left|nobaseline
+							text = "LEAGUE_DEBATE_NO_OPPOSITION"
+						}
+
+						vbox = {
+							layoutpolicy_horizontal = expanding
+							datamodel = "[ResolutionGlue.GetPossibleVotes]"
+							item = {
+								vbox = {
+									visible = "[And(Not(ObjectsEqual(VoteGlue.GetVoteObject.GetPolicy, InternationalOrganizationsView.GetInternationalOrganization.MakeScope.GetVariable('io_law_target').GetPolicy.Self)), DataModelHasItems(VoteGlue.GetVotes))]"
+									layoutpolicy_horizontal = expanding
+									spacing = 2
+
+									text_single = {
+										layoutpolicy_horizontal = expanding
+										default_format = "#yellow_titles"
+										text = "LEAGUE_DEBATE_OPTION"
+									}
+
+									vbox = {
+										layoutpolicy_horizontal = expanding
+										spacing = 2
+										datamodel = "[VoteGlue.GetVotes]"
+										item = {
+											league_voter_row = {
+												blockoverride "league_voter_buttons_visible" {
+													visible = "[And(Not(ObjectsEqual(VoterGlue.GetVoter, InternationalOrganizationsView.GetPlayer)), EqualTo_CFixedPoint(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('league_shown', InternationalOrganizationsView.GetInternationalOrganization.MakeScope).ScriptValue('league_vote_shown'), '(CFixedPoint)1'))]"
+												}
+												blockoverride "league_voter_bribe" {
+													scripted_action_tooltip = {
+														click_type = left
+														click_mode = single
+														action_name = "bribe_voter_for_policy"
+														actor = "[InternationalOrganizationsView.GetPlayer]"
+														parameter = {
+															parameter_name = "recipient"
+															parameter_value = "[VoterGlue.GetVoter]"
+														}
+														parameter = {
+															parameter_name = "organization"
+															parameter_value = "[InternationalOrganizationsView.GetInternationalOrganization]"
+														}
+														parameter = {
+															parameter_name = "law"
+															parameter_value = "[ResolutionGlue.GetTarget('target')]"
+														}
+														parameter = {
+															parameter_name = "policy"
+															parameter_value = "[InternationalOrganizationsView.GetInternationalOrganization.MakeScope.GetVariable('io_law_target').GetPolicy]"
+														}
+													}
+												}
+											}
+										}
+									}
+								}
+							}
+						}
+
+						expand = {}
+					}
+				}
+			}
+		}
+	}
+
+	# A member, its votes, and three ways to win it over
+	type league_voter_row = widget {
+		size = { 236 26 }
+		datacontext = "[VoterGlue.GetVoter]"
+
+		background = {
+			visible = "[IsOdd_int32(PdxGuiWidget.GetIndexInDataModel)]"
+			using = tooltip_table_field_texture
+		}
+
+		tooltipwidget = {
+			using = league_voter_tooltip
+		}
+
+		hbox = {
+			margin = { 4 0 }
+			spacing = 3
+
+			country_flag_very_small = {}
+
+			text_single = {
+				maximumsize = { 85 -1 }
+				text = "[Country.GetName]"
+			}
+
+			text_single = {
+				raw_text = "([VoterGlue.GetVotes|0L])"
+			}
+
+			expand = {}
+
+			hbox = {
+				block "league_voter_buttons_visible" {
+					visible = no
+				}
+				spacing = 2
+
+				# Bribe
+				targetted_button_regular = {
+					size = { 24 24 }
+					visible = "[PdxGuiWidget.IsUberButtonVisible]"
+					enabled = "[PdxGuiWidget.IsUberButtonEnabled]"
+
+					icon = {
+						parentanchor = center
+						size = { 18 18 }
+						alwaystransparent = yes
+						texture = "gfx/interface/icons/resources/bribe.dds"
+						texture_density = 2
+					}
+
+					# Which side we want them on
+					block "league_voter_bribe" {}
+				}
+
+				# Improve relations: the game's own action, as in its diplomacy window (diplomacy_macrobuilder_lateralview.gui)
+				widget = {
+					size = { 24 24 }
+					datacontext = "[Country.GetQuickDiplomaticActions]"
+					visible = "[QuickDiplomaticActions.HasSpecificAction('improve_relation')]"
+
+					button_regular = {
+						size = { 100% 100% }
+						datacontext = "[QuickDiplomaticActions.GetSpecificAction('improve_relation')]"
+						enabled = "[DiplomaticActionItem.IsEnabled]"
+
+						action_tooltip = {
+							click_type = left
+							click_mode = single
+							title = "[DiplomaticActionItem.GetTitle]"
+							enabled = "[DiplomaticActionItem.IsEnabled]"
+							conditions = "[DiplomaticActionItem.GetTooltip]"
+							on_action = "[DiplomaticActionItem.OnClick]"
+						}
+
+						tooltipwidget = {
+							using = diplomatic_action_tooltip
+						}
+
+						icon = {
+							parentanchor = center
+							size = { 18 18 }
+							alwaystransparent = yes
+							texture = "gfx/interface/icons/flat_icons/foreigncountry/opinion.dds"
+						}
+					}
+				}
+
+				# Favour (country interaction pa_league_favour)
+				targetted_button_regular = {
+					size = { 24 24 }
+					visible = "[PdxGuiWidget.IsUberButtonVisible]"
+					enabled = "[PdxGuiWidget.IsUberButtonEnabled]"
+
+					icon = {
+						parentanchor = center
+						size = { 18 18 }
+						alwaystransparent = yes
+						texture = "gfx/interface/icons/flat_icons/foreigncountry/favors.dds"
+					}
+
+					scripted_action_tooltip = {
+						click_type = left
+						click_mode = single
+						action_name = "pa_league_favour"
+						actor = "[InternationalOrganizationsView.GetPlayer]"
+						parameter = {
+							parameter_name = "recipient"
+							parameter_value = "[VoterGlue.GetVoter]"
+						}
+						parameter = {
+							parameter_name = "organization"
+							parameter_value = "[InternationalOrganizationsView.GetInternationalOrganization]"
+						}
+					}
+
+					tooltipwidget = {
+						ContextualTooltipType = {
+							blockoverride "title_icon_texture" {
+								texture = "gfx/interface/icons/flat_icons/foreigncountry/favors.dds"
+							}
+							blockoverride "title_text" {
+								text = "LEAGUE_FAVOUR_TITLE"
+							}
+							blockoverride "concept_link" {
+								text = "[action|E]"
+							}
+							blockoverride "tooltip_content" {
+								TooltipTextBlock = {
+									blockoverride "text" {
+										text = "LEAGUE_FAVOUR_REQUEST"
+									}
+								}
+								using = action_tooltip_inner_content
+								blockoverride "description" {}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+#P:A Vanilla 1.4.10 copy: in_game/gui/international_organization_law_voting_tooltip.gui, template individual_country_voting_tooltip
+# Without its bribe button: that one asks them to vote for what they already prefer. The row has its own
+template league_voter_tooltip {
+	ContextualTooltipType = {
+		blockoverride "title_text" {
+			text = "[VoterGlue.GetVoter.GetLongNameWithNoTooltip]"
+		}
+
+		blockoverride "title_icon" {
+			country_flag_small = {
+				datacontext = "[VoterGlue.GetVoter]"
+			}
+		}
+
+
+		blockoverride "concept_link" {
+			text = [country|E]
+		}
+		blockoverride "tooltip_content" {
+			TooltipListBase = { ### SIDE TABLE
+				TooltipListRowContent = {
+					TooltipManualTableField = {
+						blockoverride "field_content" {
+							text_single = {
+								layoutpolicy_horizontal = expanding
+								autoresize = no
+								text = "VOTE_NUMBER"
+							}
+							text_single = {
+								autoresize = yes
+								text = "[VoterGlue.GetVotes|0L]"
+								tooltipwidget = {
+									ContextualTooltipType = {
+										blockoverride "title_icon" {
+											icon = {
+												using = tooltip_title_icon_size
+												texture = "gfx/interface/icons/laws/resolutions/law_voting.dds"
+											}
+										}
+										blockoverride "title_text" {
+											text = "VOTE_NUMBER"
+										}
+
+										blockoverride "tooltip_content" {
+											TooltipStringPairList = {
+												blockoverride "block_title" {
+													text = "VOTE_NUMBER_BREAKDOWN"
+												}
+												textcontext = "[VoteGlue.GetCountryVoteBreakdown(VoterGlue.GetVoter)]"
+											}
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+            }
+
+			TooltipTextBlock = {
+				visible = "[ResolutionGlue.HasCountryVoted(VoterGlue.GetVoter)]"
+				blockoverride "text" {
+					text = "[VoterGlue.GetReason]"
+				}
+			}
+
+			TooltipTextBlock = {
+				visible = "[Not(ResolutionGlue.HasCountryVoted(VoterGlue.GetVoter))]"
+				blockoverride "text" {
+					text = "COUNTRY_NOT_VOTED_REASON"
+				}
+			}
+
+			TooltipStringPairList = {
+				textcontext = "[VoteGlue.GetCountryVoteDesc(VoterGlue.GetVoter)]"
+				visible = "[And( Or( Not(StringIsEmpty( VoteGlue.GetCountryVoteDesc(VoterGlue.GetVoter))), Not(ResolutionGlue.IsProposer(VoterGlue.GetVoter)) ), And(Not(Country.HasHumanController), Not(ResolutionGlue.IsProposer(VoterGlue.GetVoter))) )]"
+			}
+
+			TooltipTextBlock = {
+				blockoverride "text" {
+					text = "HUMAN_VOTE"
+				}
+				visible = "[Country.HasHumanController]"
+			}
+
+		}
+	}
+}

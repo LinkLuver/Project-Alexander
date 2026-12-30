@@ -1,0 +1,1472 @@
+﻿# Effects of the leagues (international_organizations/league.txt)
+# Unless a comment says otherwise, this = the league
+
+#################################################################
+# Founding
+#################################################################
+
+# Creates a league and saves it as scope:new_league. $founder$ leads it, $partner$ joins it, $kind$ = an option of League Foundation.
+# The game also reads this for tooltips, where nothing is created: whatever uses the new league has to come after the block, with "?="
+league_create_effect = {
+	create_international_organization = {
+		type = international_organization_type:league
+		save_scope_as = new_league
+		add_policy_to_international_organization = $kind$
+		add_country_to_international_organization = $founder$
+		set_leader_country = $founder$
+		add_country_to_international_organization = $partner$
+	}
+	scope:new_league ?= { league_set_up_effect = yes }
+}
+
+# Leagues from the start setup get this in their first month
+league_set_up_effect = {
+	set_variable = league_is_set_up
+	set_variable = { name = league_instability value = 0 }
+	set_variable = { name = league_gold_last_month value = 0 }
+	set_variable = { name = league_yearly_income value = 0 }
+	set_variable = { name = league_yearly_balance value = 0 }
+	# The name of the league keeps the founder's culture
+	leader_country ?= {
+		culture = { save_scope_as = league_founding_culture }
+		if = {
+			limit = { has_ruler = yes }
+			ruler = { save_scope_as = league_founder }
+		}
+	}
+	if = {
+		limit = { exists = scope:league_founding_culture }
+		set_variable = { name = league_culture value = scope:league_founding_culture }
+	}
+	# The founder leads the league until its ruler dies, however strong the others are: the game only looks for a new leader then.
+	# Its bonus in leader_score is just for the first weeks, so that nothing takes the lead away while the league is being set up
+	if = {
+		limit = { exists = scope:league_founder }
+		set_variable = { name = league_founding_ruler value = scope:league_founder days = 40 }
+	}
+	if = {
+		limit = { international_organization_has_policy = policy:league_koinon_foundation }
+		set_variable = { name = league_cohesion value = league_start_cohesion_koinon }
+	}
+	else_if = {
+		limit = { international_organization_has_policy = policy:league_symmachia_foundation }
+		set_variable = { name = league_cohesion value = league_start_cohesion_symmachia }
+	}
+	else_if = {
+		limit = { international_organization_has_policy = policy:league_confederation_foundation }
+		set_variable = { name = league_cohesion value = league_start_cohesion_confederation }
+	}
+	else_if = {
+		limit = { international_organization_has_policy = policy:league_amphictyony_foundation }
+		set_variable = { name = league_cohesion value = league_start_cohesion_amphictyony }
+	}
+	else = {
+		set_variable = { name = league_cohesion value = league_start_cohesion_dodecapolis }
+		# The Dodecapolis starts with a hegemon
+		if = {
+			limit = { league_has_hegemon = no }
+			add_policy_to_international_organization = policy:league_hegemonic_dictate
+		}
+	}
+}
+
+#################################################################
+# Cohesion
+#################################################################
+
+league_change_cohesion_effect = {
+	hidden_effect = {
+		change_variable = { name = league_cohesion add = $value$ }
+		clamp_variable = { name = league_cohesion min = 0 max = 100 }
+	}
+}
+
+# this = the league, at its founding and once a month. Loose Assembly slows cohesion down only on the way up (league_cohesion_pace)
+league_set_pace_effect = {
+	if = {
+		limit = { var:league_cohesion < league_cohesion_target }
+		set_variable = league_below_target
+	}
+	else_if = {
+		limit = { has_variable = league_below_target }
+		remove_variable = league_below_target
+	}
+}
+
+# A vote has passed. Raising a law costs cohesion, lowering it returns half of that. Changing the kind of league costs a lot.
+# Switches made by script (the crisis, lapsed laws) don't come through here, so they are free. Runs before the new option is in force
+league_law_passed_effect = {
+	$law$ = { save_scope_as = league_changed_law }
+	if = {
+		limit = {
+			$law$ = law:league_foundation_law
+			NOT = { international_organization_has_policy = $policy$ }
+		}
+		custom_tooltip = {
+			text = league_loses_40_cohesion_tt
+			league_change_cohesion_effect = { value = league_cohesion_kind_change }
+		}
+	}
+	else_if = {
+		limit = {
+			international_organization_has_law = $law$
+			"law_policy(scope:league_changed_law)" != $policy$
+		}
+		"law_policy(scope:league_changed_law)" = { save_scope_as = league_old_policy }
+		if = {
+			limit = {
+				$policy$ = { policy_level > scope:league_old_policy.policy_level }
+			}
+			if = {
+				limit = { $policy$ = { has_tag = league_hegemon_option } }
+				custom_tooltip = {
+					text = league_loses_20_cohesion_tt
+					league_change_cohesion_effect = { value = league_cohesion_hegemon_law_step }
+				}
+			}
+			else = {
+				custom_tooltip = {
+					text = league_loses_10_cohesion_tt
+					league_change_cohesion_effect = { value = league_cohesion_law_step }
+				}
+			}
+		}
+		else_if = {
+			limit = {
+				$policy$ = { policy_level < scope:league_old_policy.policy_level }
+			}
+			if = {
+				limit = { scope:league_old_policy = { has_tag = league_hegemon_option } }
+				custom_tooltip = {
+					text = league_gains_10_cohesion_tt
+					league_change_cohesion_effect = { value = league_cohesion_hegemon_law_step_back }
+				}
+			}
+			else = {
+				custom_tooltip = {
+					text = league_gains_5_cohesion_tt
+					league_change_cohesion_effect = { value = league_cohesion_law_step_back }
+				}
+			}
+		}
+	}
+	# The first option of a law that was still empty is free, unless it is a hegemon option
+	else_if = {
+		limit = {
+			NOT = { international_organization_has_law = $law$ }
+			$policy$ = { has_tag = league_hegemon_option }
+		}
+		custom_tooltip = {
+			text = league_loses_20_cohesion_tt
+			league_change_cohesion_effect = { value = league_cohesion_hegemon_law_step }
+		}
+	}
+}
+
+#################################################################
+# Members
+#################################################################
+
+# Takes $country$ out without counting it as a desertion, so it may come back
+league_move_out_effect = {
+	$country$ = { set_variable = { name = league_moved_out days = 2 } }
+	remove_country_from_international_organization = $country$
+}
+
+# Members bring in every subject that qualifies. A subject in another main league switches
+league_bring_in_subjects_effect = {
+	save_scope_as = league_checked_io
+	clear_local_variable_list = league_followers
+	every_international_organization_member = {
+		limit = { any_subject = { NOT = { is_member_of_international_organization = scope:league_checked_io } } }
+		every_subject = {
+			limit = {
+				NOT = { is_member_of_international_organization = scope:league_checked_io }
+				league_can_follow_overlord = { league = scope:league_checked_io }
+			}
+			add_to_local_variable_list = { name = league_followers target = this }
+		}
+	}
+	# The strongest first. Each one is tested again, because two of them may share another league
+	ordered_in_local_list = {
+		variable = league_followers
+		limit = {
+			NOT = { is_member_of_international_organization = scope:league_checked_io }
+			league_can_follow_overlord = { league = scope:league_checked_io }
+		}
+		order_by = country_strength
+		max = 1000
+		check_range_bounds = no
+		save_scope_as = league_follower
+		if = {
+			limit = {
+				scope:league_checked_io = { NOT = { international_organization_has_policy = policy:league_symmachia_foundation } }
+			}
+			every_international_organizations_member_of = {
+				limit = {
+					this != scope:league_checked_io
+					international_organization_type = international_organization_type:league
+					NOT = { international_organization_has_policy = policy:league_symmachia_foundation }
+				}
+				league_move_out_effect = { country = scope:league_follower }
+				scope:league_follower = { trigger_event_non_silently = pa_league.21 }
+			}
+		}
+		scope:league_checked_io = {
+			add_country_to_international_organization = scope:league_follower
+		}
+	}
+}
+
+# Two countries can share only one league. The weaker one leaves the Symmachia
+league_split_shared_leagues_effect = {
+	if = {
+		limit = { international_organization_has_policy = policy:league_symmachia_foundation }
+		save_scope_as = league_checked_io
+		clear_local_variable_list = league_leavers
+		every_international_organization_member = {
+			limit = { league_has_to_leave = { league = scope:league_checked_io } }
+			add_to_local_variable_list = { name = league_leavers target = this }
+		}
+		# The strongest first, and only if it still has to: whoever pushed it out may be gone by now
+		ordered_in_local_list = {
+			variable = league_leavers
+			limit = { league_has_to_leave = { league = scope:league_checked_io } }
+			order_by = country_strength
+			max = 1000
+			check_range_bounds = no
+			save_scope_as = league_leaver
+			scope:league_checked_io = {
+				league_move_out_effect = { country = scope:league_leaver }
+			}
+			trigger_event_non_silently = pa_league.20
+		}
+	}
+}
+
+# The next leader is the member with the highest score, if the game hasn't picked one by itself
+league_find_leader_effect = {
+	if = {
+		limit = {
+			international_organization_has_leader = no
+			total_members > 0
+			# A Dodecapolis is still voting
+			NOT = { international_organization_has_policy = policy:league_dodecapolis_foundation }
+		}
+		international_organization_chooses_new_leader = this
+		if = {
+			limit = { international_organization_has_leader = no }
+			ordered_international_organization_member = {
+				order_by = country_strength
+				max = 1
+				check_range_bounds = no
+				save_scope_as = league_next_leader
+			}
+			set_leader_country = scope:league_next_leader
+		}
+	}
+}
+
+# The leader keeps the name of whoever would take over if its ruler died now, for the alert league_lead_at_risk.
+# Nobody can say that of a Dodecapolis, which votes, or an Amphictyony, where the temple decides
+league_watch_lead_effect = {
+	if = {
+		limit = {
+			exists = leader_country
+			NOR = {
+				international_organization_has_policy = policy:league_dodecapolis_foundation
+				international_organization_has_policy = policy:league_amphictyony_foundation
+			}
+		}
+		leader_country = { save_scope_as = league_watched_leader }
+		ordered_international_organization_member = {
+			limit = { is_subject = no }
+			order_by = country_strength
+			max = 1
+			check_range_bounds = no
+			save_scope_as = league_strongest
+		}
+		if = {
+			limit = {
+				exists = scope:league_strongest
+				scope:league_strongest != scope:league_watched_leader
+			}
+			scope:league_watched_leader = {
+				set_variable = { name = league_next_leader value = scope:league_strongest days = 35 }
+			}
+		}
+	}
+}
+
+# Members like each other a little more every year they share a league. How much, and up to what, is in biases/pa_league.txt
+league_fellowship_effect = {
+	if = {
+		limit = { NOT = { has_cooldown = league_fellowship } }
+		add_cooldown = { type = league_fellowship years = 1 }
+		save_scope_as = league_checked_io
+		every_international_organization_member = {
+			save_scope_as = league_fellow
+			scope:league_checked_io = {
+				every_international_organization_member = {
+					limit = { this != scope:league_fellow }
+					add_opinion = { modifier = opinion_league_fellowship target = scope:league_fellow }
+				}
+			}
+		}
+	}
+}
+
+#################################################################
+# Open leagues: a player sees the leagues that would take it in as decisions (decisions/pa_league.txt), and so in the alert for decisions
+#################################################################
+
+# this = a player's country, once a month. Keeps up to three leagues as league_open_1, _2 and _3, those that want it most first.
+# They fade after 35 days, unless this runs again
+league_find_open_leagues_effect = {
+	save_scope_as = league_seeker
+	league_keep_open_effect = { slot = 1 }
+	league_keep_open_effect = { slot = 2 }
+	league_keep_open_effect = { slot = 3 }
+	ordered_international_organization = {
+		limit = {
+			international_organization_type = international_organization_type:league
+			save_temporary_scope_as = league_offered
+			scope:league_seeker = {
+				NOR = {
+					is_target_in_variable_list = { name = league_declined target = scope:league_offered }
+					var:league_open_1 ?= scope:league_offered
+					var:league_open_2 ?= scope:league_offered
+					var:league_open_3 ?= scope:league_offered
+				}
+				league_is_open = { league = scope:league_offered }
+			}
+		}
+		order_by = league_open_order
+		max = 3
+		check_range_bounds = no
+		save_scope_as = league_open
+		scope:league_seeker = {
+			if = {
+				limit = { NOT = { has_variable = league_open_1 } }
+				set_variable = { name = league_open_1 value = scope:league_open days = 35 }
+			}
+			else_if = {
+				limit = { NOT = { has_variable = league_open_2 } }
+				set_variable = { name = league_open_2 value = scope:league_open days = 35 }
+			}
+			else_if = {
+				limit = { NOT = { has_variable = league_open_3 } }
+				set_variable = { name = league_open_3 value = scope:league_open days = 35 }
+			}
+		}
+	}
+}
+
+# this = the player's country, $slot$ = 1, 2 or 3. An offer keeps its place for as long as it stands,
+# or a decision would change its league while the player reads it
+league_keep_open_effect = {
+	if = {
+		limit = { has_variable = league_open_$slot$ }
+		if = {
+			limit = {
+				exists = var:league_open_$slot$
+				league_is_open = { league = var:league_open_$slot$ }
+			}
+			var:league_open_$slot$ = { save_scope_as = league_open }
+			set_variable = { name = league_open_$slot$ value = scope:league_open days = 35 }
+		}
+		else = { remove_variable = league_open_$slot$ }
+	}
+}
+
+# this = a player's country, once a month. Keeps up to three countries that would accept an invitation to a league it leads as
+# league_willing_1, _2 and _3, the most willing first, and the league as league_willing_for_1, _2 and _3 (decisions/pa_league.txt)
+league_find_willing_countries_effect = {
+	save_scope_as = league_inviter
+	league_keep_willing_effect = { slot = 1 }
+	league_keep_willing_effect = { slot = 2 }
+	league_keep_willing_effect = { slot = 3 }
+	every_international_organizations_member_of = {
+		limit = {
+			international_organization_type = international_organization_type:league
+			leader_country ?= scope:league_inviter
+		}
+		save_scope_as = league_shown
+		scope:league_inviter = {
+			ordered_country_in_diplomatic_range = {
+				limit = { league_is_willing = yes }
+				order_by = league_invite_answer
+				max = 3
+				check_range_bounds = no
+				save_scope_as = league_willing
+				scope:league_inviter = {
+					if = {
+						limit = { NOT = { has_variable = league_willing_1 } }
+						league_note_willing_effect = { slot = 1 }
+					}
+					else_if = {
+						limit = { NOT = { has_variable = league_willing_2 } }
+						league_note_willing_effect = { slot = 2 }
+					}
+					else_if = {
+						limit = { NOT = { has_variable = league_willing_3 } }
+						league_note_willing_effect = { slot = 3 }
+					}
+				}
+			}
+		}
+	}
+}
+
+league_note_willing_effect = {
+	set_variable = { name = league_willing_$slot$ value = scope:league_willing days = 35 }
+	set_variable = { name = league_willing_for_$slot$ value = scope:league_shown days = 35 }
+}
+
+# An offer keeps its place for as long as the country would accept, or a decision would change while the player reads it
+league_keep_willing_effect = {
+	if = {
+		limit = { has_variable = league_willing_$slot$ }
+		if = {
+			limit = { league_still_willing = { slot = $slot$ } }
+			var:league_willing_$slot$ = { save_scope_as = league_willing }
+			var:league_willing_for_$slot$ = { save_scope_as = league_shown }
+			league_note_willing_effect = { slot = $slot$ }
+		}
+		else = {
+			remove_variable = league_willing_$slot$
+			remove_variable = league_willing_for_$slot$
+		}
+	}
+}
+
+# Like the game's own invitation, this takes a diplomat
+league_invite_willing_effect = {
+	var:league_willing_for_$slot$ ?= { add_country_to_international_organization = root.var:league_willing_$slot$ }
+	add_diplomats = -1
+	hidden_effect = {
+		remove_variable = league_willing_$slot$
+		remove_variable = league_willing_for_$slot$
+	}
+}
+
+league_ignore_willing_effect = {
+	custom_tooltip = league_not_invited_tt
+	hidden_effect = {
+		var:league_willing_$slot$ ?= { save_scope_as = league_willing }
+		if = {
+			limit = { exists = scope:league_willing }
+			add_to_variable_list = { name = league_not_invited target = scope:league_willing years = 5 }
+		}
+		remove_variable = league_willing_$slot$
+		remove_variable = league_willing_for_$slot$
+	}
+}
+
+league_join_open_effect = {
+	var:league_open_$slot$ ?= { add_country_to_international_organization = root }
+	hidden_effect = { remove_variable = league_open_$slot$ }
+}
+
+league_decline_open_effect = {
+	custom_tooltip = league_declined_tt
+	hidden_effect = {
+		var:league_open_$slot$ ?= { save_scope_as = league_turned_down }
+		if = {
+			limit = { exists = scope:league_turned_down }
+			add_to_variable_list = { name = league_declined target = scope:league_turned_down years = 5 }
+		}
+		remove_variable = league_open_$slot$
+	}
+}
+
+#################################################################
+# Rival
+#################################################################
+
+league_drop_rival_effect = {
+	remove_variable = league_rival
+	leader_country ?= { trigger_event_non_silently = pa_league.22 }
+}
+
+league_check_rival_effect = {
+	if = {
+		limit = {
+			league_uses_rival = yes
+			has_variable = league_rival
+		}
+		save_scope_as = league_checked_io
+		if = {
+			limit = { NOT = { country_exists = var:league_rival } }
+			league_drop_rival_effect = yes
+		}
+		else = {
+			var:league_rival = { save_scope_as = league_enemy }
+			clear_local_variable_list = league_lost_to_rival
+			# A member that the rival has vassalised leaves at once
+			every_international_organization_member = {
+				limit = { is_subject_or_below_of = scope:league_enemy }
+				add_to_local_variable_list = { name = league_lost_to_rival target = this }
+			}
+			every_in_local_list = {
+				variable = league_lost_to_rival
+				save_scope_as = league_leaver
+				scope:league_checked_io = {
+					league_move_out_effect = { country = scope:league_leaver }
+				}
+				trigger_event_non_silently = pa_league.23
+			}
+			# A rival that has become weak, a member or a member's subject is no rival any more
+			if = {
+				limit = {
+					OR = {
+						has_member = scope:league_enemy
+						any_international_organization_member = {
+							save_temporary_scope_as = league_viewer
+							scope:league_enemy = { is_subject_or_below_of = scope:league_viewer }
+						}
+						scope:league_enemy = {
+							country_strength <= {
+								value = scope:league_checked_io.league_total_strength
+								multiply = league_rival_drop_ratio
+							}
+						}
+					}
+				}
+				league_drop_rival_effect = yes
+			}
+		}
+	}
+}
+
+#################################################################
+# Laws
+#################################################################
+
+# Assembly Location and Treasury Location lapse when what they need is gone
+league_lapse_laws_effect = {
+	if = {
+		limit = {
+			international_organization_has_law = law:league_assembly_location
+			league_forbids_internal_wars = no
+		}
+		remove_law_from_international_organization = law:league_assembly_location
+		remove_variable = league_assembly_city
+		remove_variable = league_assembly_host
+	}
+	if = {
+		limit = {
+			international_organization_has_law = law:league_treasury_location
+			league_has_tax = no
+		}
+		# No city holds the gold any more. The leader decides who gets it (league_idle_gold_effect), and one option needs the city
+		if = {
+			limit = { has_variable = league_treasury_city }
+			set_variable = { name = league_last_treasury_city value = var:league_treasury_city years = 2 }
+		}
+		remove_law_from_international_organization = law:league_treasury_location
+		remove_variable = league_treasury_city
+		remove_variable = league_treasury_at_hegemon
+	}
+	else_if = {
+		limit = {
+			international_organization_has_policy = policy:league_hegemon_treasure
+			league_has_hegemon = no
+		}
+		add_policy_to_international_organization = policy:league_ceremonial_location
+	}
+}
+
+# Loyal subjects vote like their overlord. Loyal subjects of an outsider vote against centralisation.
+# Runs after every vote and once a month. Setting a vote may count as a vote again, so the marker keeps it from calling itself
+league_bind_votes_effect = {
+	if = {
+		limit = {
+			resolution_is_active = resolution:policy_vote
+			NOT = { has_variable = league_binding_votes }
+		}
+		set_variable = league_binding_votes
+		save_scope_as = league_checked_io
+		every_international_organization_member = {
+			limit = {
+				is_subject = yes
+				subject_loyalty >= 50
+			}
+			save_scope_as = league_voter
+			if = {
+				limit = {
+					league_overlord_is_outside = { league = scope:league_checked_io }
+					scope:league_checked_io = {
+						"active_resolution(resolution:policy_vote)" ?= { "resolution_target(target)" ?= law:league_unification }
+						has_variable = io_law_target
+						international_organization_has_law = law:league_unification
+						"law_policy(law:league_unification)" = { save_temporary_scope_as = league_current_step }
+						var:io_law_target = { policy_level > scope:league_current_step.policy_level }
+					}
+				}
+				scope:league_checked_io = {
+					"law_policy(law:league_unification)" = { save_scope_as = league_bound_vote }
+					league_lock_vote_effect = yes
+				}
+			}
+			else_if = {
+				limit = {
+					NOT = { league_overlord_is_outside = { league = scope:league_checked_io } }
+					overlord = { save_temporary_scope_as = league_voice_asked }
+					scope:league_checked_io = {
+						"active_resolution(resolution:policy_vote)" ?= { exists = "cast_vote_in_active_resolution(scope:league_voice_asked)" }
+					}
+				}
+				overlord = { save_scope_as = league_voice }
+				scope:league_checked_io = {
+					"active_resolution(resolution:policy_vote)" = {
+						"cast_vote_in_active_resolution(scope:league_voice)" = { save_scope_as = league_bound_vote }
+					}
+					league_lock_vote_effect = yes
+				}
+			}
+		}
+		remove_variable = league_binding_votes
+	}
+}
+
+# Sets the vote of scope:league_voter to scope:league_bound_vote and locks it, if it isn't that already
+league_lock_vote_effect = {
+	if = {
+		limit = {
+			NOT = {
+				has_voted_for = {
+					voter = scope:league_voter
+					resolution = resolution:policy_vote
+					vote = scope:league_bound_vote
+				}
+			}
+		}
+		set_vote = {
+			voter = scope:league_voter
+			resolution = resolution:policy_vote
+			vote = scope:league_bound_vote
+			lock_reason = {
+				key = LEAGUE_VOTE_LOCK_REASON_OVERLORD
+			}
+		}
+	}
+}
+
+#################################################################
+# The cities of the assembly and the treasury
+#################################################################
+
+league_check_assembly_effect = {
+	if = {
+		limit = { international_organization_has_policy = policy:league_rotating_assembly }
+		# The members host the assembly in turn, a year each
+		if = {
+			limit = {
+				OR = {
+					NOT = { has_variable = league_assembly_host }
+					NOT = { has_member = var:league_assembly_host }
+					NOT = { has_cooldown = league_assembly_turn }
+				}
+			}
+			add_cooldown = { type = league_assembly_turn years = 1 }
+			save_scope_as = league_checked_io
+			if = {
+				limit = {
+					NOT = {
+						any_international_organization_member = {
+							save_temporary_scope_as = league_viewer
+							NOT = { scope:league_checked_io = { is_target_in_variable_list = { name = league_past_hosts target = scope:league_viewer } } }
+						}
+					}
+				}
+				clear_variable_list = league_past_hosts
+			}
+			random_international_organization_member = {
+				limit = {
+					save_temporary_scope_as = league_viewer
+					NOT = { scope:league_checked_io = { is_target_in_variable_list = { name = league_past_hosts target = scope:league_viewer } } }
+				}
+				save_scope_as = league_host
+			}
+			if = {
+				limit = { exists = scope:league_host }
+				set_variable = { name = league_assembly_host value = scope:league_host }
+				add_to_variable_list = { name = league_past_hosts target = scope:league_host }
+			}
+		}
+	}
+	else_if = {
+		limit = { international_organization_has_policy = policy:league_permanent_assembly }
+		if = {
+			limit = {
+				has_variable = league_assembly_city
+				OR = {
+					NOT = { exists = var:league_assembly_city.owner }
+					NOT = { has_member = var:league_assembly_city.owner }
+				}
+			}
+			remove_variable = league_assembly_city
+			remove_variable = league_assembly_host
+			remove_cooldown = league_assembly_choice
+		}
+		if = {
+			limit = { has_variable = league_assembly_city }
+			# Whoever in the league owns the city is the host
+			var:league_assembly_city.owner = { save_scope_as = league_host }
+			set_variable = { name = league_assembly_host value = scope:league_host }
+		}
+		else_if = {
+			limit = {
+				NOT = { has_cooldown = league_assembly_choice }
+				international_organization_has_leader = yes
+			}
+			add_cooldown = { type = league_assembly_choice years = 1 }
+			save_scope_as = league_scope
+			leader_country = { trigger_event_non_silently = pa_league.1 }
+		}
+	}
+	else_if = {
+		limit = { has_variable = league_assembly_host }
+		remove_variable = league_assembly_host
+	}
+}
+
+league_check_treasury_effect = {
+	if = {
+		limit = {
+			international_organization_has_policy = policy:league_hegemon_treasure
+			leader_country ?= { exists = capital }
+		}
+		leader_country.capital = { save_scope_as = league_city }
+		set_variable = { name = league_treasury_city value = scope:league_city }
+		set_variable = league_treasury_at_hegemon
+	}
+	else_if = {
+		limit = { international_organization_has_policy = policy:league_ceremonial_location }
+		# Hegemon's Treasure has just ended: the gold moves to another member's city, and none of it is lost
+		if = {
+			limit = { has_variable = league_treasury_at_hegemon }
+			remove_variable = league_treasury_at_hegemon
+			remove_variable = league_treasury_city
+			remove_cooldown = league_treasury_choice
+		}
+		if = {
+			limit = {
+				has_variable = league_treasury_city
+				OR = {
+					NOT = { exists = var:league_treasury_city.owner }
+					NOT = { has_member = var:league_treasury_city.owner }
+				}
+			}
+			# The city has left the league. The treasury moves, and some of the gold is lost on the way
+			remove_variable = league_treasury_city
+			remove_cooldown = league_treasury_choice
+			set_variable = { name = league_treasury_lost years = 1 }
+			add_gold = {
+				value = gold
+				min = 0
+				multiply = league_treasury_move_loss
+				multiply = -1
+			}
+		}
+		if = {
+			limit = {
+				NOT = { has_variable = league_treasury_city }
+				NOT = { has_cooldown = league_treasury_choice }
+				international_organization_has_leader = yes
+				total_members > 1
+			}
+			add_cooldown = { type = league_treasury_choice years = 1 }
+			save_scope_as = league_scope
+			leader_country = { trigger_event_non_silently = pa_league.2 }
+		}
+	}
+	# Whoever owns the treasury's city next starts without skimming
+	if = {
+		limit = {
+			has_variable = league_skim_owner
+			OR = {
+				NOT = { has_variable = league_treasury_city }
+				NOT = { var:league_treasury_city.owner ?= var:league_skim_owner }
+			}
+		}
+		remove_variable = league_skim_share
+		remove_variable = league_skim_owner
+	}
+}
+
+#################################################################
+# The gold that is left when the last tax has ended
+#################################################################
+
+# The leader decides who gets it (event 50). If gold comes in later, the question returns after a year at the earliest
+league_idle_gold_effect = {
+	if = {
+		limit = {
+			league_has_tax = no
+			gold >= 1
+			international_organization_has_leader = yes
+			NOT = { has_variable = league_gold_asked }
+		}
+		set_variable = { name = league_gold_asked years = 1 }
+		save_scope_as = league_scope
+		leader_country = { trigger_event_non_silently = pa_league.50 }
+	}
+}
+
+# The four answers. this = the league, scope:league_scope as well
+league_share_gold_evenly_effect = {
+	every_international_organization_member = {
+		add_gold = scope:league_scope.league_gold_even_share
+	}
+	league_empty_treasury_effect = yes
+}
+
+league_share_gold_by_tax_base_effect = {
+	every_international_organization_member = {
+		add_gold = league_gold_by_tax_base
+	}
+	league_empty_treasury_effect = yes
+}
+
+# scope:league_host gets everything and pays for the great work in scope:league_host_city with it
+league_build_great_work_effect = {
+	scope:league_host = {
+		add_gold = scope:league_scope.league_gold_after_great_work
+	}
+	scope:league_host_city = {
+		construct_building = {
+			building_type = building_type:league_great_work
+			cost_multiplier = 0
+			cost_multiplier_reason = "game_concept_event"
+		}
+	}
+	league_empty_treasury_effect = yes
+}
+
+league_keep_gold_effect = {
+	every_international_organization_member = {
+		limit = { this != root }
+		add_opinion = { modifier = opinion_league_gold_kept target = root }
+	}
+	league_empty_treasury_effect = yes
+}
+
+league_empty_treasury_effect = {
+	add_gold = {
+		value = gold
+		multiply = -1
+	}
+}
+
+#################################################################
+# The league's gold, once a month
+#################################################################
+
+league_bookkeeping_effect = {
+	set_variable = { name = league_tax_now value = league_monthly_tax }
+	set_variable = { name = league_skim_now value = league_skimmed_gold }
+	save_scope_as = league_checked_io
+	if = {
+		limit = {
+			var:league_skim_now > 0
+			has_variable = league_treasury_city
+			exists = var:league_treasury_city.owner
+		}
+		var:league_treasury_city.owner = {
+			save_scope_as = league_skimmer
+			add_gold = scope:league_checked_io.var:league_skim_now
+		}
+		add_gold = {
+			value = var:league_skim_now
+			multiply = -1
+		}
+		# A new thief starts from zero
+		if = {
+			limit = {
+				OR = {
+					NOT = { has_variable = league_thief }
+					var:league_thief != scope:league_skimmer
+				}
+			}
+			league_forget_thief_effect = yes
+			set_variable = { name = league_thief value = scope:league_skimmer }
+			set_variable = { name = league_thief_score value = 0 }
+		}
+		# One point of opinion a month for every 25% of the league's income
+		change_variable = {
+			name = league_thief_score
+			add = {
+				value = var:league_skim_share
+				divide = 25
+			}
+		}
+	}
+	else_if = {
+		limit = { has_variable = league_thief }
+		change_variable = { name = league_thief_score subtract = 1 }
+	}
+	league_show_thief_effect = yes
+
+	#P:A TODO League buildings: take their monthly upkeep here once they exist, and subtract it from the balance below.
+	#P:A TODO Upkeep that an empty treasury can't pay counts as well
+
+	# The balance only counts for a year after the last tax
+	if = {
+		limit = { var:league_tax_now > 0 }
+		set_variable = { name = league_taxed_lately years = 1 }
+	}
+	# Sums of about a year: every month a twelfth of the old sum fades out
+	change_variable = { name = league_yearly_income multiply = 0.9167 }
+	change_variable = { name = league_yearly_income add = var:league_tax_now }
+	change_variable = { name = league_yearly_balance multiply = 0.9167 }
+	change_variable = { name = league_yearly_balance add = var:league_tax_now }
+	change_variable = { name = league_yearly_balance subtract = var:league_skim_now }
+	set_variable = { name = league_gold_last_month value = gold }
+}
+
+# Every other member's opinion of the thief: the opinion is written anew each month with the current score
+league_show_thief_effect = {
+	if = {
+		limit = { has_variable = league_thief }
+		if = {
+			limit = {
+				OR = {
+					var:league_thief_score <= 0
+					NOT = { country_exists = var:league_thief }
+				}
+			}
+			league_forget_thief_effect = yes
+		}
+		else = {
+			save_scope_as = league_checked_io
+			var:league_thief = { save_scope_as = league_skimmer }
+			every_international_organization_member = {
+				limit = { this != scope:league_skimmer }
+				remove_opinion = { modifier = opinion_league_suspected_thief target = scope:league_skimmer }
+				add_opinion = {
+					modifier = opinion_league_suspected_thief
+					target = scope:league_skimmer
+					scale = scope:league_checked_io.var:league_thief_score
+				}
+			}
+		}
+	}
+}
+
+league_forget_thief_effect = {
+	if = {
+		limit = { has_variable = league_thief }
+		if = {
+			limit = { country_exists = var:league_thief }
+			var:league_thief = { save_scope_as = league_old_thief }
+			every_international_organization_member = {
+				limit = { this != scope:league_old_thief }
+				remove_opinion = { modifier = opinion_league_suspected_thief target = scope:league_old_thief }
+			}
+		}
+		remove_variable = league_thief
+		remove_variable = league_thief_score
+	}
+}
+
+#################################################################
+# Crisis
+#################################################################
+
+league_start_crisis_effect = {
+	set_variable = league_crisis_active
+	if = {
+		limit = { international_organization_has_law = law:league_military_assistance }
+		"law_policy(law:league_military_assistance)" = { save_scope_as = league_old_assistance_policy }
+		set_variable = { name = league_old_assistance value = scope:league_old_assistance_policy }
+	}
+	add_policy_to_international_organization = policy:league_mutual_abandonment
+	save_scope_as = league_scope
+	every_international_organization_member = { trigger_event_non_silently = pa_league.10 }
+}
+
+league_end_crisis_effect = {
+	remove_variable = league_crisis_active
+	if = {
+		limit = {
+			OR = {
+				NOT = { has_variable = league_old_assistance }
+				# Military Co-operation needs Dikai or Hegemon's Authority
+				AND = {
+					var:league_old_assistance = policy:league_military_cooperation
+					league_forbids_internal_wars = no
+				}
+			}
+		}
+		add_policy_to_international_organization = policy:league_defensive_assistance
+	}
+	else = {
+		add_policy_to_international_organization = var:league_old_assistance
+	}
+	remove_variable = league_old_assistance
+	save_scope_as = league_scope
+	every_international_organization_member = { trigger_event_non_silently = pa_league.11 }
+}
+
+league_check_crisis_effect = {
+	if = {
+		limit = {
+			NOT = { has_variable = league_crisis_active }
+			var:league_instability >= 100
+		}
+		league_start_crisis_effect = yes
+	}
+	else_if = {
+		limit = {
+			has_variable = league_crisis_active
+			var:league_instability <= 0
+		}
+		league_end_crisis_effect = yes
+	}
+	if = {
+		limit = {
+			has_variable = league_crisis_active
+			exists = leader_country
+		}
+		league_name_crisis_effect = yes
+	}
+}
+
+# The leader keeps the names of its leagues in crisis, for the title of the disaster (customizable_localization/pa_league.txt).
+# There is room for its main league and three Symmachiai. Each name fades after 35 days, unless this runs again
+league_name_crisis_effect = {
+	save_scope_as = league_scope
+	if = {
+		limit = { league_is_symmachia = no }
+		leader_country = {
+			set_variable = { name = league_crisis_main value = scope:league_scope days = 35 }
+		}
+	}
+	else = {
+		leader_country = {
+			if = {
+				limit = {
+					has_variable = league_crisis_1
+					var:league_crisis_1 = scope:league_scope
+				}
+				set_variable = { name = league_crisis_1 value = scope:league_scope days = 35 }
+			}
+			else_if = {
+				limit = {
+					has_variable = league_crisis_2
+					var:league_crisis_2 = scope:league_scope
+				}
+				set_variable = { name = league_crisis_2 value = scope:league_scope days = 35 }
+			}
+			else_if = {
+				limit = {
+					has_variable = league_crisis_3
+					var:league_crisis_3 = scope:league_scope
+				}
+				set_variable = { name = league_crisis_3 value = scope:league_scope days = 35 }
+			}
+			else_if = {
+				limit = { NOT = { has_variable = league_crisis_1 } }
+				set_variable = { name = league_crisis_1 value = scope:league_scope days = 35 }
+			}
+			else_if = {
+				limit = { NOT = { has_variable = league_crisis_2 } }
+				set_variable = { name = league_crisis_2 value = scope:league_scope days = 35 }
+			}
+			else_if = {
+				limit = { NOT = { has_variable = league_crisis_3 } }
+				set_variable = { name = league_crisis_3 value = scope:league_scope days = 35 }
+			}
+		}
+	}
+}
+
+#################################################################
+# The end of a league, or of a membership
+#################################################################
+
+# $country$ remembers the laws, so that it can bring them back in a league that it founds
+league_remember_laws_effect = {
+	$country$ = {
+		save_scope_as = league_keeper
+		if = {
+			limit = { has_variable_list = league_remembered_policies }
+			clear_variable_list = league_remembered_policies
+		}
+		# It can bring them back after ten years (country_interactions/pa_league.txt)
+		set_variable = { name = league_laws_fresh years = 10 }
+	}
+	every_current_policy_in_international_organization = {
+		limit = {
+			this != policy:league_mutual_abandonment
+			this != policy:league_permanent_unification
+			law != law:league_foundation_law
+		}
+		save_scope_as = league_kept_policy
+		scope:league_keeper = {
+			add_to_variable_list = { name = league_remembered_policies target = scope:league_kept_policy }
+		}
+	}
+	if = {
+		limit = { has_variable = league_old_assistance }
+		# Military Co-operation needs Dikai or Hegemon's Authority
+		if = {
+			limit = {
+				var:league_old_assistance = policy:league_military_cooperation
+				league_forbids_internal_wars = no
+			}
+			policy:league_defensive_assistance = { save_scope_as = league_kept_policy }
+		}
+		else = {
+			var:league_old_assistance = { save_scope_as = league_kept_policy }
+		}
+		scope:league_keeper = {
+			add_to_variable_list = { name = league_remembered_policies target = scope:league_kept_policy }
+		}
+	}
+}
+
+# $first$ and $second$ can't found a league with each other for ten years
+league_part_ways_effect = {
+	$first$ = { add_to_variable_list = { name = league_former_partners target = $second$ years = 10 } }
+	$second$ = { add_to_variable_list = { name = league_former_partners target = $first$ years = 10 } }
+}
+
+# this = the league. $country$ leaves for good: by decision during a crisis, or by a peace treaty.
+# For ten years it can't come back, nor found another league with the other members
+league_bar_effect = {
+	add_to_variable_list = { name = league_barred target = $country$ years = 10 }
+	$country$ = { save_scope_as = league_barred_country }
+	every_international_organization_member = {
+		limit = { this != scope:league_barred_country }
+		save_scope_as = league_staying_country
+		league_part_ways_effect = { first = scope:league_staying_country second = scope:league_barred_country }
+	}
+}
+
+# The gold goes to whoever destroyed the league, or else to the owner of the treasury's city, or else to the leader
+league_pay_out_effect = {
+	if = {
+		limit = { gold > 0 }
+		save_scope_as = league_checked_io
+		if = {
+			limit = { exists = scope:actor }
+			scope:actor = { save_scope_as = league_heir }
+		}
+		else_if = {
+			limit = {
+				has_variable = league_treasury_city
+				exists = var:league_treasury_city.owner
+			}
+			var:league_treasury_city.owner = { save_scope_as = league_heir }
+		}
+		else_if = {
+			limit = { exists = leader_country }
+			leader_country = { save_scope_as = league_heir }
+		}
+		if = {
+			limit = { exists = scope:league_heir }
+			set_variable = { name = league_last_gold value = gold }
+			scope:league_heir = { add_gold = scope:league_checked_io.var:league_last_gold }
+			add_gold = {
+				value = var:league_last_gold
+				multiply = -1
+			}
+		}
+	}
+}
+
+#################################################################
+# Unification
+#################################################################
+
+# The hegemon annexes every member. Runs a day after the vote, from pa_league.41
+league_unify_effect = {
+	if = {
+		limit = {
+			exists = leader_country
+			league_members_accept_unification = yes
+		}
+		leader_country = { save_scope_as = league_hegemon }
+		clear_local_variable_list = league_annexed
+		every_international_organization_member = {
+			limit = { this != scope:league_hegemon }
+			add_to_local_variable_list = { name = league_annexed target = this }
+		}
+		every_in_local_list = {
+			variable = league_annexed
+			save_scope_as = league_annexed_country
+			if = {
+				# A player first gets the event that moves them to the hegemon. It annexes the country afterwards
+				limit = { is_human = yes }
+				trigger_event_non_silently = pa_league.40
+			}
+			else = { league_annex_member_effect = yes }
+		}
+	}
+	else = {
+		# Someone changed their mind while the vote was running
+		add_policy_to_international_organization = policy:league_hegemonic_dictate
+		save_scope_as = league_scope
+		leader_country ?= { trigger_event_non_silently = pa_league.42 }
+	}
+}
+
+# scope:league_hegemon annexes scope:league_annexed_country with cores on its land, and takes over its subjects
+league_annex_member_effect = {
+	scope:league_annexed_country = {
+		every_owned_location = { add_core = scope:league_hegemon }
+		every_subject = {
+			limit = { this != scope:league_hegemon }
+			transfer_subject = scope:league_hegemon
+		}
+	}
+	scope:league_hegemon = {
+		annex_country = {
+			country = scope:league_annexed_country
+			reason = Diplomatic
+			transfer = yes
+		}
+	}
+}
+
+# An outside overlord may now fight for the lead. Runs when Hegemonic Dictate or Hegemon's Will passes
+league_alarm_overlords_effect = {
+	hidden_effect = {
+		save_scope_as = league_scope
+		if = {
+			limit = { exists = leader_country }
+			leader_country = { save_scope_as = league_hegemon }
+			every_international_organization_member = {
+				limit = { league_overlord_is_outside = { league = scope:league_scope } }
+				overlord = { save_scope_as = league_outside_overlord }
+				# Once for each overlord, however many of its subjects are members
+				scope:league_scope = {
+					if = {
+						limit = {
+							NOT = { is_target_in_variable_list = { name = league_alarmed target = scope:league_outside_overlord } }
+						}
+						add_to_variable_list = { name = league_alarmed target = scope:league_outside_overlord }
+						scope:league_outside_overlord = {
+							add_casus_belli = {
+								target = scope:league_hegemon
+								type = casus_belli:cb_league_overlord
+								years = 10
+							}
+							trigger_event_non_silently = pa_league.24
+						}
+					}
+				}
+			}
+			clear_variable_list = league_alarmed
+		}
+	}
+}
+
+#################################################################
+# Lists for the members tab (gui/panels/organization/league.gui). The buttons there run them (scripted_guis/pa_league.txt),
+# and the monthly effect keeps a list up to date once it exists. this = the league
+#################################################################
+
+league_refresh_lists_effect = {
+	if = {
+		limit = { has_variable_list = league_ranking }
+		league_rank_members_effect = yes
+	}
+	if = {
+		limit = { has_variable = league_invitees_open }
+		if = {
+			limit = { any_international_organization_member = { is_ai = no } }
+			league_list_invitees_effect = yes
+		}
+		else = { remove_variable = league_invitees_open }
+	}
+}
+
+# league_ranking: the members, the one that would lead next first
+league_rank_members_effect = {
+	save_scope_as = league_shown
+	if = {
+		limit = { has_variable_list = league_ranking }
+		clear_variable_list = league_ranking
+	}
+	ordered_international_organization_member = {
+		order_by = league_next_leader_score
+		max = 1000
+		check_range_bounds = no
+		save_scope_as = league_ranked
+		scope:league_shown = {
+			add_to_variable_list = { name = league_ranking target = scope:league_ranked }
+		}
+	}
+}
+
+# league_invitees: up to 30 countries near the league that could join it now, the most willing first. league_outsiders: up to 30
+# that don't qualify yet. Near means land in the region of a member's capital, or a border with a member. The map league_answers keeps
+# what each of them would answer, so that the window needn't work it out again and again
+league_list_invitees_effect = {
+	save_scope_as = league_shown
+	if = {
+		limit = { has_variable_list = league_invitees }
+		clear_variable_list = league_invitees
+	}
+	if = {
+		limit = { has_variable_list = league_outsiders }
+		clear_variable_list = league_outsiders
+	}
+	if = {
+		limit = { has_variable_map = league_answers }
+		clear_variable_map = league_answers
+	}
+	every_international_organization_member = {
+		capital.region ?= {
+			every_owner_in_region = {
+				limit = {
+					league_is_outsider = yes
+					NOT = { is_target_in_local_variable_list = { name = league_nearby_countries target = this } }
+				}
+				add_to_local_variable_list = { name = league_nearby_countries target = this }
+			}
+		}
+		every_neighbor_country = {
+			limit = {
+				league_is_outsider = yes
+				NOT = { is_target_in_local_variable_list = { name = league_nearby_countries target = this } }
+			}
+			add_to_local_variable_list = { name = league_nearby_countries target = this }
+		}
+	}
+	if = {
+		limit = { has_local_variable_list = league_nearby_countries }
+		ordered_in_local_list = {
+			variable = league_nearby_countries
+			limit = { can_join_international_organization = scope:league_shown }
+			order_by = league_invite_answer
+			max = 30
+			check_range_bounds = no
+			league_note_invitee_effect = { list = league_invitees }
+		}
+		ordered_in_local_list = {
+			variable = league_nearby_countries
+			limit = { NOT = { can_join_international_organization = scope:league_shown } }
+			order_by = league_invite_answer
+			max = 30
+			check_range_bounds = no
+			league_note_invitee_effect = { list = league_outsiders }
+		}
+		clear_local_variable_list = league_nearby_countries
+	}
+}
+
+# this = a country that goes on a list of scope:league_shown
+league_note_invitee_effect = {
+	save_scope_as = league_listed
+	set_local_variable = { name = league_answer value = league_invite_answer }
+	scope:league_shown = {
+		add_to_variable_list = { name = $list$ target = scope:league_listed }
+		add_to_variable_map = { name = league_answers key = scope:league_listed value = local_var:league_answer }
+	}
+}
+
+#################################################################
+# Favours: what the members want for their votes, as the estates do in a parliament (country interaction pa_league_favour)
+#################################################################
+
+# A vote on a law begins. Old favours are forgotten, and everyone wants something new. this = the league
+league_open_debate_effect = {
+	save_scope_as = league_debating
+	every_international_organization_member = {
+		limit = { var:league_favour_in ?= scope:league_debating }
+		remove_variable = league_favour_in
+		remove_variable = league_favours_for
+		remove_variable = league_favours_against
+	}
+	league_hand_out_requests_effect = yes
+}
+
+# Only players do favours so far, so a league without one can do without requests
+#P:A TODO Drop the first condition when the AI does favours too
+league_hand_out_requests_effect = {
+	if = {
+		limit = { any_international_organization_member = { is_ai = no } }
+		every_international_organization_member = {
+			limit = {
+				is_ai = yes
+				NOT = { has_variable = league_request }
+			}
+			league_new_request_effect = yes
+		}
+	}
+}
+
+# Once a month: also for debates that began before a member joined, or before this existed
+league_check_requests_effect = {
+	if = {
+		limit = { resolution_is_active = resolution:policy_vote }
+		league_hand_out_requests_effect = yes
+	}
+}
+
+# this = the member
+#P:A TODO The real requests. Each one needs a line here, in league_can_grant_request, in league_grant_request_effect and in the
+# customizable text league_request
+league_new_request_effect = {
+	random_list = {
+		1 = {
+			#P:A TODO Only for tests: they want some of our prestige
+			set_variable = { name = league_request value = flag:league_request_prestige days = 400 }
+		}
+	}
+}
+
+# scope:actor grants the request of scope:recipient
+league_grant_request_effect = {
+	if = {
+		limit = { scope:recipient = { var:league_request ?= flag:league_request_prestige } }
+		scope:actor = {
+			add_prestige = {
+				value = league_request_prestige_amount
+				multiply = -1
+			}
+		}
+		scope:recipient = { add_prestige = league_request_prestige_amount }
+	}
+}
+
+# The favour counts for the side that scope:actor has voted for. this = the league
+league_note_favour_effect = {
+	save_scope_as = league_debating
+	scope:recipient = {
+		if = {
+			limit = { NOT = { var:league_favour_in ?= scope:league_debating } }
+			set_variable = { name = league_favour_in value = scope:league_debating days = 400 }
+			set_variable = { name = league_favours_for value = 0 days = 400 }
+			set_variable = { name = league_favours_against value = 0 days = 400 }
+		}
+	}
+	if = {
+		limit = {
+			has_variable = io_law_target
+			has_voted_for = {
+				voter = scope:actor
+				resolution = resolution:policy_vote
+				vote = var:io_law_target
+			}
+		}
+		scope:recipient = {
+			change_variable = { name = league_favours_for add = league_favour_weight }
+		}
+	}
+	else = {
+		scope:recipient = {
+			change_variable = { name = league_favours_against add = league_favour_weight }
+		}
+	}
+	# It thinks about its vote again
+	if = {
+		limit = { has_voted = { voter = scope:recipient resolution = resolution:policy_vote } }
+		remove_vote = { voter = scope:recipient resolution = resolution:policy_vote }
+	}
+}

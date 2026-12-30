@@ -1,0 +1,346 @@
+﻿# What the members of a league pay. The options of Member's Taxation and Unity of Arms switch these on and off (laws/pa_league.txt).
+# uses_maintenance gives every payer a slider. The rates are in script_values/pa_league_values.txt
+
+# Phoros: gold from every member, the leader included, for the league's treasury
+league_phoros_payment = {
+	get_payer_list = {
+		every_international_organization_member = {
+			add_to_local_variable_list = {
+				name = payers
+				target = this
+			}
+		}
+	}
+	get_payee_list = {
+		add_to_local_variable_list = {
+			name = payees
+			target = root
+		}
+	}
+	price = league_tax_price
+	uses_maintenance = yes
+	min_slider_value = 0
+	ai_maintenance_value = league_ai_contribution
+	# Paying less than half costs prestige, paying more earns some
+	maintenance_modifier = {
+		potential_trigger = { "payment_maintenance(scope:recipient|league_phoros_payment)" < 0.5 }
+		scale = {
+			value = 1
+			subtract = {
+				value = "payment_maintenance(scope:recipient|league_phoros_payment)"
+				multiply = 2
+			}
+		}
+		monthly_prestige = -0.02
+	}
+	maintenance_modifier = {
+		potential_trigger = { "payment_maintenance(scope:recipient|league_phoros_payment)" > 0.5 }
+		scale = {
+			value = "payment_maintenance(scope:recipient|league_phoros_payment)"
+			subtract = 0.5
+			multiply = 2
+		}
+		monthly_prestige = 0.01
+	}
+	price_multiplier = {
+		every_international_organization_member = {
+			add = monthly_income_trade_and_tax
+		}
+		multiply = {
+			desc = "IO_PAYMENT_CONTRIBUTION_RATE_LABEL"
+			value = league_phoros_rate
+		}
+	}
+	proportion_for_payer = {
+		add = {
+			desc = "game_concept_monthly_income_trade_and_tax"
+			value = monthly_income_trade_and_tax
+		}
+	}
+	proportion_for_payee = {
+		add = {
+			desc = "league_phoros_payment"
+			value = 1
+		}
+	}
+}
+
+# Hegemon's Dues: more gold for the league's treasury, but not from the hegemon. Nobody can pay less than half
+league_hegemon_dues_payment = {
+	get_payer_list = {
+		every_international_organization_member = {
+			limit = { NOT = { is_leader_of_international_organization = root } }
+			add_to_local_variable_list = {
+				name = payers
+				target = this
+			}
+		}
+	}
+	get_payee_list = {
+		add_to_local_variable_list = {
+			name = payees
+			target = root
+		}
+	}
+	price = league_tax_price
+	uses_maintenance = yes
+	min_slider_value = 0.5
+	ai_maintenance_value = league_ai_contribution
+	# Paying less than half costs prestige, paying more earns some
+	maintenance_modifier = {
+		potential_trigger = { "payment_maintenance(scope:recipient|league_hegemon_dues_payment)" < 0.5 }
+		scale = {
+			value = 1
+			subtract = {
+				value = "payment_maintenance(scope:recipient|league_hegemon_dues_payment)"
+				multiply = 2
+			}
+		}
+		monthly_prestige = -0.02
+	}
+	maintenance_modifier = {
+		potential_trigger = { "payment_maintenance(scope:recipient|league_hegemon_dues_payment)" > 0.5 }
+		scale = {
+			value = "payment_maintenance(scope:recipient|league_hegemon_dues_payment)"
+			subtract = 0.5
+			multiply = 2
+		}
+		monthly_prestige = 0.01
+	}
+	price_multiplier = {
+		every_international_organization_member = {
+			limit = { NOT = { is_leader_of_international_organization = root } }
+			add = monthly_income_trade_and_tax
+		}
+		multiply = {
+			desc = "IO_PAYMENT_CONTRIBUTION_RATE_LABEL"
+			value = league_hegemon_dues_rate
+		}
+	}
+	proportion_for_payer = {
+		add = {
+			desc = "game_concept_monthly_income_trade_and_tax"
+			value = monthly_income_trade_and_tax
+		}
+	}
+	proportion_for_payee = {
+		add = {
+			desc = "league_hegemon_dues_payment"
+			value = 1
+		}
+	}
+}
+
+# Naval Contribution: sailors for the leader
+league_naval_contribution_payment = {
+	get_payer_list = {
+		every_international_organization_member = {
+			limit = { NOT = { is_leader_of_international_organization = root } }
+			add_to_local_variable_list = {
+				name = payers
+				target = this
+			}
+		}
+	}
+	get_payee_list = {
+		leader_country ?= {
+			add_to_local_variable_list = {
+				name = payees
+				target = this
+			}
+		}
+	}
+	price = league_sailors_price
+	uses_maintenance = yes
+	min_slider_value = 0
+	ai_maintenance_value = league_ai_contribution
+	# Paying less than half costs prestige, paying more earns some
+	maintenance_modifier = {
+		potential_trigger = { "payment_maintenance(scope:recipient|league_naval_contribution_payment)" < 0.5 }
+		scale = {
+			value = 1
+			subtract = {
+				value = "payment_maintenance(scope:recipient|league_naval_contribution_payment)"
+				multiply = 2
+			}
+		}
+		monthly_prestige = -0.02
+	}
+	maintenance_modifier = {
+		potential_trigger = { "payment_maintenance(scope:recipient|league_naval_contribution_payment)" > 0.5 }
+		scale = {
+			value = "payment_maintenance(scope:recipient|league_naval_contribution_payment)"
+			subtract = 0.5
+			multiply = 2
+		}
+		monthly_prestige = 0.01
+	}
+	price_multiplier = {
+		every_international_organization_member = {
+			limit = { NOT = { is_leader_of_international_organization = root } }
+			add = monthly_sailors
+		}
+		multiply = {
+			desc = "IO_PAYMENT_CONTRIBUTION_RATE_LABEL"
+			value = league_naval_contribution_rate
+		}
+	}
+	proportion_for_payer = {
+		add = {
+			desc = "league_naval_contribution_payment"
+			value = monthly_sailors
+		}
+	}
+	proportion_for_payee = {
+		add = {
+			desc = "league_naval_contribution_payment"
+			value = 1
+		}
+	}
+}
+
+# Army of Nations: manpower and gold for the leader's standing army
+league_army_of_nations_manpower = {
+	get_payer_list = {
+		every_international_organization_member = {
+			limit = { NOT = { is_leader_of_international_organization = root } }
+			add_to_local_variable_list = {
+				name = payers
+				target = this
+			}
+		}
+	}
+	get_payee_list = {
+		leader_country ?= {
+			add_to_local_variable_list = {
+				name = payees
+				target = this
+			}
+		}
+	}
+	price = league_manpower_price
+	uses_maintenance = yes
+	min_slider_value = 0
+	ai_maintenance_value = league_ai_contribution
+	# Paying less than half costs prestige, paying more earns some
+	maintenance_modifier = {
+		potential_trigger = { "payment_maintenance(scope:recipient|league_army_of_nations_manpower)" < 0.5 }
+		scale = {
+			value = 1
+			subtract = {
+				value = "payment_maintenance(scope:recipient|league_army_of_nations_manpower)"
+				multiply = 2
+			}
+		}
+		monthly_prestige = -0.02
+	}
+	maintenance_modifier = {
+		potential_trigger = { "payment_maintenance(scope:recipient|league_army_of_nations_manpower)" > 0.5 }
+		scale = {
+			value = "payment_maintenance(scope:recipient|league_army_of_nations_manpower)"
+			subtract = 0.5
+			multiply = 2
+		}
+		monthly_prestige = 0.01
+	}
+	price_multiplier = {
+		value = 0
+		# Nothing is paid while Military Assistance isn't at Military Co-operation
+		if = {
+			limit = { league_allows_offensive_calls = yes }
+			every_international_organization_member = {
+				limit = { NOT = { is_leader_of_international_organization = root } }
+				add = monthly_manpower
+			}
+			multiply = {
+				desc = "IO_PAYMENT_CONTRIBUTION_RATE_LABEL"
+				value = league_army_of_nations_manpower_rate
+			}
+		}
+	}
+	proportion_for_payer = {
+		add = {
+			desc = "league_army_of_nations_manpower"
+			value = monthly_manpower
+		}
+	}
+	proportion_for_payee = {
+		add = {
+			desc = "league_army_of_nations_manpower"
+			value = 1
+		}
+	}
+}
+
+# The gold for it
+league_army_of_nations_gold = {
+	get_payer_list = {
+		every_international_organization_member = {
+			limit = { NOT = { is_leader_of_international_organization = root } }
+			add_to_local_variable_list = {
+				name = payers
+				target = this
+			}
+		}
+	}
+	get_payee_list = {
+		leader_country ?= {
+			add_to_local_variable_list = {
+				name = payees
+				target = this
+			}
+		}
+	}
+	price = league_army_gold_price
+	uses_maintenance = yes
+	min_slider_value = 0
+	ai_maintenance_value = league_ai_contribution
+	# Paying less than half costs prestige, paying more earns some
+	maintenance_modifier = {
+		potential_trigger = { "payment_maintenance(scope:recipient|league_army_of_nations_gold)" < 0.5 }
+		scale = {
+			value = 1
+			subtract = {
+				value = "payment_maintenance(scope:recipient|league_army_of_nations_gold)"
+				multiply = 2
+			}
+		}
+		monthly_prestige = -0.02
+	}
+	maintenance_modifier = {
+		potential_trigger = { "payment_maintenance(scope:recipient|league_army_of_nations_gold)" > 0.5 }
+		scale = {
+			value = "payment_maintenance(scope:recipient|league_army_of_nations_gold)"
+			subtract = 0.5
+			multiply = 2
+		}
+		monthly_prestige = 0.01
+	}
+	price_multiplier = {
+		value = 0
+		# Nothing is paid while Military Assistance isn't at Military Co-operation
+		if = {
+			limit = { league_allows_offensive_calls = yes }
+			every_international_organization_member = {
+				limit = { NOT = { is_leader_of_international_organization = root } }
+				add = monthly_income_trade_and_tax
+			}
+			multiply = {
+				desc = "IO_PAYMENT_CONTRIBUTION_RATE_LABEL"
+				value = league_army_of_nations_gold_rate
+			}
+		}
+	}
+	proportion_for_payer = {
+		add = {
+			desc = "game_concept_monthly_income_trade_and_tax"
+			value = monthly_income_trade_and_tax
+		}
+	}
+	proportion_for_payee = {
+		add = {
+			desc = "league_army_of_nations_gold"
+			value = 1
+		}
+	}
+}

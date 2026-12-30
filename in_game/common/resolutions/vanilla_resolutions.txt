@@ -728,6 +728,7 @@ REPLACE_OR_CREATE:policy_vote =
 					exists = scope:recipient
 					exists = scope:target
 					scope:target = { NOT = { has_tag = no_ai_propose_cd } }
+					scope:target = { NOT = { has_tag = league_law } } #P:A Added: leagues only use ai_law_vote_cooldowns
 				}
 				scope:recipient = {
 					add_to_variable_list = {
@@ -736,6 +737,14 @@ REPLACE_OR_CREATE:policy_vote =
 						years = 20
 					}
 				}
+			}
+			#P:A Added: the members of a league want something for their votes
+			if = {
+				limit = {
+					exists = scope:recipient
+					scope:recipient = { international_organization_type = international_organization_type:league }
+				}
+				scope:recipient = { league_open_debate_effect = yes }
 			}
 		}
 	}
@@ -772,9 +781,44 @@ REPLACE_OR_CREATE:policy_vote =
 					}
 				}
 			}
+			#P:A Added: a league can't change its kind during a crisis, even if the vote started before it
 			if = {
+				limit = {
+					exists = scope:vote
+					scope:target = law:league_foundation_law
+					scope:recipient = { has_variable = league_crisis_active }
+				}
+				custom_tooltip = league_not_in_crisis_effect_tt
+			}
+			#P:A Added: during a league's crisis, a new option of Military Assistance waits until the crisis is over
+			else_if = {
+				limit = {
+					exists = scope:vote
+					scope:target = law:league_military_assistance
+					scope:recipient = { has_variable = league_crisis_active }
+				}
+				scope:recipient = {
+					if = {
+						limit = {
+							scope:vote != policy:league_mutual_abandonment
+							has_variable = league_old_assistance
+						}
+						if = {
+							limit = { scope:vote = { policy_level > scope:recipient.var:league_old_assistance.policy_level } }
+							league_change_cohesion_effect = { value = league_cohesion_law_step }
+						}
+						set_variable = { name = league_old_assistance value = scope:vote }
+					}
+				}
+			}
+			else_if = { #P:A changed from 'if = {'
 				limit = { exists = scope:vote }
 				scope:recipient = {
+					#P:A Added: a league pays cohesion for a new law, before it is in force
+					if = {
+						limit = { international_organization_type = international_organization_type:league }
+						league_law_passed_effect = { law = scope:target policy = scope:vote }
+					}
 					add_policy_to_international_organization = scope:vote
 					apply_policy_voting_cooldown_effect = yes
 					hidden_effect = {
@@ -806,11 +850,24 @@ REPLACE_OR_CREATE:policy_vote =
 				exists = scope:target
 			}
 			hidden_effect = {
-				scope:recipient = {
-					add_to_variable_list = {
-						name = ai_law_vote_cooldowns
-						target = scope:target
-						years = 20
+				#P:A Added: the AI may bring up a league's law again after 5 years
+				if = {
+					limit = { scope:target = { has_tag = league_law } }
+					scope:recipient = {
+						add_to_variable_list = {
+							name = ai_law_vote_cooldowns
+							target = scope:target
+							years = 5
+						}
+					}
+				}
+				else = { #P:A Added
+					scope:recipient = {
+						add_to_variable_list = {
+							name = ai_law_vote_cooldowns
+							target = scope:target
+							years = 20
+						}
 					}
 				}
 			}
@@ -856,11 +913,24 @@ REPLACE_OR_CREATE:policy_vote =
 				exists = scope:target
 			}
 			hidden_effect = {
-				scope:recipient = {
-					add_to_variable_list = {
-						name = ai_law_vote_cooldowns
-						target = scope:target
-						years = 20
+				#P:A Added: the AI may bring up a league's law again after 5 years
+				if = {
+					limit = { scope:target = { has_tag = league_law } }
+					scope:recipient = {
+						add_to_variable_list = {
+							name = ai_law_vote_cooldowns
+							target = scope:target
+							years = 5
+						}
+					}
+				}
+				else = { #P:A Added
+					scope:recipient = {
+						add_to_variable_list = {
+							name = ai_law_vote_cooldowns
+							target = scope:target
+							years = 20
+						}
 					}
 				}
 			}
@@ -879,6 +949,16 @@ REPLACE_OR_CREATE:policy_vote =
 						has_ongoing_parliament_debate = yes
 					}
 					recalculate_parliament_vote_for_law_change = yes
+				}
+			}
+			#P:A Added: loyal subjects in a league vote like their overlord
+			if = {
+				limit = {
+					exists = scope:recipient
+					scope:recipient = { international_organization_type = international_organization_type:league }
+				}
+				scope:recipient = {
+					hidden_effect = { league_bind_votes_effect = yes }
 				}
 			}
 			scope:actor = {
@@ -1040,6 +1120,36 @@ REPLACE_OR_CREATE:policy_vote =
 			add = {
 				desc = "[tax_base|e]"
 				value = scope:actor.country_tax_base
+			}
+		}
+		#P:A Added: the Representation law of a league. Under Hegemon's Will the hegemon holds all votes
+		else_if = {
+			limit = {
+				exists = scope:recipient
+				scope:recipient = {
+					international_organization_type = international_organization_type:league
+					international_organization_has_policy = policy:league_hegemon_will
+				}
+			}
+			if = {
+				limit = { scope:actor = { is_leader_of_international_organization = scope:recipient } }
+				value = 1
+			}
+			else = {
+				value = 0
+			}
+		}
+		else_if = {
+			limit = {
+				exists = scope:recipient
+				scope:recipient = {
+					international_organization_type = international_organization_type:league
+					international_organization_has_policy = policy:league_proportional_voting
+				}
+			}
+			add = {
+				desc = "LEAGUE_REASON_STRENGTH"
+				value = scope:actor.country_strength
 			}
 		}
 		else = {
@@ -1230,6 +1340,37 @@ REPLACE_OR_CREATE:policy_vote =
 				desc = "POLICY_MODIFIER_UTILITY"
 				value = "scope:vote.modifier_utility(scope:actor)"
 				multiply = 4
+			}
+			#P:A Added: favours that a fellow member of the league did for this vote (country interaction pa_league_favour)
+			if = {
+				limit = {
+					scope:actor = { var:league_favour_in ?= scope:recipient }
+					scope:recipient = {
+						resolution_is_active = resolution:policy_vote
+						has_variable = io_law_target
+					}
+				}
+				if = {
+					limit = {
+						scope:recipient.var:io_law_target = scope:vote
+						scope:actor.var:league_favours_for > 0
+					}
+					add = {
+						desc = "LEAGUE_REASON_FAVOURS"
+						value = scope:actor.var:league_favours_for
+					}
+				}
+				else_if = {
+					limit = {
+						scope:recipient = { has_variable = io_current_law }
+						scope:recipient.var:io_current_law = scope:vote
+						scope:actor.var:league_favours_against > 0
+					}
+					add = {
+						desc = "LEAGUE_REASON_FAVOURS"
+						value = scope:actor.var:league_favours_against
+					}
+				}
 			}
 		}
 	}

@@ -1,0 +1,54 @@
+﻿# A hegemon that wants to unify its league needs an opinion of 150 from every member. Without this, the AI stops at 100
+league_hegemon_courts_members = {
+	days_between_checks = 360
+
+	actor_trigger = {
+		save_temporary_scope_as = league_checked_country
+		any_international_organizations_member_of = {
+			international_organization_type = international_organization_type:league
+			leader_country ?= scope:league_checked_country
+			league_has_hegemon = yes
+		}
+	}
+
+	recipient_trigger = {
+		scope:actor = {
+			any_international_organizations_member_of = {
+				international_organization_type = international_organization_type:league
+				leader_country ?= scope:actor
+				league_has_hegemon = yes
+				has_member = scope:recipient
+			}
+		}
+		scope:recipient = { this != scope:actor }
+	}
+
+	# The least friendly member first
+	recipient_priority = {
+		add = 150
+		subtract = "scope:recipient.opinion(scope:actor)"
+	}
+
+	pause_trigger = {
+		scope:actor = { at_war = yes }
+	}
+
+	cancel_trigger = {
+		OR = {
+			"scope:recipient.opinion(scope:actor)" >= 160
+			NOT = {
+				scope:actor = {
+					any_international_organizations_member_of = {
+						international_organization_type = international_organization_type:league
+						leader_country ?= scope:actor
+						has_member = scope:recipient
+					}
+				}
+			}
+		}
+	}
+
+	improve_relation = yes
+	improve_relation_limit = 160
+	max_allowed = 2
+}

@@ -1,0 +1,1294 @@
+﻿# Numbers and sums of the leagues (international_organizations/league.txt)
+# Unless a comment says otherwise, a sum is asked on the league itself: this = the league
+
+#################################################################
+# Numbers. #P:A TODO Placeholder numbers: tune them in test games
+#################################################################
+
+# Cohesion a new league starts with
+league_start_cohesion_koinon = 60
+league_start_cohesion_symmachia = 50
+league_start_cohesion_confederation = 75
+league_start_cohesion_amphictyony = 55
+league_start_cohesion_dodecapolis = 60
+
+# Every month, cohesion covers one part in this many of the distance to its target
+league_cohesion_months = 50
+league_cohesion_months_slow = 100 # upwards under Loose Assembly
+
+# What the target is made of
+league_cohesion_base = 50
+league_cohesion_hegemon_option = -10 # each hegemon option in force
+league_cohesion_hegemon_dues = -20
+league_cohesion_outside_overlords = -30 # if every member has an overlord outside the league, less in proportion
+league_cohesion_internal_war = -15 # while a war between members lasts
+league_cohesion_gold = 10 # full surplus or full deficit
+
+# What a cabinet action adds to cohesion each month, before the ability of the cabinet member (cabinet_actions/pa_league.txt).
+# In the long run that moves cohesion by about 3 points, because the drift pulls back 2% of the distance a month.
+# Under Loose Assembly undermining moves it by up to 6: cohesion recovers at half the speed there
+league_cabinet_support = 0.06
+league_cabinet_undermining = -0.06
+
+# Paid at once. The texts league_loses_40_cohesion_tt, league_gains_5_cohesion_tt and so on name these numbers
+league_cohesion_war_declared = -15 # a member declares war on another member
+league_cohesion_law_step = -10 # raising a law by one step, lowering it returns half
+league_cohesion_hegemon_law_step = -20 # the same for a hegemon option
+league_cohesion_law_step_back = 5
+league_cohesion_hegemon_law_step_back = 10
+league_cohesion_kind_change = -40
+#P:A TODO Placeholders: what the leader's decision about the gold does (event 50). The texts league_gains_5_cohesion_tt,
+# league_gains_10_cohesion_tt and league_loses_20_cohesion_tt name the numbers
+league_cohesion_gold_shared = 5 # everyone gets the same
+league_cohesion_great_work = 10 # another member's city gets a great work
+league_cohesion_own_great_work = 5 # the leader's own city gets it
+league_cohesion_gold_kept = -20 # the leader keeps everything
+league_cohesion_confederation_leader_death = -40
+
+# Lines on the cohesion scale
+league_bonus_line = 50 # bonuses above it, penalties below it
+league_crisis_line = 25 # League Instability rises below it
+league_crisis_fast_line = 10 # and faster below this one
+
+# League Instability, a month
+league_countdown_slow = 1.5
+league_countdown_fast = 3
+league_countdown_fall = 0.02 # times cohesion, above the bonus line
+
+# Other rules
+league_rival_drop_ratio = 0.75 # a rival with this share of the league's strength or less is dropped
+league_unification_opinion = 150 # every member's opinion of the hegemon
+league_treasury_move_loss = 0.25 # share of the gold that is lost when the treasury has to move
+league_special_score = 100000 # leader score of the founder in the first weeks. Ten times as much for the temple's owner
+league_subject_score = -50000 # leader score of a subject
+league_open_league_malus = -80 # on the wish to found a league, for each league nearby that the country could join instead
+
+# Shares of a member's monthly income that the league asks for
+league_phoros_rate = 0.05
+league_hegemon_dues_rate = 0.1 #P:A TODO How much more than Phoros is still open, at least twice as much (suggested)
+league_naval_contribution_rate = 0.25 # of the monthly sailors
+league_army_of_nations_manpower_rate = 0.1 #P:A TODO Still open, of the monthly manpower
+league_army_of_nations_gold_rate = 0.025 #P:A TODO Still open, of the monthly tax and trade income
+
+#################################################################
+# Strength: economy and army together
+#################################################################
+
+league_total_strength = {
+	value = 0
+	every_international_organization_member = {
+		add = country_strength
+	}
+}
+
+# The rival's strength as a share of the league's
+league_rival_ratio = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = league_rival
+			total_members > 0
+		}
+		var:league_rival ?= {
+			add = country_strength
+		}
+		divide = {
+			value = league_total_strength
+			min = 0.01
+		}
+	}
+}
+
+# The leader's share of the league's strength
+league_leader_share = {
+	value = 0
+	if = {
+		limit = {
+			exists = leader_country
+			total_members > 0
+		}
+		leader_country ?= {
+			add = country_strength
+		}
+		divide = {
+			value = league_total_strength
+			min = 0.01
+		}
+	}
+}
+
+#################################################################
+# Cohesion: main factor of each kind, from -40 to 40
+#################################################################
+
+# How the members' cultures view each other: 2 for kindred or the same culture, 1 positive, -1 negative, -2 enemy, on average
+league_culture_factor = {
+	save_temporary_scope_as = league_counted
+	value = 0
+	every_international_organization_member = {
+		save_temporary_scope_as = league_viewer
+		scope:league_counted = {
+			every_international_organization_member = {
+				limit = {
+					this != scope:league_viewer
+				}
+				save_temporary_scope_as = league_viewed
+				if = {
+					limit = {
+						scope:league_viewer = {
+							OR = {
+								culture = scope:league_viewed.culture
+								culture = { cultural_view = { target = scope:league_viewed.culture value >= kindred } }
+							}
+						}
+					}
+					add = 2
+				}
+				else_if = {
+					limit = { scope:league_viewer.culture = { cultural_view = { target = scope:league_viewed.culture value >= positive } } }
+					add = 1
+				}
+				else_if = {
+					limit = { scope:league_viewer.culture = { cultural_view = { target = scope:league_viewed.culture value >= neutral } } }
+					add = 0
+				}
+				else_if = {
+					limit = { scope:league_viewer.culture = { cultural_view = { target = scope:league_viewed.culture value >= negative } } }
+					subtract = 1
+				}
+				else = {
+					subtract = 2
+				}
+			}
+		}
+	}
+	divide = {
+		value = total_members
+		min = 1
+	}
+	divide = {
+		value = total_members
+		subtract = 1
+		min = 1
+	}
+	multiply = 20
+}
+
+# How many members share the leader's religion: -40 for none, 0 for half of them, 40 for all
+league_religion_factor = {
+	value = 0
+	if = {
+		limit = {
+			exists = leader_country
+			total_members > 0
+		}
+		leader_country = {
+			save_temporary_scope_as = league_model
+		}
+		every_international_organization_member = {
+			limit = {
+				religion = scope:league_model.religion
+			}
+			add = 1
+		}
+		divide = total_members
+		subtract = 0.5
+		multiply = 80
+	}
+}
+
+# With a rival: -20 when it is about to be dropped, 0 at 125% of the league's strength, 40 from 225% on
+# Without one: the leader's share of the strength, -40 for none, 0 for half of it, 40 for all
+league_rivalry_factor = {
+	value = 0
+	if = {
+		limit = { league_has_rival = yes }
+		value = league_rival_ratio
+		subtract = 1.25
+		multiply = 40
+		min = -20
+		max = 40
+	}
+	else = {
+		value = league_leader_share
+		subtract = 0.5
+		multiply = 80
+		min = -40
+		max = 40
+	}
+}
+
+league_kind_factor = {
+	value = 0
+	if = {
+		limit = { international_organization_has_policy = policy:league_koinon_foundation }
+		value = league_culture_factor
+	}
+	else_if = {
+		limit = { league_uses_rival = yes }
+		value = league_rivalry_factor
+	}
+	else_if = {
+		limit = { international_organization_has_policy = policy:league_amphictyony_foundation }
+		value = league_religion_factor
+	}
+	else_if = {
+		limit = { international_organization_has_policy = policy:league_dodecapolis_foundation }
+		value = league_culture_factor
+		add = league_religion_factor
+		divide = 2
+	}
+}
+
+#################################################################
+# Cohesion: the other reasons
+#################################################################
+
+league_hegemon_laws_factor = {
+	value = 0
+	if = {
+		limit = { league_has_hegemon = yes }
+		add = league_cohesion_hegemon_option
+	}
+	if = {
+		limit = { international_organization_has_policy = policy:league_hegemon_will }
+		add = league_cohesion_hegemon_option
+	}
+	if = {
+		limit = { international_organization_has_policy = policy:league_hegemon_authority }
+		add = league_cohesion_hegemon_option
+	}
+	if = {
+		limit = { international_organization_has_policy = policy:league_hegemon_treasure }
+		add = league_cohesion_hegemon_option
+	}
+	if = {
+		limit = { international_organization_has_policy = policy:league_hegemon_coin }
+		add = league_cohesion_hegemon_option
+	}
+	if = {
+		limit = { international_organization_has_policy = policy:league_hegemon_dues }
+		add = league_cohesion_hegemon_dues
+	}
+}
+
+league_outside_overlords_factor = {
+	save_temporary_scope_as = league_counted
+	value = 0
+	if = {
+		limit = { total_members > 0 }
+		every_international_organization_member = {
+			limit = {
+				league_overlord_is_outside = { league = scope:league_counted }
+			}
+			add = 1
+		}
+		divide = total_members
+		multiply = league_cohesion_outside_overlords
+	}
+}
+
+league_internal_war_factor = {
+	value = 0
+	if = {
+		limit = { league_has_internal_war = yes }
+		value = league_cohesion_internal_war
+	}
+}
+
+# The balance of the last year as a share of the last year's income
+league_gold_factor = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = league_taxed_lately
+			has_variable = league_yearly_income
+			has_variable = league_yearly_balance
+		}
+		value = var:league_yearly_balance
+		divide = {
+			value = var:league_yearly_income
+			min = 1
+		}
+		multiply = league_cohesion_gold
+		min = -10
+		max = 10
+	}
+}
+
+# What the cabinets of other countries and of the members add to cohesion each month, and what they take away.
+# league_supporters and league_underminers hold the countries that run such an action on this league
+league_support_total = {
+	save_temporary_scope_as = league_counted
+	value = 0
+	every_in_list = {
+		variable = league_supporters
+		add = league_support_of_country
+	}
+}
+
+league_undermining_total = {
+	save_temporary_scope_as = league_counted
+	value = 0
+	every_in_list = {
+		variable = league_underminers
+		add = league_undermining_of_country
+	}
+}
+
+# this = a country, scope:league_counted = the league. The amount is the modifier that the country gets from its cabinet action,
+# so it already counts the ability of the cabinet member. If the action runs on several leagues, the modifier is the sum of them all,
+# and each league gets its cabinet members' share
+league_support_of_country = {
+	value = 0
+	if = {
+		limit = { league_cabinet_works_on = { action = pa_strengthen_league league = scope:league_counted } }
+		value = modifier:monthly_league_support
+		# All its cabinet members at this work, over those that do it for this league
+		divide = {
+			value = 0
+			every_cabinet = {
+				limit = {
+					has_cabinet_action = yes
+					cabinet_action = cabinet_action:pa_strengthen_league
+				}
+				add = 1
+				add = effective_skill
+			}
+			divide = {
+				value = 0
+				every_cabinet = {
+					limit = {
+						has_cabinet_action = yes
+						cabinet_action = cabinet_action:pa_strengthen_league
+						interaction_target:target ?= scope:league_counted
+					}
+					add = 1
+					add = effective_skill
+				}
+				min = 1
+			}
+			min = 1
+		}
+	}
+}
+
+league_undermining_of_country = {
+	value = 0
+	if = {
+		limit = { league_cabinet_works_on = { action = pa_undermine_league league = scope:league_counted } }
+		value = modifier:monthly_league_undermining
+		# All its cabinet members at this work, over those that do it for this league
+		divide = {
+			value = 0
+			every_cabinet = {
+				limit = {
+					has_cabinet_action = yes
+					cabinet_action = cabinet_action:pa_undermine_league
+				}
+				add = 1
+				add = effective_skill
+			}
+			divide = {
+				value = 0
+				every_cabinet = {
+					limit = {
+						has_cabinet_action = yes
+						cabinet_action = cabinet_action:pa_undermine_league
+						interaction_target:target ?= scope:league_counted
+					}
+					add = 1
+					add = effective_skill
+				}
+				min = 1
+			}
+			min = 1
+		}
+	}
+}
+
+# The share of one league, for the texts of the cabinet actions and for the countries that the tooltip of cohesion names:
+# scope:actor = the country, scope:target = the league
+league_support_in_text = {
+	value = 0
+	if = {
+		limit = {
+			exists = scope:actor
+			exists = scope:target
+		}
+		scope:target = { add = league_support_of_actor }
+	}
+}
+
+league_undermining_in_text = {
+	value = 0
+	if = {
+		limit = {
+			exists = scope:actor
+			exists = scope:target
+		}
+		scope:target = { add = league_undermining_of_actor }
+	}
+}
+
+league_support_of_actor = {
+	save_temporary_scope_as = league_counted
+	value = 0
+	scope:actor = { add = league_support_of_country }
+}
+
+league_undermining_of_actor = {
+	save_temporary_scope_as = league_counted
+	value = 0
+	scope:actor = { add = league_undermining_of_country }
+}
+
+league_cohesion_target = {
+	value = league_cohesion_base
+	add = league_kind_factor
+	add = league_hegemon_laws_factor
+	add = league_outside_overlords_factor
+	add = league_internal_war_factor
+	add = league_gold_factor
+	min = 0
+	max = 100
+}
+
+# Every reason is divided by this. league_set_pace_effect marks the league once a month if cohesion is below its target:
+# the target is too much work for every row of a tooltip
+league_cohesion_pace = {
+	value = league_cohesion_months
+	if = {
+		limit = {
+			has_variable = league_below_target
+			international_organization_has_policy = policy:league_loose_assembly
+		}
+		value = league_cohesion_months_slow
+	}
+}
+
+#################################################################
+# Cohesion: what each reason adds a month, besides the cabinet actions above. The league adds these lines up
+# (international_organizations/league.txt), and the tooltip of cohesion shows them as rows (gui/shared/pa_league_tooltips.gui).
+# Never multiply by a formula in them: the game prints such a factor as a line of its own, with the name "missing key"
+#################################################################
+
+league_monthly_drift = {
+	value = league_cohesion_base
+	subtract = var:league_cohesion
+	divide = league_cohesion_pace
+}
+
+# The main factor of the kind has a name for each kind, so at most one of these five isn't zero
+league_monthly_culture = {
+	value = 0
+	if = {
+		limit = { international_organization_has_policy = policy:league_koinon_foundation }
+		value = league_kind_factor
+		divide = league_cohesion_pace
+	}
+}
+
+league_monthly_rival = {
+	value = 0
+	if = {
+		limit = { league_has_rival = yes }
+		value = league_kind_factor
+		divide = league_cohesion_pace
+	}
+}
+
+league_monthly_leader = {
+	value = 0
+	if = {
+		limit = {
+			league_uses_rival = yes
+			league_has_rival = no
+		}
+		value = league_kind_factor
+		divide = league_cohesion_pace
+	}
+}
+
+league_monthly_religion = {
+	value = 0
+	if = {
+		limit = { international_organization_has_policy = policy:league_amphictyony_foundation }
+		value = league_kind_factor
+		divide = league_cohesion_pace
+	}
+}
+
+league_monthly_culture_and_religion = {
+	value = 0
+	if = {
+		limit = { international_organization_has_policy = policy:league_dodecapolis_foundation }
+		value = league_kind_factor
+		divide = league_cohesion_pace
+	}
+}
+
+league_monthly_hegemon_laws = {
+	value = league_hegemon_laws_factor
+	divide = league_cohesion_pace
+}
+
+league_monthly_outside_overlords = {
+	value = league_outside_overlords_factor
+	divide = league_cohesion_pace
+}
+
+league_monthly_internal_war = {
+	value = league_internal_war_factor
+	divide = league_cohesion_pace
+}
+
+league_monthly_gold = {
+	value = league_gold_factor
+	divide = league_cohesion_pace
+}
+
+# The rows of the tooltip: scope:league_shown = the league. Rounded like the text of a row, so that a row of +0.00 stays hidden
+league_monthly_drift_shown = { value = 0 scope:league_shown = { add = league_monthly_drift } multiply = 100 round = yes divide = 100 }
+league_monthly_culture_shown = { value = 0 scope:league_shown = { add = league_monthly_culture } multiply = 100 round = yes divide = 100 }
+league_monthly_rival_shown = { value = 0 scope:league_shown = { add = league_monthly_rival } multiply = 100 round = yes divide = 100 }
+league_monthly_leader_shown = { value = 0 scope:league_shown = { add = league_monthly_leader } multiply = 100 round = yes divide = 100 }
+league_monthly_religion_shown = { value = 0 scope:league_shown = { add = league_monthly_religion } multiply = 100 round = yes divide = 100 }
+league_monthly_culture_and_religion_shown = { value = 0 scope:league_shown = { add = league_monthly_culture_and_religion } multiply = 100 round = yes divide = 100 }
+league_monthly_hegemon_laws_shown = { value = 0 scope:league_shown = { add = league_monthly_hegemon_laws } multiply = 100 round = yes divide = 100 }
+league_monthly_outside_overlords_shown = { value = 0 scope:league_shown = { add = league_monthly_outside_overlords } multiply = 100 round = yes divide = 100 }
+league_monthly_internal_war_shown = { value = 0 scope:league_shown = { add = league_monthly_internal_war } multiply = 100 round = yes divide = 100 }
+league_monthly_gold_shown = { value = 0 scope:league_shown = { add = league_monthly_gold } multiply = 100 round = yes divide = 100 }
+league_support_total_shown = { value = 0 scope:league_shown = { add = league_support_total } multiply = 100 round = yes divide = 100 }
+league_undermining_total_shown = { value = 0 scope:league_shown = { add = league_undermining_total } multiply = 100 round = yes divide = 100 }
+
+league_countdown_change = {
+	value = 0
+	if = {
+		limit = { var:league_cohesion < league_crisis_fast_line }
+		value = league_countdown_fast
+	}
+	else_if = {
+		limit = { var:league_cohesion < league_crisis_line }
+		value = league_countdown_slow
+	}
+	else_if = {
+		limit = {
+			var:league_cohesion >= league_bonus_line
+			var:league_instability > 0
+		}
+		value = var:league_cohesion
+		multiply = league_countdown_fall
+		multiply = -1
+	}
+}
+
+#################################################################
+# Scales for the bonuses. this = a member, scope:recipient = the league
+#################################################################
+
+# 0 at 50 cohesion, 1 at 100
+league_bonus_scale = {
+	value = 0
+	if = {
+		limit = { scope:recipient.var:league_cohesion > league_bonus_line }
+		value = scope:recipient.var:league_cohesion
+		subtract = league_bonus_line
+		divide = 50
+	}
+}
+
+# 0 at 50 cohesion, 1 at 0
+league_penalty_scale = {
+	value = 0
+	if = {
+		limit = { scope:recipient.var:league_cohesion < league_bonus_line }
+		value = league_bonus_line
+		subtract = scope:recipient.var:league_cohesion
+		divide = 50
+	}
+}
+
+# Symmachiai give flat amounts that also grow with the number of members
+league_symmachia_bonus_scale = {
+	value = league_bonus_scale
+	multiply = scope:recipient.total_members
+}
+
+#################################################################
+# The league's gold
+#################################################################
+
+# Tax that came in since last month's bookkeeping
+league_monthly_tax = {
+	value = 0
+	if = {
+		limit = { has_variable = league_gold_last_month }
+		value = gold
+		subtract = var:league_gold_last_month
+		min = 0
+	}
+}
+
+league_skimmed_gold = {
+	value = 0
+	if = {
+		limit = {
+			has_variable = league_skim_share
+			has_variable = league_treasury_city
+		}
+		value = league_monthly_tax
+		multiply = var:league_skim_share
+		divide = 100
+		max = gold
+		min = 0
+	}
+}
+
+#################################################################
+# How the AI weighs a league
+#################################################################
+
+# How much scope:league_candidate wants to be in a league with scope:league_partner, whatever its kind
+league_company_appeal = {
+	add = {
+		desc = "DIPLOREASON_BASE"
+		value = -25
+	}
+	add = {
+		desc = "game_concept_opinion"
+		value = "scope:league_candidate.opinion(scope:league_partner)"
+		multiply = 0.3
+	}
+	add = {
+		desc = "game_concept_trust"
+		value = "scope:league_candidate.trust(scope:league_partner)"
+		multiply = 0.2
+	}
+	add = {
+		desc = "DISTANCE_TO_TARGET"
+		value = "scope:league_candidate.border_distance_to(scope:league_partner)"
+		multiply = -0.15
+	}
+	# 20 for a much weaker country that looks for protection, 0 for an equal one, -20 for a much stronger one
+	add = {
+		desc = "LEAGUE_REASON_STRENGTH"
+		value = 0.5
+		subtract = {
+			value = scope:league_candidate.country_strength
+			divide = {
+				value = scope:league_candidate.country_strength
+				add = scope:league_partner.country_strength
+				min = 0.01
+			}
+		}
+		multiply = 40
+	}
+	add = {
+		desc = "NEEDS_ALLIES_AGAINST_STRONG_RIVALS_AND_NEIGHBOURS"
+		scope:league_candidate = {
+			value = country_needs_allies_value
+		}
+		min = 0
+		max = 30
+	}
+	if = {
+		limit = {
+			OR = {
+				scope:league_candidate = { is_rival_of = scope:league_partner }
+				scope:league_partner = { is_rival_of = scope:league_candidate }
+			}
+		}
+		add = {
+			desc = "game_concept_rival"
+			value = -1000
+		}
+	}
+}
+
+# How scope:league_candidate's culture views that of scope:league_partner
+league_culture_appeal = {
+	value = 0
+	if = {
+		limit = { scope:league_candidate = { culture = scope:league_partner.culture } }
+		add = {
+			desc = "LEAGUE_REASON_CULTURE"
+			value = 25
+		}
+	}
+	else_if = {
+		limit = { scope:league_candidate.culture = { cultural_view = { target = scope:league_partner.culture value >= kindred } } }
+		add = {
+			desc = "LEAGUE_REASON_CULTURE"
+			value = 20
+		}
+	}
+	else_if = {
+		limit = { scope:league_candidate.culture = { cultural_view = { target = scope:league_partner.culture value >= positive } } }
+		add = {
+			desc = "LEAGUE_REASON_CULTURE"
+			value = 10
+		}
+	}
+	else_if = {
+		limit = { scope:league_candidate.culture = { cultural_view = { target = scope:league_partner.culture value >= neutral } } }
+		add = {
+			desc = "LEAGUE_REASON_CULTURE"
+			value = -10
+		}
+	}
+	else = {
+		add = {
+			desc = "LEAGUE_REASON_CULTURE"
+			value = -50
+		}
+	}
+}
+
+league_religion_appeal = {
+	value = 0
+	if = {
+		limit = { scope:league_candidate = { religion = scope:league_partner.religion } }
+		add = {
+			desc = "game_concept_religion"
+			value = 25
+		}
+	}
+	else = {
+		add = {
+			desc = "game_concept_religion"
+			value = -50
+		}
+	}
+}
+
+# How much scope:league_candidate fears and dislikes scope:league_enemy, the rival. It may be missing
+league_rival_appeal = {
+	value = 0
+	if = {
+		limit = { exists = scope:league_enemy }
+		add = {
+			desc = "LEAGUE_REASON_RIVAL_STRENGTH"
+			value = 0.5
+			subtract = {
+				value = scope:league_candidate.country_strength
+				divide = {
+					value = scope:league_candidate.country_strength
+					add = scope:league_enemy.country_strength
+					min = 0.01
+				}
+			}
+			multiply = 40
+		}
+		add = {
+			desc = "LEAGUE_REASON_RIVAL_OPINION"
+			value = "scope:league_candidate.opinion(scope:league_enemy)"
+			multiply = -0.2
+		}
+		add = {
+			desc = "LEAGUE_REASON_RIVAL_DISTANCE"
+			value = "scope:league_candidate.border_distance_to(scope:league_enemy)"
+			multiply = -0.1
+			min = -40
+		}
+	}
+	else = {
+		add = {
+			desc = "LEAGUE_REASON_NO_RIVAL"
+			value = -10
+		}
+	}
+}
+
+# What the leagues nearby that a country could join take off its wish to found a new one. this = the country.
+# Nearby: a member owns land in the region of the country's capital. The strongest of these members stands for its league,
+# so that each league counts once. It looks at other leagues with scope:league_candidate and scope:league_partner, so it has to be
+# the last part of a sum that uses them
+league_open_leagues_appeal = {
+	value = 0
+	save_temporary_scope_as = league_settler
+	capital.region ?= {
+		save_temporary_scope_as = league_home_region
+		every_owner_in_region = {
+			save_temporary_scope_as = league_landowner
+			every_international_organizations_member_of = {
+				limit = { international_organization_type = international_organization_type:league }
+				save_temporary_scope_as = league_nearby
+				ordered_international_organization_member = {
+					limit = {
+						any_owned_location = { region = scope:league_home_region }
+					}
+					order_by = country_strength
+					max = 1
+					check_range_bounds = no
+					if = {
+						limit = {
+							this = scope:league_landowner
+							scope:league_settler = { league_could_join = { league = scope:league_nearby } }
+						}
+						add = league_open_league_malus
+					}
+				}
+			}
+		}
+	}
+}
+
+# How much scope:league_candidate wants to found a league of the kind scope:kind together with scope:league_partner.
+# scope:league_enemy = the rival, if the kind has one. The sum is that of accept in country_interactions/pa_league.txt
+league_founding_appeal = {
+	value = 0
+	add = league_company_appeal
+	if = {
+		limit = { scope:kind = { league_kind_uses_rival = yes } }
+		add = league_rival_appeal
+	}
+	if = {
+		limit = { scope:kind != policy:league_symmachia_foundation }
+		add = league_culture_appeal
+	}
+	if = {
+		limit = { scope:kind = policy:league_dodecapolis_foundation }
+		add = league_religion_appeal
+	}
+	scope:league_candidate = { add = league_open_leagues_appeal }
+}
+
+# How much the leader, scope:league_partner, wants scope:league_candidate in its league
+league_leader_approval = {
+	add = {
+		desc = "WE_WANT_THE_ORGANIZATION_TO_GROW"
+		value = 10
+	}
+	add = {
+		desc = "game_concept_opinion"
+		value = "scope:league_partner.opinion(scope:league_candidate)"
+		multiply = 0.3
+	}
+	add = {
+		desc = "DISTANCE_TO_TARGET"
+		value = "scope:league_candidate.border_distance_to(scope:league_partner)"
+		multiply = -0.15
+	}
+	# A stronger country could take over the league: 40 for a much weaker one, 0 for an equal one, -40 for a much stronger one
+	add = {
+		desc = "LEAGUE_REASON_STRENGTH"
+		value = 0.5
+		subtract = {
+			value = scope:league_candidate.country_strength
+			divide = {
+				value = scope:league_candidate.country_strength
+				add = scope:league_partner.country_strength
+				min = 0.01
+			}
+		}
+		multiply = 80
+	}
+	if = {
+		limit = {
+			OR = {
+				scope:league_candidate = { is_rival_of = scope:league_partner }
+				scope:league_partner = { is_rival_of = scope:league_candidate }
+			}
+		}
+		add = {
+			desc = "game_concept_rival"
+			value = -1000
+		}
+	}
+}
+
+# Sorts the leagues that would take scope:league_seeker in. this = the league
+league_open_order = {
+	value = 0
+	leader_country ?= { save_temporary_scope_as = league_partner }
+	scope:league_seeker = { save_temporary_scope_as = league_candidate }
+	add = league_leader_approval
+}
+
+# Laws. this = root = the voting member, scope:recipient = the league
+# A change costs cohesion, so nobody wants one in a league that is close to its crisis
+league_law_climate = {
+	value = scope:recipient.var:league_cohesion
+	subtract = league_bonus_line
+	multiply = 0.5
+	max = 10
+}
+
+# An option that helps every member
+league_member_law_desire = {
+	add = {
+		desc = "LEAGUE_REASON_COHESION"
+		value = league_law_climate
+	}
+	if = {
+		limit = {
+			exists = scope:recipient.leader_country
+			NOT = { is_leader_of_international_organization = scope:recipient }
+		}
+		add = {
+			desc = "LEAGUE_REASON_LEADER_OPINION"
+			value = "opinion(scope:recipient.leader_country)"
+			multiply = 0.1
+		}
+	}
+	else_if = {
+		limit = { is_leader_of_international_organization = scope:recipient }
+		add = {
+			desc = "BENEFITS_US"
+			value = 5
+		}
+	}
+	add = {
+		desc = "BIAS_FROM_RULER_TRAITS"
+		value = modifier:bias_for_balanced_policies
+	}
+}
+
+# Nobody proposes what it would vote against: keeping the present option is worth 10 (wants_keep_policy)
+league_member_law_proposal = {
+	add = league_member_law_desire
+	add = {
+		desc = "POLICY_WANTS_TO_KEEP_CURRENT_POLICY"
+		value = -10
+	}
+}
+
+# An option that helps the hegemon at the members' cost
+league_hegemon_law_desire = {
+	if = {
+		limit = { is_leader_of_international_organization = scope:recipient }
+		add = {
+			desc = "BENEFITS_US"
+			value = 30
+		}
+		add = {
+			desc = "LEAGUE_REASON_COHESION"
+			value = scope:recipient.var:league_cohesion
+			subtract = 55 # it costs 20 at once, and the crisis starts to loom below 25
+			multiply = 2
+			max = 20
+		}
+	}
+	else = {
+		add = {
+			desc = "DOES_NOT_BENEFITS_US"
+			value = -50
+		}
+		if = {
+			limit = { exists = scope:recipient.leader_country }
+			add = {
+				desc = "LEAGUE_REASON_LEADER_OPINION"
+				value = "opinion(scope:recipient.leader_country)"
+				multiply = 0.4
+			}
+		}
+		add = {
+			desc = "BIAS_FROM_RULER_TRAITS"
+			value = modifier:bias_for_diplomat_policies
+		}
+	}
+	if = {
+		limit = { league_votes_against_centralisation = { league = scope:recipient } }
+		add = {
+			desc = "LEAGUE_REASON_OUTSIDE_OVERLORD"
+			value = -1000
+		}
+	}
+}
+
+# Going back to a lower option. Members want it when the league suffers or they dislike the hegemon
+league_lower_law_desire = {
+	add = {
+		desc = "DIPLOREASON_BASE"
+		value = -20
+	}
+	add = {
+		desc = "LEAGUE_REASON_COHESION"
+		value = league_bonus_line
+		subtract = scope:recipient.var:league_cohesion
+		min = 0
+	}
+	if = {
+		limit = { is_leader_of_international_organization = scope:recipient }
+		subtract = {
+			desc = "DOES_NOT_BENEFITS_US"
+			value = 40
+		}
+	}
+	else_if = {
+		limit = { exists = scope:recipient.leader_country }
+		add = {
+			desc = "LEAGUE_REASON_LEADER_OPINION"
+			value = "opinion(scope:recipient.leader_country)"
+			multiply = -0.2
+			min = 0
+		}
+	}
+}
+
+# Share of a tax that an AI member pays, from half to all of it
+league_ai_contribution = {
+	value = 0.5
+	if = {
+		limit = { exists = scope:recipient.leader_country }
+		add = {
+			value = "opinion(scope:recipient.leader_country)"
+			divide = 200
+		}
+	}
+	min = 0.5
+	max = 1
+}
+
+#################################################################
+# Which member has the best city for the league. this = the member
+#################################################################
+
+league_best_tax_value = {
+	value = 0
+	ordered_owned_location = {
+		limit = { league_city_is_town = yes }
+		order_by = location_tax_base
+		max = 1
+		check_range_bounds = no
+		add = location_tax_base
+	}
+}
+
+league_best_defence_value = {
+	value = 0
+	ordered_owned_location = {
+		limit = { league_city_is_town = yes }
+		order_by = defender_bonus
+		max = 1
+		check_range_bounds = no
+		add = 1
+		add = defender_bonus
+	}
+}
+
+#################################################################
+# The members tab (gui/panels/organization/league.gui). this = the country in a row, scope:league_shown = the league
+#################################################################
+
+# Who would lead next: the sum of leader_score in international_organizations/league.txt, without the founder's first weeks.
+# Change both together. Each part is a row of the tooltip
+league_score_strength = {
+	value = country_strength
+}
+
+league_score_subject = {
+	value = 0
+	if = {
+		limit = { is_subject = yes }
+		value = league_subject_score
+	}
+}
+
+league_score_temple = {
+	value = 0
+	if = {
+		limit = {
+			scope:league_shown = {
+				international_organization_has_policy = policy:league_amphictyony_foundation
+				has_variable = league_temple
+			}
+			this = scope:league_shown.var:league_temple.owner
+		}
+		value = league_special_score
+		multiply = 10
+	}
+}
+
+league_next_leader_score = {
+	value = league_score_strength
+	add = league_score_subject
+	add = league_score_temple
+}
+
+# What a country would answer to an invitation: above 0 it joins. The game adds its own reasons to league_join_wish
+league_invite_answer = {
+	value = "join_organization_ai_desire(scope:league_shown)"
+}
+
+# Why a country would join a league, for ai_desire_to_join in international_organizations/league.txt and for the tooltip in the
+# members tab. this = the country, scope:recipient = the league
+league_join_wish = {
+	save_temporary_scope_as = league_candidate
+	if = {
+		limit = {
+			exists = scope:recipient
+			exists = scope:recipient.leader_country
+		}
+		scope:recipient.leader_country = { save_temporary_scope_as = league_partner }
+		add = league_company_appeal
+		if = {
+			limit = { scope:recipient = { league_has_rival = yes } }
+			scope:recipient.var:league_rival = { save_temporary_scope_as = league_enemy }
+		}
+		if = {
+			limit = { scope:recipient = { international_organization_has_policy = policy:league_koinon_foundation } }
+			add = league_culture_appeal
+		}
+		else_if = {
+			limit = { scope:recipient = { international_organization_has_policy = policy:league_symmachia_foundation } }
+			add = league_rival_appeal
+		}
+		else_if = {
+			limit = { scope:recipient = { international_organization_has_policy = policy:league_confederation_foundation } }
+			add = league_rival_appeal
+			add = league_culture_appeal
+		}
+		else_if = {
+			limit = { scope:recipient = { international_organization_has_policy = policy:league_amphictyony_foundation } }
+			add = league_religion_appeal
+		}
+		else = {
+			add = league_culture_appeal
+			add = league_religion_appeal
+		}
+		# Nobody boards a sinking ship
+		add = {
+			desc = "LEAGUE_REASON_COHESION"
+			value = scope:recipient.var:league_cohesion
+			subtract = league_bonus_line
+			multiply = 0.5
+			max = 10
+		}
+		# Or puts itself under a hegemon it doesn't trust
+		if = {
+			limit = { scope:recipient = { league_has_hegemon = yes } }
+			add = {
+				desc = "LEAGUE_REASON_HEGEMON"
+				value = -20
+			}
+		}
+		scope:recipient = {
+			every_international_organization_member = {
+				limit = {
+					OR = {
+						is_rival_of = scope:league_candidate
+						scope:league_candidate = { is_rival_of = prev }
+					}
+				}
+				save_temporary_scope_as = league_rival_inside
+			}
+		}
+		if = {
+			limit = { exists = scope:league_rival_inside }
+			add = {
+				desc = "game_concept_rival"
+				value = -1000
+			}
+		}
+	}
+	else = {
+		add = -1000
+	}
+}
+
+#################################################################
+# The gold that is left when the last tax has ended (event 50). scope:league_scope = the league
+#################################################################
+
+#P:A TODO Placeholder: how much of the gold the great work costs
+league_great_work_price = 100
+
+# this = the league
+league_gold_left = {
+	value = gold
+	min = 0
+}
+
+league_gold_even_share = {
+	value = gold
+	min = 0
+	divide = {
+		value = total_members
+		min = 1
+	}
+}
+
+league_gold_after_great_work = {
+	value = gold
+	subtract = league_great_work_price
+	min = 0
+}
+
+league_members_tax_base = {
+	value = 0
+	every_international_organization_member = {
+		add = country_tax_base
+	}
+}
+
+# this = a member. The game's own io_total_tax_base is only counted once a month
+league_gold_by_tax_base = {
+	value = scope:league_scope.gold
+	min = 0
+	multiply = country_tax_base
+	divide = {
+		value = scope:league_scope.league_members_tax_base
+		min = 0.01
+	}
+}
+
+#################################################################
+# The window of a law debate (gui/shared/pa_league_debate.gui)
+#################################################################
+
+#P:A TODO Placeholder: how much a favour moves a member's vote. The laws' own reasons are mostly between 10 and 40.
+# The text league_favour_done_tt names it
+league_favour_weight = 25
+
+#P:A TODO Placeholder for the request that is only there for tests. The text league_request_prestige names it
+league_request_prestige_amount = 10
+
+# this = a country, scope:league_shown = the league. 1: it has voted for the proposed option, 2: for another one, 0: not yet
+league_vote_shown = {
+	value = 0
+	# An observer has no country
+	if = {
+		limit = { NOT = { exists = this } }
+		value = 0
+	}
+	else_if = {
+		limit = {
+			scope:league_shown = {
+				has_variable = io_law_target
+				has_voted_for = {
+					voter = prev
+					resolution = resolution:policy_vote
+					vote = var:io_law_target
+				}
+			}
+		}
+		value = 1
+	}
+	else_if = {
+		limit = {
+			scope:league_shown = {
+				has_variable = io_current_law
+				has_voted_for = {
+					voter = prev
+					resolution = resolution:policy_vote
+					vote = var:io_current_law
+				}
+			}
+		}
+		value = 2
+	}
+	# Another option of the law, chosen in the game's list of laws
+	else_if = {
+		limit = {
+			scope:league_shown = {
+				has_voted = {
+					voter = prev
+					resolution = resolution:policy_vote
+				}
+			}
+		}
+		value = 3
+	}
+}

@@ -1,0 +1,288 @@
+﻿# Cabinet actions on a league. The game multiplies their modifier by the ability of the cabinet member, and the league adds up
+# the modifiers of all the countries at work on it (league_support_total and league_undermining_total in script_values).
+# A country can't do both to the same league
+#P:A TODO No vanilla cabinet action lists organizations. If the list stays empty in game, pick a member country instead (test 1)
+
+# Only for members
+pa_strengthen_league = {
+	ability = dip
+	allow_multiple = yes
+
+	country_modifier = {
+		monthly_league_support = league_cabinet_support
+	}
+
+	potential = {
+		is_member_of_international_organization_of_type = { type = league }
+	}
+
+	allow = {
+	}
+
+	select_trigger = {
+		looking_for_a = international_organization
+		target_flag = target
+		interaction_source_list = {
+			scope:actor = {
+				every_international_organizations_member_of = {
+					limit = { international_organization_type = international_organization_type:league }
+					add_to_list = source
+				}
+			}
+		}
+		name = "pa_league_select_league"
+		none_available_msg_key = "pa_league_no_leagues"
+		column = {
+			data = name
+		}
+		visible = {
+			international_organization_type = international_organization_type:league
+		}
+		enabled = {
+			custom_tooltip = {
+				text = pa_league_already_active_tt
+				NOT = {
+					scope:actor = { league_cabinet_works_on = { action = pa_strengthen_league league = root } }
+				}
+			}
+			custom_tooltip = {
+				text = pa_league_not_undermined_tt
+				NOT = {
+					scope:actor = { league_cabinet_works_on = { action = pa_undermine_league league = root } }
+				}
+			}
+		}
+	}
+
+	on_activate = {
+		scope:target ?= {
+			if = {
+				limit = { NOT = { is_target_in_variable_list = { name = league_supporters target = scope:actor } } }
+				add_to_variable_list = { name = league_supporters target = scope:actor }
+			}
+		}
+	}
+
+	on_deactivate = {
+		scope:target ?= { remove_list_variable = { name = league_supporters target = scope:actor } }
+	}
+
+	is_finished = {
+		trigger_if = {
+			limit = { exists = scope:target }
+			NOT = { is_member_of_international_organization = scope:target }
+		}
+		trigger_else = { always = yes }
+	}
+
+	# The AI helps a league it likes when cohesion gets close to 50 or below, and goes on until 75. It thinks about its cabinet
+	# only every 36 months (AI_PERFORMANCE_CABINET_ACTION_MONTHS_BETWEEN_UPDATES in the defines).
+	# In a league dominated by a hegemon it has to like the hegemon very much
+	ai_will_do = {
+		add = -20
+		if = {
+			limit = {
+				exists = scope:target
+				exists = scope:target.leader_country
+			}
+			add = {
+				value = 65
+				subtract = scope:target.var:league_cohesion
+				min = -50
+				max = 40
+			}
+			if = {
+				limit = { scope:target.leader_country = scope:actor }
+				add = 20
+			}
+			else = {
+				if = {
+					limit = {
+						scope:target = {
+							league_has_hegemon = yes
+							leader_country = {
+								country_strength > {
+									value = scope:target.league_total_strength
+									multiply = 0.5
+								}
+							}
+						}
+					}
+					add = {
+						value = "scope:actor.opinion(scope:target.leader_country)"
+						subtract = 150
+					}
+					if = {
+						limit = { "scope:actor.opinion(scope:target.leader_country)" < 150 }
+						add = -1000
+					}
+				}
+				else = {
+					add = {
+						value = "scope:actor.opinion(scope:target.leader_country)"
+						subtract = 50
+						multiply = 0.5
+					}
+					if = {
+						limit = { "scope:actor.opinion(scope:target.leader_country)" < 50 }
+						add = -1000
+					}
+				}
+			}
+			# Nobody starts while cohesion is fine. Whoever is already at it goes on for longer, or they would all start and stop together
+			if = {
+				limit = {
+					scope:target = { is_target_in_variable_list = { name = league_supporters target = scope:actor } }
+				}
+				add = 30
+				if = {
+					limit = { scope:target.var:league_cohesion > 75 }
+					add = -1000
+				}
+			}
+			else_if = {
+				limit = { scope:target.var:league_cohesion > 60 }
+				add = -1000
+			}
+			# The more other countries already help, the less it is needed
+			scope:target = { #P:A TODO Need to make sure members do not flicker this action, because they all decide to support it at the same time
+				every_in_list = {
+					variable = league_supporters
+					limit = { this != scope:actor }
+					add = -5
+				}
+			}
+		}
+	}
+}
+
+# For anyone
+pa_undermine_league = {
+	ability = dip
+	allow_multiple = yes
+
+	country_modifier = {
+		monthly_league_undermining = league_cabinet_undermining
+	}
+
+	potential = {
+		is_rebel_country = no
+		country_type = location
+	}
+
+	allow = {
+	}
+
+	select_trigger = {
+		looking_for_a = international_organization
+		target_flag = target
+		interaction_source_list = {
+			every_international_organization = {
+				limit = { international_organization_type = international_organization_type:league }
+				add_to_list = source
+			}
+		}
+		name = "pa_league_select_league"
+		none_available_msg_key = "pa_league_no_leagues"
+		column = {
+			data = name
+		}
+		visible = {
+			international_organization_type = international_organization_type:league
+			OR = {
+				has_member = scope:actor
+				io_within_diplomatic_range = scope:actor
+			}
+		}
+		enabled = {
+			custom_tooltip = {
+				text = pa_league_already_active_tt
+				NOT = {
+					scope:actor = { league_cabinet_works_on = { action = pa_undermine_league league = root } }
+				}
+			}
+			custom_tooltip = {
+				text = pa_league_not_strengthened_tt
+				NOT = {
+					scope:actor = { league_cabinet_works_on = { action = pa_strengthen_league league = root } }
+				}
+			}
+		}
+	}
+
+	on_activate = {
+		scope:target ?= {
+			if = {
+				limit = { NOT = { is_target_in_variable_list = { name = league_underminers target = scope:actor } } }
+				add_to_variable_list = { name = league_underminers target = scope:actor }
+			}
+		}
+	}
+
+	on_deactivate = {
+		scope:target ?= { remove_list_variable = { name = league_underminers target = scope:actor } }
+	}
+
+	is_finished = {
+		NOT = { exists = scope:target }
+	}
+
+	# The AI undermines a league whose hegemon it hates, that has picked it as rival, or that has a member it is at war with.
+	# A member does it when it dislikes its hegemon
+	ai_will_do = {
+		add = -20
+		if = {
+			limit = {
+				exists = scope:target
+				exists = scope:target.leader_country
+				NOT = { scope:target.leader_country = scope:actor }
+			}
+			if = {
+				limit = {
+					scope:target = { has_member = scope:actor }
+				}
+				if = {
+					limit = {
+						scope:target = { league_has_hegemon = yes }
+						"scope:actor.opinion(scope:target.leader_country)" < 0
+					}
+					add = {
+						value = "scope:actor.opinion(scope:target.leader_country)"
+						multiply = -0.5
+						add = 20
+					}
+				}
+			}
+			else = {
+				if = {
+					limit = { "scope:actor.opinion(scope:target.leader_country)" <= -100 }
+					add = 40
+				}
+				if = {
+					limit = {
+						scope:target = {
+							league_has_rival = yes
+							var:league_rival = scope:actor
+						}
+					}
+					add = 40
+				}
+				if = {
+					limit = {
+						scope:target = {
+							any_international_organization_member = { is_at_war_with = scope:actor }
+						}
+					}
+					add = 40
+				}
+			}
+			scope:target = { #P:A TODO Need to make sure members do not flicker this action, because they all decide to support it at the same time
+				every_in_list = {
+					variable = league_underminers
+					limit = { this != scope:actor }
+					add = -5
+				}
+			}
+		}
+	}
+}

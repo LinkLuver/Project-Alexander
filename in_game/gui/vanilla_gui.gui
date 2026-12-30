@@ -1,0 +1,134 @@
+﻿#P:A Vanilla 1.4.10 copy: in_game/gui/select_interaction_target.gui
+# Only the template select_interaction_target_map_tooltip: the acceptance shows on the map when it shows in the list, once nothing
+# is left to choose. A template or type of a mod replaces the game's one of the same name
+template select_interaction_target_map_tooltip {
+	container = {
+		visible = "[IsSelectInteractionTargetValid]"
+		ContextualTooltipType = {
+			datacontext = "[GetLastSelectInteractionTargetGlue(Location.Self)]"
+			blockoverride "title_text" { text = "[SelectInteractionTargetGlue.GetUIActionTitle]" }
+			blockoverride "title_icon_texture" { texture = "[SelectInteractionTargetGlue.GetObject.GetIconTexture]" }
+			blockoverride "concept_link" { text = "[SelectInteractionTargetGlue.GetObject.GetGameConceptName|e]" }
+			blockoverride "tooltip_content" {
+				TooltipContentSection = {
+					visible = "[LastSelectInteractionTargetGlueWasTarget(Location.Self)]"
+					using = action_tooltip_inner_content_select_interaction_target_map
+
+					TooltipScrolledStringPairList = {
+						ontextcontextchanged = "[SetStringPairListWithTitleFromTextContext(PdxGuiWidget.AccessSelf)]"
+						#P:A changed from '[SelectInteractionTargetGlue.GetParentView.RequiresAcceptance]'
+						visible = "[And(SelectInteractionTargetGlue.GetParentView.RequiresAcceptance, SelectInteractionTargetGlue.IsFinalTarget)]"
+						blockoverride "block_scrollarea" { maximumsize = { -1 200 }}
+						textcontext = "[SelectInteractionTargetGlue.GetUIActionAcceptance]"
+					}
+
+					TooltipTextBlock = {
+						#P:A changed from '[SelectInteractionTargetGlue.GetParentView.RequiresAcceptance]'
+						visible = "[And(SelectInteractionTargetGlue.GetParentView.RequiresAcceptance, SelectInteractionTargetGlue.IsFinalTarget)]"
+						blockoverride "text" {
+							text = "GOOD_BAD_RATIO_T"
+						}
+					}
+
+					TooltipTableHeader = {
+						#P:A changed from '[SelectInteractionTargetGlue.GetParentView.RequiresAcceptance]'
+						visible = "[And(SelectInteractionTargetGlue.GetParentView.RequiresAcceptance, SelectInteractionTargetGlue.IsFinalTarget)]"
+						blockoverride "tableheader_text" {
+							raw_text = "[SelectLocalization( SelectInteractionTargetGlue.GetUIActionWillAIAccept, '@trigger_yes!', '@trigger_no!' )]  [SelectLocalization( SelectInteractionTargetGlue.GetUIActionWillAIAccept, 'DIPLOMACY_WILL_ACCEPT', 'DIPLOMACY_WILL_NOT_ACCEPT' )]"
+						}
+					}
+				}
+				TooltipContentSection = {
+					visible = "[Not(LastSelectInteractionTargetGlueWasTarget(Location.Self))]"
+					TooltipTextBlock = {
+						blockoverride "text" { text = "INVALID_TARGET" }
+					}
+				}
+			}
+
+		}
+	}
+}
+
+#P:A Vanilla 1.4.10 copy: in_game/gui/select_interaction_target_widgets.gui
+# Only the template select_interaction_target_action_provider_base, which every list of targets uses for its clicks. The last click
+# asked "Are you sure?" even when a window with the other side's answer follows, so an invitation needed two confirmations
+template select_interaction_target_action_provider_base {
+	visible = "[SelectInteractionTargetGlue.IsVisible]"
+	enabled = "[SelectInteractionTargetGlue.IsEnabled]"
+
+	button_tooltip_override = {
+		title = "[SelectInteractionTargetGlue.GetUIActionTitle]"
+		description = "[SelectInteractionTargetGlue.GetUIActionDescription]"
+		acceptance = "[SelectInteractionTargetGlue.GetUIActionAcceptance]"
+		conditions = "[SelectInteractionTargetGlue.GetUIActionConditions]"
+		effects = "[SelectInteractionTargetGlue.GetUIActionEffects]"
+	}
+
+	action_tooltip = {
+		click_type = left
+		click_mode = single
+		visible = "[SelectInteractionTargetGlue.IsLeftClickVisible]"
+		enabled = "[SelectInteractionTargetGlue.IsLeftClickEnabled]"
+		title = "[SelectInteractionTargetGlue.GetLeftClickTitle]"
+		cost = "[SelectInteractionTargetGlue.GetLeftClickCost]"
+		description = "[SelectInteractionTargetGlue.GetLeftClickDescription]"
+		effects = "[SelectInteractionTargetGlue.GetLeftClickEffects]"
+		conditions = "[SelectInteractionTargetGlue.GetLeftClickConditions]"
+		on_action_with_params = "[SelectInteractionTargetGlue.OnLeftClick]"
+	}
+
+	action_tooltip = {
+		click_type = left
+		click_mode = confirm
+		#P:A changed from '[SelectInteractionTargetGlue.IsLeftClickAndConfirmVisible]'
+		visible = "[And(SelectInteractionTargetGlue.IsLeftClickAndConfirmVisible, Not(SelectInteractionTargetGlue.GetParentView.RequiresAcceptance))]"
+		enabled = "[SelectInteractionTargetGlue.IsLeftClickAndConfirmEnabled]"
+		title = "[SelectInteractionTargetGlue.GetLeftClickAndConfirmTitle]"
+		cost = "[SelectInteractionTargetGlue.GetLeftClickAndConfirmCost]"
+		description = "[SelectInteractionTargetGlue.GetLeftClickAndConfirmDescription]"
+		effects = "[SelectInteractionTargetGlue.GetLeftClickAndConfirmEffects]"
+		conditions = "[SelectInteractionTargetGlue.GetLeftClickAndConfirmConditions]"
+		on_action_with_params = "[SelectInteractionTargetGlue.OnLeftClickAndConfirm]"
+	}
+
+	#P:A Added: the same click without that question, for a request that the other side has to answer
+	action_tooltip = {
+		click_type = left
+		click_mode = single
+		visible = "[And(SelectInteractionTargetGlue.IsLeftClickAndConfirmVisible, SelectInteractionTargetGlue.GetParentView.RequiresAcceptance)]"
+		enabled = "[SelectInteractionTargetGlue.IsLeftClickAndConfirmEnabled]"
+		title = "[SelectInteractionTargetGlue.GetLeftClickAndConfirmTitle]"
+		cost = "[SelectInteractionTargetGlue.GetLeftClickAndConfirmCost]"
+		description = "[SelectInteractionTargetGlue.GetLeftClickAndConfirmDescription]"
+		effects = "[SelectInteractionTargetGlue.GetLeftClickAndConfirmEffects]"
+		conditions = "[SelectInteractionTargetGlue.GetLeftClickAndConfirmConditions]"
+		on_action_with_params = "[SelectInteractionTargetGlue.OnLeftClickAndConfirm]"
+	}
+
+	action_tooltip = {
+		click_type = right
+		click_mode = single
+		visible = "[SelectInteractionTargetGlue.IsRightClickVisible]"
+		enabled = "[SelectInteractionTargetGlue.IsRightClickEnabled]"
+		title = "[SelectInteractionTargetGlue.GetRightClickTitle]"
+		cost = "[SelectInteractionTargetGlue.GetRightClickCost]"
+		description = "[SelectInteractionTargetGlue.GetRightClickDescription]"
+		effects = "[SelectInteractionTargetGlue.GetRightClickEffects]"
+		conditions = "[SelectInteractionTargetGlue.GetRightClickConditions]"
+		on_action_with_params = "[SelectInteractionTargetGlue.OnRightClick]"
+	}
+
+	action_tooltip = {
+		click_type = right
+		click_mode = confirm
+		visible = "[SelectInteractionTargetGlue.IsRightClickAndConfirmVisible]"
+		enabled = "[SelectInteractionTargetGlue.IsRightClickAndConfirmEnabled]"
+		title = "[SelectInteractionTargetGlue.GetRightClickAndConfirmTitle]"
+		cost = "[SelectInteractionTargetGlue.GetRightClickAndConfirmCost]"
+		description = "[SelectInteractionTargetGlue.GetRightClickAndConfirmDescription]"
+		effects = "[SelectInteractionTargetGlue.GetRightClickAndConfirmEffects]"
+		conditions = "[SelectInteractionTargetGlue.GetRightClickAndConfirmConditions]"
+		on_action_with_params = "[SelectInteractionTargetGlue.OnRightClickAndConfirm]"
+	}
+}

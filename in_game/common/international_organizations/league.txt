@@ -1,40 +1,404 @@
-﻿#P:A TODO Manual cleanup of file required
+﻿# Leagues: one type, five kinds. The kind is an option of the League Foundation law (laws/pa_league.txt).
+# Everything else about them is in files called pa_league.txt. The numbers are in script_values/pa_league_values.txt
 league = {
-	unique = yes
-	expel_members_who_are_targets_of_other_members = no
-	disband_if_no_leader = no
-	show_leave_message = no
+	has_target = no
+	unique = no
+	custom_name = league_name
+	show_on_diplomatic_map = yes
+	leader_color = define:NMapColors|INTERNATIONAL_ORGANIZATION_LEADER_COLOR
 
-	has_leader_country = no
-	land_ownership_rule = league_land_ownership
+	# Vassals can be members, and an overlord brings in its own (monthly_effect)
+	subject_limited = no
+
+	# ai_desire_to_join below has every reason, so the laws add none of their own
+	use_laws_as_join_reason = no
+
+	# Members may attack each other, and nobody is thrown out for it: whoever left would count as an outsider
+	expel_members_who_are_targets_of_other_members = no
+	expel_members_who_target_the_leader = no
+	expel_members_who_are_attackers_at_war_with_other_members = no
+	expel_members_who_are_defenders_at_war_with_other_members = no
+	annulled_by_peace_treaty = no
+
 	gives_military_access_to_all_when_at_war = yes
-	can_declare_war = {
-		always = yes
+
+	#################################################################
+	# Leader. It leads for its ruler's life and is called hegemon once Hegemonic Dictate passes
+	#################################################################
+
+	has_leader_country = yes
+	leader_type = country
+	leader_change_trigger_type = rulerchange
+	leader_change_method = score # a Dodecapolis elects its leader instead, see its option in laws/pa_league.txt
+	disband_if_no_leader = no # monthly_effect finds a new one
+
+	can_lead_trigger = {
+		is_rebel_country = no
+		trigger_if = {
+			limit = { exists = scope:recipient }
+			is_member_of_international_organization = scope:recipient
+		}
 	}
+
+	leader_score = {
+		# Economy and army together
+		add = {
+			desc = "LEAGUE_REASON_STRENGTH"
+			value = country_strength
+		}
+		# A subject can't lead while a free member exists
+		if = {
+			limit = { is_subject = yes }
+			add = {
+				desc = "LEAGUE_REASON_SUBJECT"
+				value = league_subject_score
+			}
+		}
+		# The founder, only while the league is being set up (league_set_up_effect). Later leaders are chosen without it
+		if = {
+			limit = {
+				has_ruler = yes
+				scope:recipient = { has_variable = league_founding_ruler }
+				ruler = scope:recipient.var:league_founding_ruler
+			}
+			add = {
+				desc = "LEAGUE_REASON_FOUNDER"
+				value = league_special_score
+			}
+		}
+		# The owner of the protected temple leads an Amphictyony
+		#P:A TODO Nothing sets league_temple yet: it waits for holy sites
+		if = {
+			limit = {
+				scope:recipient = {
+					international_organization_has_policy = policy:league_amphictyony_foundation
+					has_variable = league_temple
+				}
+				this = scope:recipient.var:league_temple.owner
+			}
+			add = {
+				desc = "LEAGUE_REASON_TEMPLE"
+				value = league_special_score
+				multiply = 10
+			}
+		}
+	}
+
+	#################################################################
+	# Laws a new league starts with: the first option of each one, but one step more for Military Assistance.
+	# Assembly Location and Treasury Location stay empty until they unlock
+	#################################################################
+
+	laws = {
+		league_foundation_law = league_koinon_foundation
+		league_representation = league_among_equals
+		league_legal_jurisdiction = league_complete_autonomy
+		league_military_assistance = league_defensive_assistance
+		league_mutual_defense = league_possible_defense
+		league_mutual_offense = league_possible_offense
+		league_unity_of_arms = league_no_common_army
+		league_currency = league_independent_coinage
+		league_taxation = league_no_taxation
+		league_unification = league_loose_assembly
+	}
+
+	# Any member proposes, one vote at a time. Under Hegemon's Will only the hegemon does
+	can_initiate_policy_votes = {
+		is_member_of_international_organization = scope:recipient
+		trigger_if = {
+			limit = {
+				scope:recipient = { international_organization_has_policy = policy:league_hegemon_will }
+			}
+			custom_tooltip = {
+				text = league_only_hegemon_proposes_tt
+				is_leader_of_international_organization = scope:recipient
+			}
+		}
+	}
+
+	#################################################################
+	# Wars. Who gets called is up to Mutual Defence and Mutual Offence. This type must not have a call of its own:
+	# it would stay in force beside a weaker option
+	#################################################################
+
+	can_declare_war = {
+		trigger_if = {
+			limit = {
+				scope:recipient = { league_forbids_internal_wars = yes }
+				scope:attacker ?= { is_member_of_international_organization = scope:recipient }
+				scope:defender ?= { is_member_of_international_organization = scope:recipient }
+				# Wars of independence are always allowed
+				NOT = { scope:attacker ?= { is_subject_or_below_of = scope:defender } }
+			}
+			custom_tooltip = {
+				text = league_no_internal_war_tt
+				always = no
+			}
+		}
+		trigger_else = {
+			hidden_trigger = { always = yes }
+		}
+	}
+
+	#################################################################
+	# Founding and joining. Leagues are founded with the interaction pa_found_league, not with the game's own action
+	#################################################################
 
 	create_visible_trigger = {
 		always = no
 	}
 
+	# root = the country that would be invited, although the readme says it is the one that invites. The game itself lets only the
+	# leader invite. A player can invite anyone who qualifies. An AI leader has to like the idea, and nothing else asks for its opinion:
+	# ai_desire_to_allow_new_member is only for countries that ask to join
 	invite_visible_trigger = {
-		always = no
+		trigger_if = {
+			limit = { scope:recipient.leader_country ?= { is_ai = yes } }
+			NOT = { league_overlord_is_outside = { league = scope:recipient } }
+			league_leader_would_agree = { league = scope:recipient }
+		}
 	}
+
+	# No join_visible_trigger: there, root is the leader who gets the request, not the country that asks. The game itself
+	# keeps members from asking
 
 	can_join_trigger = {
-		scope:recipient = {
-			#international_organization_has_law = law:sc_membership_regulation #P:A Removed vanilla reference
-		}
+		country_type = location
 		is_rebel_country = no
+		custom_tooltip = {
+			text = league_no_war_tt
+			at_war = no
+		}
+		trigger_if = {
+			limit = { exists = scope:recipient }
+			custom_tooltip = {
+				text = league_members_no_war_tt
+				scope:recipient = {
+					NOT = {
+						any_international_organization_member = { at_war = yes }
+					}
+				}
+			}
+			league_fits_current_kind = { league = scope:recipient }
+			league_has_room_for = { league = scope:recipient }
+			custom_tooltip = {
+				text = league_shared_tt
+				NOT = { league_would_be_pushed_out = { league = scope:recipient } }
+			}
+			NOT = { league_is_kept_out = { league = scope:recipient } }
+		}
 	}
+
+	# Members can only leave during a crisis, and not while they fight beside another member
 	can_leave_trigger = {
-		always = no
+		custom_tooltip = {
+			text = league_leave_only_in_crisis_tt
+			scope:recipient = { has_variable = league_crisis_active }
+		}
+		custom_tooltip = {
+			text = league_leave_not_in_war_tt
+			NOT = {
+				any_country_together_in_war_with = { is_member_of_international_organization = scope:recipient }
+			}
+		}
 	}
+
 	auto_leave_trigger = {
-		always = no
-
+		is_rebel_country = yes
 	}
-	variables = {
-		
 
+	auto_disband_trigger = {
+		total_members < 2
+	}
+	disband_minimum_member_count = 1
+
+	# root = the new member, scope:recipient = the league
+	on_joined = {
+		scope:recipient = {
+			hidden_effect = {
+				league_bring_in_subjects_effect = yes
+				# The order by score in the members tab, if a player has asked for it
+				if = {
+					limit = { has_variable_list = league_ranking }
+					league_rank_members_effect = yes
+				}
+			}
+		}
+	}
+
+	# root = the former member, scope:recipient = the league
+	on_left = {
+		hidden_effect = {
+			save_scope_as = league_leaving_country
+			scope:recipient = {
+				remove_list_variable = { name = league_supporters target = scope:league_leaving_country }
+				save_scope_as = league_left
+				# Leaving by decision, which only a crisis allows: no way back for ten years
+				if = {
+					limit = {
+						has_variable = league_crisis_active
+						scope:league_leaving_country = { NOT = { has_variable = league_moved_out } }
+					}
+					league_bar_effect = { country = scope:league_leaving_country }
+					league_remember_laws_effect = { country = scope:league_leaving_country }
+				}
+			}
+			# Subjects leave together with their overlord
+			every_subject = {
+				limit = { is_member_of_international_organization = scope:league_left }
+				save_scope_as = league_following_subject
+				if = {
+					limit = { scope:league_leaving_country = { has_variable = league_moved_out } }
+					set_variable = { name = league_moved_out days = 2 }
+				}
+				scope:league_left = { remove_country_from_international_organization = scope:league_following_subject }
+			}
+		}
+	}
+
+	#################################################################
+	# The two values that the league's window shows
+	#################################################################
+
+	variables = {
+		league_cohesion = {
+			format = "LEAGUE_COHESION_DISPLAY"
+			change_format = "VARIABLE_CHANGE_FORMAT"
+			min = 0
+			max = 100
+			start = 50
+			# It covers one part in 50 of the distance to its target a month. Every line but the last two is one reason's share of that.
+			# The last two are what cabinet actions add or take away, a fixed amount a month.
+			# The tooltip of cohesion shows the same lines as rows: change gui/shared/pa_league_tooltips.gui with them
+			monthly_change = {
+				add = {
+					desc = "LEAGUE_COHESION_DRIFT"
+					value = league_monthly_drift
+				}
+				add = {
+					desc = "LEAGUE_COHESION_CULTURE"
+					value = league_monthly_culture
+				}
+				add = {
+					desc = "LEAGUE_COHESION_RIVAL"
+					value = league_monthly_rival
+				}
+				add = {
+					desc = "LEAGUE_COHESION_LEADER"
+					value = league_monthly_leader
+				}
+				add = {
+					desc = "LEAGUE_COHESION_RELIGION"
+					value = league_monthly_religion
+				}
+				add = {
+					desc = "LEAGUE_COHESION_CULTURE_AND_RELIGION"
+					value = league_monthly_culture_and_religion
+				}
+				add = {
+					desc = "LEAGUE_COHESION_HEGEMON_LAWS"
+					value = league_monthly_hegemon_laws
+				}
+				add = {
+					desc = "LEAGUE_COHESION_OUTSIDE_OVERLORDS"
+					value = league_monthly_outside_overlords
+				}
+				add = {
+					desc = "LEAGUE_COHESION_INTERNAL_WAR"
+					value = league_monthly_internal_war
+				}
+				add = {
+					desc = "LEAGUE_COHESION_GOLD"
+					value = league_monthly_gold
+				}
+				add = {
+					desc = "LEAGUE_SUPPORTERS"
+					value = league_support_total
+				}
+				add = {
+					desc = "LEAGUE_UNDERMINERS"
+					value = league_undermining_total
+				}
+			}
+		}
+		# League Instability, the countdown to the crisis. It rises below 25 cohesion and falls above 50
+		league_instability = {
+			format = "LEAGUE_INSTABILITY_DISPLAY"
+			change_format = "VARIABLE_CHANGE_FORMAT"
+			min = 0
+			max = 100
+			start = 0
+			monthly_change = {
+				add = {
+					desc = "LEAGUE_INSTABILITY_FROM_COHESION"
+					value = league_countdown_change
+				}
+			}
+		}
+	}
+
+	#################################################################
+	# Gold: the taxes fill the league's treasury. The leader can't empty it, because nothing unlocks the withdrawal
+	#################################################################
+
+	gold = yes
+
+	# Bonuses and rank limits are in the options of the laws (laws/pa_league.txt), because the game takes no
+	# potential_trigger in leader_modifier and non_leader_modifier here, and they differ from kind to kind
+
+	#################################################################
+	# Once a month
+	#################################################################
+
+	# The tooltip of a league shows what this block does, and works it out anew in every frame. So the text stands for all of it,
+	# and the variable lets the effects run in the monthly tick only: a tooltip never sets it, so it finds nothing to do
+	monthly_effect = {
+		custom_tooltip = league_fellowship_tt
+		hidden_effect = {
+			set_variable = league_monthly_tick
+			if = {
+				limit = { has_variable = league_monthly_tick }
+				if = {
+					limit = { NOT = { has_variable = league_is_set_up } }
+					league_set_up_effect = yes
+				}
+				league_find_leader_effect = yes
+				league_watch_lead_effect = yes
+				league_bring_in_subjects_effect = yes
+				league_check_rival_effect = yes
+				league_split_shared_leagues_effect = yes
+				league_lapse_laws_effect = yes
+				league_idle_gold_effect = yes
+				league_check_assembly_effect = yes
+				league_check_treasury_effect = yes
+				league_bookkeeping_effect = yes
+				league_bind_votes_effect = yes
+				league_check_requests_effect = yes
+				league_check_crisis_effect = yes
+				league_fellowship_effect = yes
+				league_set_pace_effect = yes
+				league_refresh_lists_effect = yes
+				remove_variable = league_monthly_tick
+			}
+		}
+	}
+
+	#################################################################
+	# AI
+	#################################################################
+
+	# root = the country that thinks about joining, scope:actor = the leader, scope:recipient = the league
+	ai_desire_to_join = {
+		add = league_join_wish
+	}
+
+	# root = the league, scope:actor = the country that asks. A player decides about each request
+	ai_desire_to_allow_new_member = {
+		if = {
+			limit = { exists = leader_country }
+			leader_country = { save_temporary_scope_as = league_partner }
+			scope:actor = { save_temporary_scope_as = league_candidate }
+			add = league_leader_approval
+		}
 	}
 }

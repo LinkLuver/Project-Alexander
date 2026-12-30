@@ -1,0 +1,140 @@
+﻿# The members of a Dodecapolis elect the priest who leads it, for life. After Andrew's league_election in the Generic-League branch
+league_priest_election = {
+	potential = { always = yes }
+	allow = { always = yes }
+	ai_tick = monthly
+
+	is_live = {
+		scope:recipient ?= {
+			international_organization_type = international_organization_type:league
+			international_organization_has_policy = policy:league_dodecapolis_foundation
+			international_organization_has_leader = no
+		}
+	}
+
+	can_vote = {
+		scope:actor = {
+			is_member_of_international_organization = scope:recipient
+		}
+	}
+
+	# As in votes on laws, but there is no hegemon to hold them all
+	votes = {
+		value = 1
+		if = {
+			limit = {
+				scope:recipient = {
+					NOT = { international_organization_has_policy = policy:league_among_equals }
+				}
+			}
+			value = {
+				desc = "LEAGUE_REASON_STRENGTH"
+				value = scope:actor.country_strength
+			}
+		}
+	}
+
+	total_votes_needed = {
+		add = {
+			value = scope:total_votes_available
+			multiply = 0.5
+		}
+	}
+
+	requires_explicit_votes = no
+
+	should_finalize_vote = {
+		custom_tooltip = {
+			text = OVER_HALF_OF_VOTES
+			scope:recipient = {
+				NOT = { exists = leader_country }
+			}
+			scope:highest_vote >= scope:total_votes_needed
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = international_organization
+		target_flag = recipient
+		name = "choose_international_organization"
+		column = {
+			data = name
+		}
+		visible = {
+			international_organization_type = international_organization_type:league
+			international_organization_has_policy = policy:league_dodecapolis_foundation
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = country
+		source = recipient
+		target_flag = vote
+		allow_self = yes
+		name = "election_select_country"
+		none_available_msg_key = "election_select_no_countries"
+		column = {
+			data = name
+		}
+		visible = {
+			can_lead_international_organization = scope:recipient
+		}
+	}
+
+	effect = {
+		if = {
+			limit = {
+				exists = scope:vote
+				scope:vote ?= { can_lead_international_organization = scope:recipient }
+			}
+			scope:recipient = { set_leader_country = scope:vote }
+		}
+	}
+
+	# A priest has to be learned and well liked. Strength plays no part
+	ai_will_do = {
+		scope:vote = {
+			if = {
+				limit = { this = scope:actor }
+				add = {
+					desc = "LEADERSHIP_VOTE_FOR_SELF"
+					value = 10
+				}
+			}
+			if = {
+				limit = {
+					OR = {
+						is_rival_of = scope:actor
+						is_at_war_with = scope:actor
+					}
+				}
+				add = {
+					desc = "game_concept_rival"
+					value = -1000
+				}
+			}
+			if = {
+				limit = { has_ruler = yes }
+				add = {
+					desc = "HEIR_SELECTION_TOTAL_ABILITIES"
+					value = ruler.total_abilities
+					multiply = 0.1
+				}
+			}
+			add = {
+				desc = "game_concept_diplomatic_reputation"
+				value = modifier:diplomatic_reputation
+			}
+			if = {
+				limit = { this != scope:actor }
+				add = {
+					desc = "game_concept_opinion"
+					scope:actor = {
+						value = this_opinion_of_prev
+						divide = 4
+					}
+				}
+			}
+		}
+	}
+}

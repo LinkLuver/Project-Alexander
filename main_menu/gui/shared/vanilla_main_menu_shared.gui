@@ -1,0 +1,83 @@
+﻿#P:A Vanilla 1.4.10 copy: main_menu/gui/shared/diplomatic_tooltips.gui
+# Only the template diplomatic_action_tooltip. A template or type of a mod replaces the game's one of the same name.
+# Proposing a league (country_interactions/pa_league.txt) says nothing about acceptance until its kind is picked. Only the icon in
+# the right-click menu still does, for a player who pins the action there (types in the game's context_menu.gui)
+template diplomatic_action_tooltip {
+	ContextualTooltipType = {
+		blockoverride "title_icon" {
+			icon = {
+				texture = "[DiplomaticActionItem.GetTexture]"
+				using = tooltip_title_icon_size
+				glow = {
+					name = "drop_shadow"
+					glow_radius = 3
+					color = {0.0 0.0 0.0 1.0}
+					alpha = 0.3
+				}
+			}
+		}
+		blockoverride "title_text" {
+			text = "[DiplomaticActionItem.GetTitle]"
+		}
+
+		blockoverride "concept_link" {
+			text = "[diplomatic_action|e]"
+		}
+
+		blockoverride "tooltip_content" {
+			block "diplomatic_action_tooltip_content_extra" {}
+
+				TooltipDebugTextBlock = {
+					blockoverride "text" {
+						debug_text = "[DiplomaticActionItem.GetTag]"
+					}
+				}
+
+			# block "diplomatic_action_tooltip_content" {
+				TooltipScrolledConditionList = {
+					ontextcontextchanged = "[SetConditionListWithTitleFromTextContext(PdxGuiWidget.AccessSelf)]"
+					visible = "[And(DiplomaticActionItem.HasTarget, Or(DiplomaticActionItem.ShowExtraInfo, Not(DiplomaticActionItem.TargetsAreComplete)))]"
+					
+					blockoverride "block_scrollarea" { maximumsize = { -1 200 }}
+					blockoverride "block_title" {
+						text = "[SelectLocalization( DiplomaticActionItem.RequiresAcceptance, 'IF_THEY_ACCEPT', 'DECLINE_OFFER_EXTRA_EFFECT' )]"
+					}
+					textcontext = "[DiplomaticActionItem.GetEffect]"
+				}
+
+				TooltipTextBlock = {
+					visible = "[DiplomaticActionItem.HasInternationalOrganizationMembers]"
+					blockoverride "text" {
+						raw_text = "[GetDataModelSize(DiplomaticActionItem.GetInternationalOrganizationMembers)] [Localize('INTERNATIONAL_ORGANIZATION_TT_INFO')]"
+					}
+				}
+				TooltipListOfCountries = {
+					visible = "[DiplomaticActionItem.HasInternationalOrganizationMembers]"
+					blockoverride "block_scrollarea" { maximumsize = { -1 190 }}
+					blockoverride "datamodel" {
+						datamodel = "[DiplomaticActionItem.GetInternationalOrganizationMembers]"
+					}
+				}
+
+				TooltipScrolledStringPairList = {
+					ontextcontextchanged = "[SetStringPairListWithTitleFromTextContext(PdxGuiWidget.AccessSelf)]"
+					#P:A changed from '[And3(DiplomaticActionItem.RequiresAcceptance, DiplomaticActionItem.HasTarget, DiplomaticActionItem.ShowExtraInfo)]'
+					visible = "[And4(DiplomaticActionItem.RequiresAcceptance, DiplomaticActionItem.HasTarget, DiplomaticActionItem.ShowExtraInfo, Or(DiplomaticActionItem.TargetsAreComplete, Not(EqualTo_string(DiplomaticActionItem.GetTag, 'dip_pa_found_league'))))]"
+					blockoverride "block_scrollarea" { maximumsize = { -1 200 }}
+					textcontext = "[DiplomaticActionItem.GetAcceptanceTooltip]"
+				}
+	
+				TooltipTextBlock = {
+					#P:A changed from '[And3(DiplomaticActionItem.RequiresAcceptance, DiplomaticActionItem.HasTarget, DiplomaticActionItem.ShowExtraInfo)]'
+					visible = "[And4(DiplomaticActionItem.RequiresAcceptance, DiplomaticActionItem.HasTarget, DiplomaticActionItem.ShowExtraInfo, Or(DiplomaticActionItem.TargetsAreComplete, Not(EqualTo_string(DiplomaticActionItem.GetTag, 'dip_pa_found_league'))))]"
+					textcontext = "GOOD_BAD_RATIO_T"
+				}
+
+				TooltipFlavorTextBlock = {
+					visible = "[Not(StringIsEmpty(DiplomaticActionItem.GetFlavor))]"
+					textcontext = "[DiplomaticActionItem.GetFlavor]"
+				}
+			# }
+		}
+	}
+}

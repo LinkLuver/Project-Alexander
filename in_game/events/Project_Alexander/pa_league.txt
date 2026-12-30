@@ -1,0 +1,601 @@
+﻿# Events of the leagues (international_organizations/league.txt). The effects behind them are in scripted_effects/pa_league.txt
+namespace = pa_league
+
+# The leader picks the city of the Permanent Assembly: its own capital, the richest city of another member or a historical one.
+# Comes again when the city leaves the league (league_check_assembly_effect)
+pa_league.1 = {
+	type = country_event
+	title = pa_league.1.title
+	desc = pa_league.1.desc
+	outcome = neutral
+
+	illustration_tags = {
+		10 = regular
+		10 = interior
+	}
+
+	trigger = {
+		exists = capital
+	}
+
+	immediate = {
+		scope:league_scope = {
+			ordered_international_organization_member = {
+				limit = { this != root }
+				order_by = league_best_tax_value
+				max = 1
+				check_range_bounds = no
+				ordered_owned_location = {
+					limit = { league_city_is_town = yes }
+					order_by = location_tax_base
+					max = 1
+					check_range_bounds = no
+					save_scope_as = league_rich_city
+				}
+			}
+			random_international_organization_member = {
+				limit = { any_owned_location = { league_city_is_historical = yes } }
+				random_owned_location = {
+					limit = { league_city_is_historical = yes }
+					save_scope_as = league_historical_city
+				}
+			}
+		}
+	}
+
+	option = {
+		name = pa_league.1.a
+		scope:league_scope = {
+			set_variable = { name = league_assembly_city value = root.capital }
+		}
+		ai_chance = {
+			base = 40
+		}
+	}
+
+	option = {
+		name = pa_league.1.b
+		trigger = { exists = scope:league_rich_city }
+		scope:league_scope = {
+			set_variable = { name = league_assembly_city value = scope:league_rich_city }
+		}
+		ai_chance = {
+			base = 20
+		}
+	}
+
+	option = {
+		name = pa_league.1.c
+		trigger = { exists = scope:league_historical_city }
+		scope:league_scope = {
+			set_variable = { name = league_assembly_city value = scope:league_historical_city }
+		}
+		ai_chance = {
+			base = 40
+		}
+	}
+}
+
+# The leader picks the city that holds the league's treasury: the richest one, the best defended one, the city of the assembly
+# or a historical one, but never one of its own. Comes again when the city leaves the league (league_check_treasury_effect)
+pa_league.2 = {
+	type = country_event
+	title = pa_league.2.title
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				trigger = { scope:league_scope = { has_variable = league_treasury_lost } }
+				desc = pa_league.2.desc_lost
+			}
+			desc = pa_league.2.desc
+		}
+	}
+	outcome = neutral
+
+	illustration_tags = {
+		10 = regular
+		10 = interior
+	}
+
+	immediate = {
+		scope:league_scope = {
+			ordered_international_organization_member = {
+				limit = { this != root }
+				order_by = league_best_tax_value
+				max = 1
+				check_range_bounds = no
+				ordered_owned_location = {
+					limit = { league_city_is_town = yes }
+					order_by = location_tax_base
+					max = 1
+					check_range_bounds = no
+					save_scope_as = league_rich_city
+				}
+			}
+			ordered_international_organization_member = {
+				limit = { this != root }
+				order_by = league_best_defence_value
+				max = 1
+				check_range_bounds = no
+				ordered_owned_location = {
+					limit = { league_city_is_town = yes }
+					order_by = defender_bonus
+					max = 1
+					check_range_bounds = no
+					save_scope_as = league_strong_city
+				}
+			}
+			random_international_organization_member = {
+				limit = {
+					this != root
+					any_owned_location = { league_city_is_historical = yes }
+				}
+				random_owned_location = {
+					limit = { league_city_is_historical = yes }
+					save_scope_as = league_historical_city
+				}
+			}
+			if = {
+				limit = {
+					international_organization_has_policy = policy:league_permanent_assembly
+					has_variable = league_assembly_city
+					NOT = { var:league_assembly_city.owner = root }
+				}
+				var:league_assembly_city = { save_scope_as = league_assembly_place }
+			}
+		}
+	}
+
+	option = {
+		name = pa_league.2.a
+		trigger = { exists = scope:league_rich_city }
+		scope:league_scope = {
+			set_variable = { name = league_treasury_city value = scope:league_rich_city }
+		}
+		ai_chance = {
+			base = 20
+		}
+	}
+
+	option = {
+		name = pa_league.2.b
+		trigger = { exists = scope:league_strong_city }
+		scope:league_scope = {
+			set_variable = { name = league_treasury_city value = scope:league_strong_city }
+		}
+		ai_chance = {
+			base = 30
+		}
+	}
+
+	option = {
+		name = pa_league.2.c
+		trigger = { exists = scope:league_assembly_place }
+		scope:league_scope = {
+			set_variable = { name = league_treasury_city value = scope:league_assembly_place }
+		}
+		ai_chance = {
+			base = 30
+		}
+	}
+
+	option = {
+		name = pa_league.2.d
+		trigger = { exists = scope:league_historical_city }
+		scope:league_scope = {
+			set_variable = { name = league_treasury_city value = scope:league_historical_city }
+		}
+		ai_chance = {
+			base = 40
+		}
+	}
+
+	# No other member has a town or city
+	option = {
+		name = pa_league.2.e
+		fallback = yes
+	}
+}
+
+# A new league: founder and partner
+pa_league.3 = {
+	type = country_event
+	title = pa_league.3.title
+	desc = pa_league.3.desc
+	outcome = positive
+
+	illustration_tags = {
+		10 = regular
+		10 = exterior
+	}
+
+	option = {
+		name = pa_league.3.a
+	}
+}
+
+# A league's countdown is full: the crisis starts. For every member
+pa_league.10 = {
+	type = country_event
+	title = pa_league.10.title
+	desc = pa_league.10.desc
+	outcome = negative
+
+	illustration_tags = {
+		10 = regular
+		10 = exterior
+	}
+
+	option = {
+		name = pa_league.10.a
+	}
+}
+
+# The countdown is back at zero: the crisis is over. For every member
+pa_league.11 = {
+	type = country_event
+	title = pa_league.11.title
+	desc = pa_league.11.desc
+	outcome = positive
+
+	illustration_tags = {
+		10 = regular
+		10 = exterior
+	}
+
+	option = {
+		name = pa_league.11.a
+	}
+}
+
+# Two countries can share only one league: the weaker one had to leave the Symmachia
+pa_league.20 = {
+	type = country_event
+	title = pa_league.20.title
+	desc = pa_league.20.desc
+	outcome = neutral
+
+	illustration_tags = {
+		10 = regular
+		10 = exterior
+	}
+
+	option = {
+		name = pa_league.20.a
+	}
+}
+
+# A subject has switched to the league of its overlord
+pa_league.21 = {
+	type = country_event
+	title = pa_league.21.title
+	desc = pa_league.21.desc
+	outcome = neutral
+
+	illustration_tags = {
+		10 = regular
+		10 = exterior
+	}
+
+	option = {
+		name = pa_league.21.a
+	}
+}
+
+# The league has lost its rival, and its leader can pick another one
+pa_league.22 = {
+	type = country_event
+	title = pa_league.22.title
+	desc = pa_league.22.desc
+	outcome = neutral
+
+	illustration_tags = {
+		10 = regular
+		10 = exterior
+	}
+
+	option = {
+		name = pa_league.22.a
+	}
+}
+
+# The league's rival has become this member's overlord, so it had to leave
+pa_league.23 = {
+	type = country_event
+	title = pa_league.23.title
+	desc = pa_league.23.desc
+	outcome = negative
+
+	illustration_tags = {
+		10 = regular
+		10 = exterior
+	}
+
+	option = {
+		name = pa_league.23.a
+	}
+}
+
+# An outside overlord may now fight the hegemon for the lead
+pa_league.24 = {
+	type = country_event
+	title = pa_league.24.title
+	desc = pa_league.24.desc
+	outcome = neutral
+
+	illustration_tags = {
+		10 = regular
+		10 = exterior
+	}
+
+	option = {
+		name = pa_league.24.a
+	}
+}
+
+# The leader of a Koinon has lost the lead. An ordinary member is a county
+pa_league.30 = {
+	type = country_event
+	title = pa_league.30.title
+	desc = pa_league.30.desc
+	outcome = negative
+
+	illustration_tags = {
+		10 = regular
+		10 = exterior
+	}
+
+	option = {
+		name = pa_league.30.a
+	}
+}
+
+# The leader of another league has lost the lead
+pa_league.31 = {
+	type = country_event
+	title = pa_league.31.title
+	desc = pa_league.31.desc
+	outcome = negative
+
+	illustration_tags = {
+		10 = regular
+		10 = exterior
+	}
+
+	option = {
+		name = pa_league.31.a
+	}
+}
+
+# A player's country is annexed when the league unifies. The player goes on as the hegemon
+pa_league.40 = {
+	type = country_event
+	title = pa_league.40.title
+	desc = pa_league.40.desc
+	outcome = neutral
+
+	illustration_tags = {
+		10 = regular
+		10 = exterior
+	}
+
+	option = {
+		name = pa_league.40.a
+		change_player = scope:league_hegemon
+	}
+
+	after = {
+		league_annex_member_effect = yes
+	}
+}
+
+# Hidden: a day after the vote on Permanent Unification, the hegemon annexes the members
+pa_league.41 = {
+	type = country_event
+	hidden = yes
+	title = empty_text
+	desc = empty_text
+	outcome = neutral
+
+	trigger = {
+		exists = scope:league_scope
+	}
+
+	immediate = {
+		scope:league_scope = { league_unify_effect = yes }
+	}
+}
+
+# A member no longer had an opinion of 150 when the vote ended, or a crisis had started
+pa_league.42 = {
+	type = country_event
+	title = pa_league.42.title
+	desc = pa_league.42.desc
+	outcome = negative
+
+	illustration_tags = {
+		10 = regular
+		10 = exterior
+	}
+
+	option = {
+		name = pa_league.42.a
+	}
+}
+
+# The last tax has ended, and the leader decides about the gold that is left (league_idle_gold_effect)
+pa_league.50 = {
+	type = country_event
+	title = pa_league.50.title
+	desc = {
+		first_valid = {
+			triggered_desc = {
+				trigger = { scope:league_scope ?= { gold < league_great_work_price } }
+				desc = pa_league.50.desc_poor
+			}
+			desc = pa_league.50.desc
+		}
+	}
+	outcome = neutral
+
+	illustration_tags = {
+		10 = regular
+		10 = interior
+	}
+
+	trigger = {
+		scope:league_scope ?= { gold >= 1 }
+	}
+
+	# The city that held the treasury, if its owner is still a member and it has no great work yet
+	immediate = {
+		scope:league_scope = {
+			if = {
+				limit = {
+					has_variable = league_last_treasury_city
+					var:league_last_treasury_city = {
+						exists = owner
+						NOT = { has_building = building_type:league_great_work }
+					}
+					has_member = var:league_last_treasury_city.owner
+				}
+				var:league_last_treasury_city = {
+					save_scope_as = league_host_city
+					owner = { save_scope_as = league_host }
+				}
+			}
+		}
+	}
+
+	#P:A TODO Placeholders: the cohesion, the opinion and the weights of the AI
+	option = {
+		name = pa_league.50.a
+		custom_tooltip = league_gold_even_tt
+		scope:league_scope ?= {
+			custom_tooltip = {
+				text = league_gains_5_cohesion_tt
+				league_change_cohesion_effect = { value = league_cohesion_gold_shared }
+			}
+			hidden_effect = { league_share_gold_evenly_effect = yes }
+		}
+		ai_chance = {
+			base = 30
+		}
+	}
+
+	option = {
+		name = pa_league.50.b
+		custom_tooltip = league_gold_by_tax_base_tt
+		scope:league_scope ?= {
+			hidden_effect = { league_share_gold_by_tax_base_effect = yes }
+		}
+		ai_chance = {
+			base = 30
+		}
+	}
+
+	# Another member's city: the league likes that best
+	option = {
+		name = pa_league.50.c
+		trigger = {
+			hidden_trigger = {
+				scope:league_host ?= { this != root }
+				scope:league_scope ?= { gold >= league_great_work_price }
+			}
+		}
+		if = {
+			limit = {
+				scope:league_scope ?= { has_member = scope:league_host }
+				scope:league_host_city = { owner ?= scope:league_host }
+			}
+			custom_tooltip = league_great_work_tt
+			scope:league_scope = {
+				custom_tooltip = {
+					text = league_gains_10_cohesion_tt
+					league_change_cohesion_effect = { value = league_cohesion_great_work }
+				}
+				hidden_effect = { league_build_great_work_effect = yes }
+			}
+		}
+		# Their city left the league while the event waited
+		else = {
+			custom_tooltip = league_host_gone_tt
+			hidden_effect = {
+				scope:league_scope ?= { remove_variable = league_gold_asked }
+			}
+		}
+		ai_chance = {
+			base = 25
+		}
+	}
+
+	# Our own city, under Hegemon's Treasure: half of that
+	option = {
+		name = pa_league.50.c_own
+		trigger = {
+			hidden_trigger = {
+				scope:league_host ?= { this = root }
+				scope:league_scope ?= { gold >= league_great_work_price }
+			}
+		}
+		if = {
+			limit = {
+				scope:league_scope ?= { has_member = scope:league_host }
+				scope:league_host_city = { owner ?= scope:league_host }
+			}
+			custom_tooltip = league_great_work_tt
+			scope:league_scope = {
+				custom_tooltip = {
+					text = league_gains_5_cohesion_tt
+					league_change_cohesion_effect = { value = league_cohesion_own_great_work }
+				}
+				hidden_effect = { league_build_great_work_effect = yes }
+			}
+		}
+		else = {
+			custom_tooltip = league_host_gone_tt
+			hidden_effect = {
+				scope:league_scope ?= { remove_variable = league_gold_asked }
+			}
+		}
+		ai_chance = {
+			base = 25
+		}
+	}
+
+	option = {
+		name = pa_league.50.d
+		if = {
+			limit = {
+				scope:league_scope ?= { leader_country ?= root }
+			}
+			add_gold = scope:league_scope.league_gold_left
+			custom_tooltip = league_gold_kept_tt
+			scope:league_scope = {
+				custom_tooltip = {
+					text = league_loses_20_cohesion_tt
+					league_change_cohesion_effect = { value = league_cohesion_gold_kept }
+				}
+				hidden_effect = { league_keep_gold_effect = yes }
+			}
+		}
+		# With several players the event can wait for months, and the lead can change meanwhile. The new leader is asked next month
+		else = {
+			custom_tooltip = league_gold_new_leader_tt
+			hidden_effect = {
+				scope:league_scope ?= { remove_variable = league_gold_asked }
+			}
+		}
+		ai_chance = {
+			base = 10
+			modifier = {
+				add = 30
+				num_loans > 0
+			}
+			modifier = {
+				add = 20
+				scope:league_scope ?= { league_has_hegemon = yes }
+			}
+		}
+	}
+}

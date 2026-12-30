@@ -1,0 +1,184 @@
+﻿# Peace terms about leagues
+
+# An outsider takes a member that it has defeated out of its league, for ten years
+peace_league_force_out = {
+	cost = 25
+
+	potential = {
+		scope:loser = {
+			any_international_organizations_member_of = {
+				international_organization_type = international_organization_type:league
+				NOT = { has_member = scope:winner }
+				NOT = { leader_country ?= scope:loser }
+			}
+		}
+	}
+
+	base_antagonism = 1
+	antagonism_type = antagonism_league_broken
+
+	effect = {
+		custom_tooltip = {
+			text = peace_league_force_out_tt
+			scope:loser = {
+				every_international_organizations_member_of = {
+					limit = {
+						international_organization_type = international_organization_type:league
+						NOT = { has_member = scope:winner }
+						NOT = { leader_country ?= scope:loser }
+					}
+					league_bar_effect = { country = scope:loser }
+					league_move_out_effect = { country = scope:loser }
+				}
+			}
+		}
+	}
+
+	ai_desire = {
+		add = 10
+	}
+}
+
+# Any outsider that defeats the leader can destroy the league. It gets all the gold (league_pay_out_effect)
+peace_league_destroy = {
+	cost = {
+		add = {
+			desc = "DIPLOREASON_BASE"
+			value = 30
+		}
+		add = {
+			desc = "DIPLOREASON_IO_SIZE"
+			value = 0
+			scope:loser = {
+				every_international_organizations_member_of = {
+					limit = {
+						international_organization_type = international_organization_type:league
+						leader_country ?= scope:loser
+						NOT = { has_member = scope:winner }
+					}
+					add = total_members
+				}
+			}
+			multiply = 3
+		}
+	}
+
+	potential = {
+		scope:loser = {
+			any_international_organizations_member_of = {
+				international_organization_type = international_organization_type:league
+				leader_country ?= scope:loser
+				NOT = { has_member = scope:winner }
+			}
+		}
+	}
+
+	base_antagonism = 1
+	antagonism_type = antagonism_league_broken
+
+	# A leader of several leagues loses the largest one
+	effect = {
+		scope:loser = {
+			ordered_international_organizations_member_of = {
+				limit = {
+					international_organization_type = international_organization_type:league
+					leader_country ?= scope:loser
+					NOT = { has_member = scope:winner }
+				}
+				order_by = total_members
+				max = 1
+				check_range_bounds = no
+				save_scope_as = target_league
+			}
+		}
+		custom_tooltip = {
+			text = peace_league_destroy_tt
+			scope:target_league = {
+				every_international_organization_member = {
+					add_opinion = {
+						target = scope:winner
+						modifier = opinion_league_destroyed
+					}
+				}
+			}
+		}
+		scope:winner = {
+			destroy_international_organization = { target = scope:target_league }
+		}
+	}
+
+	ai_desire = {
+		add = 40
+	}
+}
+
+# The overlord of a member takes the lead, after a war for it
+peace_league_take_lead = {
+	cost = 30
+
+	potential = {
+		scope:war = { casus_belli ?= casus_belli:cb_league_overlord }
+		scope:loser = {
+			any_international_organizations_member_of = {
+				international_organization_type = international_organization_type:league
+				leader_country ?= scope:loser
+				league_has_hegemon = yes
+				any_international_organization_member = {
+					is_subject_or_below_of = scope:winner
+				}
+			}
+		}
+	}
+
+	allow = {
+		custom_tooltip = {
+			text = peace_league_take_lead_allow_tt
+			scope:loser = {
+				any_international_organizations_member_of = {
+					international_organization_type = international_organization_type:league
+					leader_country ?= scope:loser
+					league_has_hegemon = yes
+					save_temporary_scope_as = league_to_lead
+					any_international_organization_member = {
+						is_subject_or_below_of = scope:winner
+					}
+					scope:winner = { league_overlord_can_lead = { league = scope:league_to_lead } }
+				}
+			}
+		}
+	}
+
+	effect = {
+		custom_tooltip = {
+			text = peace_league_take_lead_tt
+			scope:loser = {
+				random_international_organizations_member_of = {
+					limit = {
+						international_organization_type = international_organization_type:league
+						leader_country ?= scope:loser
+						league_has_hegemon = yes
+						save_temporary_scope_as = league_to_lead
+						any_international_organization_member = {
+							is_subject_or_below_of = scope:winner
+						}
+						scope:winner = { league_overlord_can_lead = { league = scope:league_to_lead } }
+					}
+					save_scope_as = target_league
+				}
+			}
+			scope:target_league = {
+				if = {
+					limit = { NOT = { has_member = scope:winner } }
+					add_country_to_international_organization = scope:winner
+				}
+				# The founder's claim ends here
+				remove_variable = league_founding_ruler
+				set_leader_country = scope:winner
+			}
+		}
+	}
+
+	ai_desire = {
+		add = 100
+	}
+}

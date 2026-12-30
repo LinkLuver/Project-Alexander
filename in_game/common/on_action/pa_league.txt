@@ -1,0 +1,196 @@
+﻿# Hooks of the leagues (international_organizations/league.txt)
+# The game adds these lists to those of the same hooks in vanilla_on_action.txt. The effects are in hooks of their own,
+# because a second effect block would replace the first one
+
+on_war_declared = {
+	on_actions = {
+		pa_league_war_declared
+	}
+}
+
+on_ruler_death = {
+	on_actions = {
+		pa_league_ruler_died
+	}
+}
+
+on_subject_created = {
+	on_actions = {
+		pa_league_subject_created
+	}
+}
+
+on_international_organization_changed_leader = {
+	on_actions = {
+		pa_league_changed_leader
+	}
+}
+
+on_international_organization_disbanding = {
+	on_actions = {
+		pa_league_disbanding
+	}
+}
+
+monthly_country_pulse = {
+	on_actions = {
+		pa_league_open_leagues
+	}
+}
+
+# scope:actor declares war on scope:recipient, scope:war = the war. A war between members costs cohesion, unless it is for independence.
+# The hook may run for both sides, so the attacker is marked for a day
+pa_league_war_declared = {
+	trigger = {
+		exists = scope:actor
+		exists = scope:recipient
+		scope:actor = {
+			NOT = { has_variable = league_war_counted }
+			any_international_organizations_member_of = {
+				international_organization_type = international_organization_type:league
+				has_member = scope:recipient
+			}
+		}
+		NOT = { scope:war = { casus_belli ?= casus_belli:cb_independence_war } }
+	}
+	effect = {
+		scope:actor = {
+			set_variable = { name = league_war_counted days = 1 }
+			every_international_organizations_member_of = {
+				limit = {
+					international_organization_type = international_organization_type:league
+					has_member = scope:recipient
+				}
+				league_change_cohesion_effect = { value = league_cohesion_war_declared }
+			}
+		}
+	}
+}
+
+# root = the country. The death of its leader's ruler shakes a Confederation
+pa_league_ruler_died = {
+	trigger = {
+		is_member_of_international_organization_of_type = { type = league }
+	}
+	effect = {
+		save_scope_as = league_mourner
+		every_international_organizations_member_of = {
+			limit = {
+				international_organization_type = international_organization_type:league
+				international_organization_has_policy = policy:league_confederation_foundation
+				leader_country ?= scope:league_mourner
+			}
+			league_change_cohesion_effect = { value = league_cohesion_confederation_leader_death }
+		}
+	}
+}
+
+# root = the new subject, scope:overlord = its overlord. It follows into the overlord's leagues,
+# and leaves a league whose rival the overlord is
+pa_league_subject_created = {
+	trigger = {
+		exists = scope:overlord
+		OR = {
+			is_member_of_international_organization_of_type = { type = league }
+			scope:overlord = { is_member_of_international_organization_of_type = { type = league } }
+		}
+	}
+	effect = {
+		every_international_organizations_member_of = {
+			limit = { international_organization_type = international_organization_type:league }
+			league_check_rival_effect = yes
+		}
+		# The main league first, or a Symmachia lets in a subject that has to leave it again
+		scope:overlord = {
+			every_international_organizations_member_of = {
+				limit = {
+					international_organization_type = international_organization_type:league
+					league_is_symmachia = no
+				}
+				league_bring_in_subjects_effect = yes
+			}
+			every_international_organizations_member_of = {
+				limit = {
+					international_organization_type = international_organization_type:league
+					league_is_symmachia = yes
+				}
+				league_bring_in_subjects_effect = yes
+			}
+		}
+	}
+}
+
+# root = the new leader, scope:target = the league, scope:old_ruler = the old leader. Also runs when the same country leads on.
+# An ordinary member of a Koinon is a county
+pa_league_changed_leader = {
+	trigger = {
+		exists = scope:target
+		scope:target = { international_organization_type = international_organization_type:league }
+		exists = scope:old_ruler
+		scope:old_ruler != root
+	}
+	effect = {
+		scope:target = { save_scope_as = league_scope }
+		root = { save_scope_as = league_hegemon }
+		scope:old_ruler = {
+			# The alert has nothing left to warn of
+			if = {
+				limit = { has_variable = league_next_leader }
+				remove_variable = league_next_leader
+			}
+			if = {
+				limit = { is_member_of_international_organization = scope:league_scope }
+				if = {
+					limit = {
+						scope:league_scope = { international_organization_has_policy = policy:league_koinon_foundation }
+						country_rank_level > 1
+					}
+					set_country_rank = country_rank:rank_county
+					trigger_event_non_silently = pa_league.30
+				}
+				else = {
+					trigger_event_non_silently = pa_league.31
+				}
+			}
+		}
+	}
+}
+
+# root = the league, just before it ends. scope:actor = whoever destroyed it, if anyone did
+pa_league_disbanding = {
+	trigger = {
+		international_organization_type = international_organization_type:league
+	}
+	effect = {
+		league_forget_thief_effect = yes
+		league_pay_out_effect = yes
+		# Nobody has to remember a league that has become one state
+		if = {
+			limit = { NOT = { international_organization_has_policy = policy:league_permanent_unification } }
+			save_scope_as = league_ended
+			every_international_organization_member = {
+				save_scope_as = league_first
+				scope:league_ended = {
+					league_remember_laws_effect = { country = scope:league_first }
+					every_international_organization_member = {
+						limit = { this != scope:league_first }
+						save_scope_as = league_second
+						add_to_variable_list = { name = league_former_partners target = scope:league_first years = 10 }
+					}
+				}
+			}
+		}
+	}
+}
+
+# root = the country. Looks for leagues that would take a player in (decisions/pa_league.txt)
+pa_league_open_leagues = {
+	trigger = {
+		is_human = yes
+		country_type = location
+	}
+	effect = {
+		league_find_open_leagues_effect = yes
+		league_find_willing_countries_effect = yes
+	}
+}

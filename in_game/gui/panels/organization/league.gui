@@ -1,0 +1,466 @@
+﻿# The window of a league
+organization_geodiplomatic_theme = {
+	# The treasury tab holds the league's gold and a slider for each payment. Only laws bring payments: Phoros, Naval Contribution,
+	# Hegemon's Dues and Army of Nations. Gold that an earlier tax left behind stays in the league, out of sight until there is a new one
+	blockoverride "organization_treasury_tab_visible" {
+		visible = "[GreaterThan_int32(GetDataModelSize(InternationalOrganizationsView.GetInternationalOrganization.GetPayments), '(int32)0' )]"
+	}
+
+	blockoverride "organization_treasury_tab_action_tooltip" {
+		action_tooltip = {
+			title = "OPEN_TAB"
+			on_action = "[InternationalOrganizationsView.Vars.Set( 'organizations', 'treasury' )]"
+		}
+	}
+
+	# No icons beside the leader for how it is chosen and for what happens every month: the members tab shows the scores,
+	# and the tooltip of the league's name says the rest
+	blockoverride "io_leader_selection_visible" {
+		visible = no
+	}
+
+	blockoverride "country_header_religion_icon" {}
+
+	blockoverride "organization_laws_tab_text" {
+		text = "LAWS"
+	}
+
+	# For cohesion, the tooltip also says who strengthens and who undermines the league (gui/shared/pa_league_tooltips.gui)
+	blockoverride "ios_variable_tooltip" {
+		tooltipwidget = {
+			using = LeagueVariableTooltip
+		}
+	}
+
+	# Shows every member that the league is in its crisis
+	blockoverride "organization_panel_extra_item" {
+		flowcontainer = {
+			parentanchor = top|hcenter
+			visible = "[InternationalOrganizationsView.GetInternationalOrganization.HasPolicyFromKey('league_mutual_abandonment')]"
+			tooltip = "LEAGUE_CRISIS_TOOLTIP"
+			icon = {
+				parentanchor = top
+				texture = "gfx/interface/icons/disasters/decline_of_empire.dds"
+				size = { 50 50 }
+			}
+		}
+
+		# The treasury's page can still be open when its tab goes away: after the last such law, or coming from another organization.
+		# Then the window goes back to its first page
+		widget = {
+			size = { 0 0 }
+			visible = "[And(InternationalOrganizationsView.Vars.HasValue( 'organizations', 'treasury' ), Not(GreaterThan_int32(GetDataModelSize(InternationalOrganizationsView.GetInternationalOrganization.GetPayments), '(int32)0' )))]"
+
+			state = {
+				name = _show
+				duration = 0
+				on_start = "[InternationalOrganizationsView.Vars.Clear( 'organizations' )]"
+			}
+		}
+	}
+
+	# A law that is being debated gets a card on top of the list (gui/shared/pa_league_debate.gui)
+	blockoverride "organization_laws_list_custom_top" {
+		spacing = 0
+
+		# All laws, whatever is typed into the tab's search box
+		vbox = {
+			layoutpolicy_horizontal = expanding
+			datamodel = "[InternationalOrganizationsView.GetAllLaws]"
+			item = {
+				vbox = {
+					visible = "[ResolutionGlue.EnactResolutionIsActive]"
+					layoutpolicy_horizontal = expanding
+					margin_bottom = 10
+					league_debate = {}
+				}
+			}
+		}
+	}
+	# End of the debate
+
+	#P:A Vanilla 1.4.10 copy: in_game/gui/panels/organization/members.gui, block organization_panel_members_area
+	# The changes in it are marked. The rows and buttons are types in gui/shared/pa_league_rows.gui
+	blockoverride "organization_panel_members_area" {
+		filtered_sorted_list = {
+			datacontext = "[InternationalOrganizationsView.GetMembersSortSearch]"
+			blockoverride "scroll_list_is_empty" {
+				visible = "[And(IsDataModelEmpty(InternationalOrganizationsView.GetMemberItems), Not(And(InternationalOrganizationsView.Vars.HasValue( 'league_invite_panel', ToString_int32(InternationalOrganizationsView.GetInternationalOrganization.GetID) ), Player.IsMemberOfInternationalOrganization(InternationalOrganizationsView.GetInternationalOrganization))))]" #P:A changed: not over the countries to invite
+			}
+
+			#P:A changed: own buttons, one of them for the score, and a title over the countries to invite
+			blockoverride "sort_buttons_filtered_list" {
+				widget = {
+					layoutpolicy_vertical = expanding
+					size = { 40 -1 }
+				}
+
+				league_sort_by_key_button = {
+					visible = "[Not(And(InternationalOrganizationsView.Vars.HasValue( 'league_invite_panel', ToString_int32(InternationalOrganizationsView.GetInternationalOrganization.GetID) ), Player.IsMemberOfInternationalOrganization(InternationalOrganizationsView.GetInternationalOrganization)))]"
+					name = "name"
+					layoutpolicy_vertical = expanding
+					size = { 140 -1 }
+				}
+
+				league_sort_by_key_button = {
+					visible = "[Not(And(InternationalOrganizationsView.Vars.HasValue( 'league_invite_panel', ToString_int32(InternationalOrganizationsView.GetInternationalOrganization.GetID) ), Player.IsMemberOfInternationalOrganization(InternationalOrganizationsView.GetInternationalOrganization)))]"
+					name = "gp"
+					layoutpolicy_vertical = expanding
+					size = { 40 -1 }
+				}
+
+				league_sort_by_key_button = {
+					visible = "[Not(And(InternationalOrganizationsView.Vars.HasValue( 'league_invite_panel', ToString_int32(InternationalOrganizationsView.GetInternationalOrganization.GetID) ), Player.IsMemberOfInternationalOrganization(InternationalOrganizationsView.GetInternationalOrganization)))]"
+					name = "opinion"
+					layoutpolicy_vertical = expanding
+					size = { 60 -1 }
+				}
+
+				league_sort_by_key_button = {
+					visible = "[Not(And(InternationalOrganizationsView.Vars.HasValue( 'league_invite_panel', ToString_int32(InternationalOrganizationsView.GetInternationalOrganization.GetID) ), Player.IsMemberOfInternationalOrganization(InternationalOrganizationsView.GetInternationalOrganization)))]"
+					name = "culture"
+					layoutpolicy_vertical = expanding
+					size = { 95 -1 }
+				}
+
+				league_sort_by_key_button = {
+					visible = "[Not(And(InternationalOrganizationsView.Vars.HasValue( 'league_invite_panel', ToString_int32(InternationalOrganizationsView.GetInternationalOrganization.GetID) ), Player.IsMemberOfInternationalOrganization(InternationalOrganizationsView.GetInternationalOrganization)))]"
+					name = "religion"
+					layoutpolicy_vertical = expanding
+					size = { 35 -1 }
+				}
+				league_sort_by_score_button = {
+					visible = "[And(Not(And(InternationalOrganizationsView.Vars.HasValue( 'league_invite_panel', ToString_int32(InternationalOrganizationsView.GetInternationalOrganization.GetID) ), Player.IsMemberOfInternationalOrganization(InternationalOrganizationsView.GetInternationalOrganization))), Not(InternationalOrganizationsView.GetInternationalOrganization.HasPolicyFromKey('league_dodecapolis_foundation')))]"
+					layoutpolicy_vertical = expanding
+					size = { 65 -1 }
+				}
+				text_single = {
+					visible = "[And(InternationalOrganizationsView.Vars.HasValue( 'league_invite_panel', ToString_int32(InternationalOrganizationsView.GetInternationalOrganization.GetID) ), Player.IsMemberOfInternationalOrganization(InternationalOrganizationsView.GetInternationalOrganization))]"
+					layoutpolicy_vertical = expanding
+					autoresize = yes
+					text = "LEAGUE_INVITE_PANEL_TITLE"
+				}
+				expand = {}
+				button_regular = {
+					visible = "[And(InternationalOrganizationsView.Vars.HasValue( 'league_invite_panel', ToString_int32(InternationalOrganizationsView.GetInternationalOrganization.GetID) ), Player.IsMemberOfInternationalOrganization(InternationalOrganizationsView.GetInternationalOrganization))]"
+					size = { 130 28 }
+					fontsize = 13
+					text = "LEAGUE_BACK_TO_MEMBERS"
+					action_tooltip = {
+						title = "LEAGUE_BACK_TO_MEMBERS"
+						on_action = "[InternationalOrganizationsView.Vars.Clear( 'league_invite_panel' )]"
+					}
+					tooltipwidget = { BasicFunctionalTooltip = {} }
+				}
+			}
+
+			blockoverride "scroll_list_is_empty_text" {
+				text = "MEMBERS_SCROLL_LIST_EMPTY"
+			}
+
+			#P:A Added: no search box over the countries to invite
+			blockoverride "special_margin" {
+				visible = "[Not(And(InternationalOrganizationsView.Vars.HasValue( 'league_invite_panel', ToString_int32(InternationalOrganizationsView.GetInternationalOrganization.GetID) ), Player.IsMemberOfInternationalOrganization(InternationalOrganizationsView.GetInternationalOrganization)))]"
+			}
+
+			blockoverride "searchbar_top_extra" {
+				header_button_right = {
+					visible = "[And(Not(InternationalOrganizationsView.Vars.Exists( 'members_view_toggle' )), Not(And(InternationalOrganizationsView.Vars.HasValue( 'league_invite_panel', ToString_int32(InternationalOrganizationsView.GetInternationalOrganization.GetID) ), Player.IsMemberOfInternationalOrganization(InternationalOrganizationsView.GetInternationalOrganization))))]" #P:A changed
+					size = { 30 30 }
+					blockoverride "button_icon_stretch_sprite" {}
+					blockoverride "header_button_frame_inner" { visible = no }
+					blockoverride "header_button_icon_size" { size = { 30 30 } }
+					blockoverride "header_button_text_layout" {}
+					blockoverride "icon_texture" {
+						texture =  "gfx/interface/icons/flat_icons/menu_icon_square.dds"
+						texture_density = 2
+					}
+					action_tooltip = {
+						title = "HRE_MEMBERS_VIEW_FLAGS"
+						on_action = "[InternationalOrganizationsView.Vars.Toggle( 'members_view_toggle' )]"
+					}
+					tooltipwidget = { BasicFunctionalTooltip = {} }
+				}
+				header_button_right = {
+					visible = "[And(InternationalOrganizationsView.Vars.Exists( 'members_view_toggle' ), Not(And(InternationalOrganizationsView.Vars.HasValue( 'league_invite_panel', ToString_int32(InternationalOrganizationsView.GetInternationalOrganization.GetID) ), Player.IsMemberOfInternationalOrganization(InternationalOrganizationsView.GetInternationalOrganization))))]" #P:A changed
+					size = { 30 30 }
+					blockoverride "button_icon_stretch_sprite" {}
+					blockoverride "header_button_frame_inner" { visible = no }
+					blockoverride "header_button_icon_size" { size = { 30 30 } }
+					blockoverride "header_button_text_layout" {}
+					blockoverride "icon_texture" {
+						texture =  "gfx/interface/icons/flat_icons/menu_icon.dds"
+						texture_density = 2
+					}
+					action_tooltip = {
+						title = "HRE_MEMBERS_VIEW_LIST"
+						on_action = "[InternationalOrganizationsView.Vars.Toggle( 'members_view_toggle' )]"
+					}
+					tooltipwidget = { BasicFunctionalTooltip = {} }
+				}
+				#P:A Added: keeps the buttons on the right in place without the search box
+				expand = {
+					visible = "[And(InternationalOrganizationsView.Vars.HasValue( 'league_invite_panel', ToString_int32(InternationalOrganizationsView.GetInternationalOrganization.GetID) ), Player.IsMemberOfInternationalOrganization(InternationalOrganizationsView.GetInternationalOrganization))]"
+				}
+			}
+
+			blockoverride "searchbar_top_extra_right" {
+				# join
+				header_action_button_left_uber = {
+					size = { 30 30 }
+					blockoverride "button_icon_stretch_sprite" {}
+					blockoverride "header_button_frame_inner" {visible = no}
+					blockoverride "header_button_icon_size" { size = { 30 30 } }
+					blockoverride "header_button_text_layout" {}
+					blockoverride "icon_texture" {
+						texture = "gfx/interface/icons/international_organizations/ask_to_join.dds"
+					}
+					blockoverride "icon_overlay" {}
+
+					visible = "[PdxGuiWidget.IsUberButtonVisible]"
+					enabled = "[PdxGuiWidget.IsUberButtonEnabled]"
+
+					scripted_action_tooltip = {
+						click_type = left
+						click_mode = confirm
+						action_name = "join_international_organization"
+						action_direction = "request"
+						actor = "[InternationalOrganizationsView.GetPlayer]"
+						parameter = {
+							parameter_name = "recipient"
+							parameter_value = "[InternationalOrganizationsView.GetInternationalOrganization]"
+						}
+					}
+
+					tooltipwidget = {
+						using = io_join_wihtout_diplomacy_button_tooltip
+					}
+				}
+
+				# ask to join
+				header_action_button_left_uber = {
+					size = { 30 30 }
+					blockoverride "button_icon_stretch_sprite" {}
+					blockoverride "header_button_frame_inner" {visible = no}
+					blockoverride "header_button_icon_size" { size = { 30 30 } }
+					blockoverride "header_button_text_layout" {}
+					blockoverride "icon_texture" {
+						texture = "gfx/interface/icons/international_organizations/ask_to_join.dds"
+					}
+					blockoverride "icon_overlay" {}
+
+					visible = "[PdxGuiWidget.IsUberButtonVisible]"
+					enabled = "[PdxGuiWidget.IsUberButtonEnabled]"
+
+					scripted_action_tooltip = {
+						click_type = left
+						click_mode = single #P:A changed from confirm, which asked "Are you sure?" before the window with the answer
+						action_name = "ask_to_join_international_organization"
+						action_direction = "request"
+						actor = "[InternationalOrganizationsView.GetPlayer]"
+						parameter = {
+							parameter_name = "recipient"
+							parameter_value = "[InternationalOrganizationsView.GetInternationalOrganization.GetLeaderCountry]"
+						}
+						parameter = {
+							parameter_name = "international_organization"
+							parameter_value = "[InternationalOrganizationsView.GetInternationalOrganization]"
+						}
+					}
+
+					tooltipwidget = {
+						using = io_join_button_tooltip
+					}
+				}
+				#P:A changed from the game's own button. That one is off without a free diplomat or without a country that qualifies, and
+				# doesn't say why. This one opens a list that shows who would join, who doesn't qualify yet, and the reasons
+				header_button_right = {
+					visible = "[Player.IsMemberOfInternationalOrganization(InternationalOrganizationsView.GetInternationalOrganization)]"
+					size = { 30 30 }
+					blockoverride "button_icon_stretch_sprite" {}
+					blockoverride "header_button_frame_inner" { visible = no }
+					blockoverride "header_button_icon_size" { size = { 30 30 } }
+					blockoverride "header_button_text_layout" {}
+					blockoverride "icon_texture" {
+						texture = "gfx/interface/icons/international_organizations/invite_people.dds"
+					}
+					action_tooltip = {
+						title = "INVITE_FOR_IO_MEMBERSHIP"
+						description = "LEAGUE_INVITE_PANEL_DESC"
+						on_action = "[GetScriptedGui('league_open_invitees').Execute(GuiScope.SetRoot(GetPlayer.MakeScope).AddScope('league_shown', InternationalOrganizationsView.GetInternationalOrganization.MakeScope).End)]"
+						on_action = "[InternationalOrganizationsView.Vars.SetOrToggle( 'league_invite_panel', ToString_int32(InternationalOrganizationsView.GetInternationalOrganization.GetID) )]"
+					}
+					tooltipwidget = { BasicFunctionalTooltip = {} }
+				}
+				# leave
+				header_action_button_left_uber = {
+					size = { 30 30 }
+					blockoverride "button_icon_stretch_sprite" {}
+					blockoverride "header_button_frame_inner" {visible = no}
+					blockoverride "header_button_icon_size" { size = { 30 30 } }
+					blockoverride "header_button_text_layout" {}
+					blockoverride "icon_texture" {
+						texture = "gfx/interface/icons/international_organizations/leave.dds"
+					}
+					blockoverride "icon_overlay" {}
+
+					visible = "[PdxGuiWidget.IsUberButtonVisible]"
+					enabled = "[PdxGuiWidget.IsUberButtonEnabled]"
+
+					scripted_action_tooltip = {
+						click_type = left
+						click_mode = single
+						action_name = "leave_international_organization"
+						action_direction = "offer"
+						actor = "[InternationalOrganizationsView.GetPlayer]"
+						parameter = {
+							parameter_name = "recipient"
+							parameter_value = "[InternationalOrganizationsView.GetInternationalOrganization]"
+						}
+					}
+
+					tooltipwidget = {
+						using = io_leave_button_tooltip
+					}
+				}
+			}
+
+			blockoverride "scroll_list_layout" {
+				vbox = {
+					using = layoutpolicy_expanding
+					using = bg_secondary_inner_alt
+					margin_bottom = 20
+
+					#P:A Added: the members by who would lead next (league_rank_members_effect in scripted_effects/pa_league.txt)
+					vbox = {
+						visible = "[And(Not(And(InternationalOrganizationsView.Vars.HasValue( 'league_invite_panel', ToString_int32(InternationalOrganizationsView.GetInternationalOrganization.GetID) ), Player.IsMemberOfInternationalOrganization(InternationalOrganizationsView.GetInternationalOrganization))), And4(InternationalOrganizationsView.Vars.HasValue( 'league_by_score', ToString_int32(InternationalOrganizationsView.GetInternationalOrganization.GetID) ), Not(InternationalOrganizationsView.Vars.Exists( 'members_view_toggle' )), Not(IsDataModelEmpty(InternationalOrganizationsView.GetInternationalOrganization.MakeScope.GetList('league_ranking'))), InternationalOrganizationsView.GetMembersSortSearch.GetSearchBar.IsTextFilterEmpty))]"
+						layoutpolicy_horizontal = expanding
+						margin_left = 4
+						spacing = 5
+						vbox = {
+							layoutpolicy_horizontal = expanding
+							margin_right = 16
+							spacing = 5
+							datamodel = "[InternationalOrganizationsView.GetInternationalOrganization.MakeScope.GetList('league_ranking')]"
+							item = {
+								widget = {
+									datacontext = "[Scope.GetCountry]"
+									visible = "[And(Country.IsValid, Country.IsMemberOfInternationalOrganization(InternationalOrganizationsView.GetInternationalOrganization))]"
+									layoutpolicy_horizontal = expanding
+									size = { -1 35 }
+									league_member_row = {}
+								}
+							}
+						}
+					}
+
+					#P:A Added: the countries near the league (league_list_invitees_effect)
+					vbox = {
+						visible = "[And(InternationalOrganizationsView.Vars.HasValue( 'league_invite_panel', ToString_int32(InternationalOrganizationsView.GetInternationalOrganization.GetID) ), Player.IsMemberOfInternationalOrganization(InternationalOrganizationsView.GetInternationalOrganization))]"
+						layoutpolicy_horizontal = expanding
+						margin_left = 4
+						spacing = 5
+						text_single = {
+							layoutpolicy_horizontal = expanding
+							default_format = "#yellow_titles"
+							text = "LEAGUE_INVITEES"
+						}
+						text_single = {
+							visible = "[IsDataModelEmpty(InternationalOrganizationsView.GetInternationalOrganization.MakeScope.GetList('league_invitees'))]"
+							layoutpolicy_horizontal = expanding
+							text = "LEAGUE_NO_INVITEES"
+						}
+						vbox = {
+							layoutpolicy_horizontal = expanding
+							margin_right = 16
+							spacing = 5
+							datamodel = "[InternationalOrganizationsView.GetInternationalOrganization.MakeScope.GetList('league_invitees')]"
+							item = {
+								widget = {
+									datacontext = "[Scope.GetCountry]"
+									visible = "[And(Country.IsValid, Not(Country.IsMemberOfInternationalOrganization(InternationalOrganizationsView.GetInternationalOrganization)))]"
+									layoutpolicy_horizontal = expanding
+									size = { -1 35 }
+									league_invitee_row = {}
+								}
+							}
+						}
+						text_single = {
+							layoutpolicy_horizontal = expanding
+							default_format = "#yellow_titles"
+							text = "LEAGUE_OUTSIDERS"
+						}
+						text_single = {
+							visible = "[IsDataModelEmpty(InternationalOrganizationsView.GetInternationalOrganization.MakeScope.GetList('league_outsiders'))]"
+							layoutpolicy_horizontal = expanding
+							text = "LEAGUE_NO_OUTSIDERS"
+						}
+						vbox = {
+							layoutpolicy_horizontal = expanding
+							margin_right = 16
+							spacing = 5
+							datamodel = "[InternationalOrganizationsView.GetInternationalOrganization.MakeScope.GetList('league_outsiders')]"
+							item = {
+								widget = {
+									datacontext = "[Scope.GetCountry]"
+									visible = "[And(Country.IsValid, Not(Country.IsMemberOfInternationalOrganization(InternationalOrganizationsView.GetInternationalOrganization)))]"
+									layoutpolicy_horizontal = expanding
+									size = { -1 35 }
+									league_invitee_row = {}
+								}
+							}
+						}
+					}
+
+					vbox = {
+						visible = "[And(InternationalOrganizationsView.Vars.Exists( 'members_view_toggle' ), Not(And(InternationalOrganizationsView.Vars.HasValue( 'league_invite_panel', ToString_int32(InternationalOrganizationsView.GetInternationalOrganization.GetID) ), Player.IsMemberOfInternationalOrganization(InternationalOrganizationsView.GetInternationalOrganization))))]" #P:A changed
+						layoutpolicy_horizontal = expanding
+						datamodel = "[InternationalOrganizationsView.GetMemberItems]"
+						item = {
+							block "organization_members_list_item" {
+								vbox = {
+									layoutpolicy_horizontal = expanding
+									spacing = 10
+									using = members_entry
+									visible = "[Not(IsDataModelEmpty(MemberTypeItem.GetCountries))]"
+								}
+							}
+						}
+					}
+
+					vbox = {
+						visible = "[And3(Not(InternationalOrganizationsView.Vars.Exists( 'members_view_toggle' )), Not(And(InternationalOrganizationsView.Vars.HasValue( 'league_invite_panel', ToString_int32(InternationalOrganizationsView.GetInternationalOrganization.GetID) ), Player.IsMemberOfInternationalOrganization(InternationalOrganizationsView.GetInternationalOrganization))), Not(And4(InternationalOrganizationsView.Vars.HasValue( 'league_by_score', ToString_int32(InternationalOrganizationsView.GetInternationalOrganization.GetID) ), Not(InternationalOrganizationsView.Vars.Exists( 'members_view_toggle' )), Not(IsDataModelEmpty(InternationalOrganizationsView.GetInternationalOrganization.MakeScope.GetList('league_ranking'))), InternationalOrganizationsView.GetMembersSortSearch.GetSearchBar.IsTextFilterEmpty)))]" #P:A changed
+						layoutpolicy_horizontal = expanding
+						datamodel = "[InternationalOrganizationsView.GetMemberItems]"
+						item = {
+							vbox = {
+								visible = "[Not(IsDataModelEmpty(MemberTypeItem.GetCountries))]"
+								spacing = 5
+								layoutpolicy_horizontal = expanding
+								margin_left = 4
+
+								#P:A changed: a box instead of the game's fixedgridbox, which logs "Unsupported widget layout dependencies" all the time, and our own row
+								vbox = {
+									layoutpolicy_horizontal = expanding
+									margin_right = 16
+									spacing = 5
+									datamodel = "[MemberTypeItem.GetCountries]"
+									item = {
+										widget = {
+											layoutpolicy_horizontal = expanding
+											size = { -1 35 }
+											league_member_row = {}
+										}
+									}
+								}
+							}
+						}
+					}
+					expand = {}
+				}
+			}
+		}
+
+	}
+	#P:A End of the copy
+}

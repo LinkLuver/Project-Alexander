@@ -1,193 +1,1662 @@
-﻿
-#Membership Regulation
-league_membership_regulation = {
+﻿# The laws of the leagues (international_organizations/league.txt)
+# - The outline decides which laws and options exist. Permanent Unification needs the five hegemon laws.
+# - The tag forbids_no_policy keeps a law in force when a vote on it fails. The tag league_law lets every member propose it.
+# - The tag league_hegemon_option marks the options that favour the hegemon: they cost twice the cohesion.
+# - Options with the same level count as the same step, and switching between them is free.
+# - Bonuses are still open: see the TODO lines. Put them in country_modifier, because modifier would replace earlier ones.
+#   scope:recipient is the league there. An option can have several of these blocks, each with its own potential_trigger and scale.
+
+#################################################################
+# Foundation
+#################################################################
+
+#P:A TODO Choose the bonuses of each kind: put these two blocks into its option and fill them in
+#	country_modifier = { # above 50 cohesion
+#		scale = { value = league_bonus_scale }
+#		<modifier> = <what a member gets at 100 cohesion>
+#	}
+#	country_modifier = { # below 50 cohesion
+#		scale = { value = league_penalty_scale }
+#		<modifier> = <what a member gets at 0 cohesion>
+#	}
+# For a Symmachia take league_symmachia_bonus_scale and flat amounts, not percentages: they also grow with the number of members,
+# and those of several Symmachiai add up
+
+# The kind of league. Changing it costs a lot of cohesion, and every member has to qualify for the new kind
+league_foundation_law = {
+	type = international_organization
+	law_category = foundation
+	custom_tags = { forbids_no_policy league_law }
+	potential = {
+		international_organization_type = international_organization_type:league
+	}
+	allow = {
+		custom_tooltip = {
+			text = league_not_in_crisis_tt
+			NOT = { has_variable = league_crisis_active }
+		}
+	}
+	# Cities of one culture, led by the strongest. Cohesion: how the members' cultures view each other
+	league_koinon_foundation = {
+		allow = {
+			custom_tooltip = {
+				text = league_kind_koinon_tt
+				NOT = {
+					any_international_organization_member = {
+						NOT = { league_fits_koinon = { league = root } }
+					}
+				}
+			}
+			custom_tooltip = {
+				text = league_kind_main_league_tt
+				NOT = {
+					any_international_organization_member = {
+						league_in_other_main_league = { league = root }
+					}
+				}
+			}
+			# The same rule as for founding one. A league that is a Koinon already keeps it, whoever settles next to it
+			trigger_if = {
+				limit = { NOT = { international_organization_has_policy = policy:league_koinon_foundation } }
+				custom_tooltip = {
+					text = league_kind_no_koinon_nearby_tt
+					NOT = {
+						any_international_organization_member = { league_has_koinon_nearby = yes }
+					}
+				}
+			}
+		}
+		# Ordinary members stay counties, and the leader can rise to a kingdom
+		country_modifier = {
+			potential_trigger = {
+				NOT = { is_leader_of_international_organization = scope:recipient }
+			}
+			block_from_change_to_duchy_rank = yes
+			block_from_change_to_kingdom_rank = yes
+			block_from_change_to_empire_rank = yes
+		}
+		country_modifier = {
+			potential_trigger = {
+				is_leader_of_international_organization = scope:recipient
+			}
+			block_from_change_to_empire_rank = yes
+		}
+		wants_propose_policy = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = -100
+			}
+		}
+		wants_this_policy_bias = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = -40
+			}
+			add = league_member_law_desire
+		}
+		wants_keep_policy = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = 20
+			}
+		}
+	}
+	# A pact against a rival. Any culture. Cohesion: the rival's strength, or the leader's without one
+	league_symmachia_foundation = {
+		wants_propose_policy = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = -100
+			}
+		}
+		wants_this_policy_bias = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = -40
+			}
+			add = league_member_law_desire
+		}
+		wants_keep_policy = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = 20
+			}
+		}
+	}
+	# Tribes against a rival. The death of the leader's ruler costs a lot of cohesion (on_action/pa_league.txt)
+	league_confederation_foundation = {
+		allow = {
+			custom_tooltip = {
+				text = league_kind_confederation_tt
+				NOT = {
+					any_international_organization_member = {
+						NOT = { league_fits_confederation = { league = root } }
+					}
+				}
+			}
+			custom_tooltip = {
+				text = league_kind_main_league_tt
+				NOT = {
+					any_international_organization_member = {
+						league_in_other_main_league = { league = root }
+					}
+				}
+			}
+		}
+		wants_propose_policy = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = -100
+			}
+		}
+		wants_this_policy_bias = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = -40
+			}
+			add = league_member_law_desire
+		}
+		wants_keep_policy = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = 20
+			}
+		}
+	}
+	# The guardians of a temple. #P:A TODO Hidden until holy sites exist for the religions of this era
+	league_amphictyony_foundation = {
+		allow = {
+			custom_tooltip = {
+				text = league_kind_amphictyony_tt
+				NOT = {
+					any_international_organization_member = {
+						NOT = { league_fits_amphictyony = { league = root } }
+					}
+				}
+			}
+			custom_tooltip = {
+				text = league_kind_main_league_tt
+				NOT = {
+					any_international_organization_member = {
+						league_in_other_main_league = { league = root }
+					}
+				}
+			}
+		}
+		potential = {
+			always = no
+		}
+		wants_propose_policy = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = -100
+			}
+		}
+		wants_this_policy_bias = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = -40
+			}
+			add = league_member_law_desire
+		}
+		wants_keep_policy = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = 20
+			}
+		}
+	}
+	# The twelve cities of Etruria, one league at a time. The members elect the priest who leads it
+	league_dodecapolis_foundation = {
+		allow = {
+			custom_tooltip = {
+				text = league_kind_dodecapolis_tt
+				NOT = {
+					any_international_organization_member = {
+						NOT = { league_fits_dodecapolis = yes }
+					}
+				}
+			}
+			custom_tooltip = {
+				text = league_kind_main_league_tt
+				NOT = {
+					any_international_organization_member = {
+						league_in_other_main_league = { league = root }
+					}
+				}
+			}
+			custom_tooltip = {
+				text = league_kind_one_dodecapolis_tt
+				NOT = {
+					any_international_organization = {
+						this != root
+						international_organization_type = international_organization_type:league
+						international_organization_has_policy = policy:league_dodecapolis_foundation
+					}
+				}
+			}
+		}
+		potential = {
+			OR = {
+				international_organization_has_policy = policy:league_dodecapolis_foundation
+				leader_country ?= { culture = { has_culture_group = culture_group:etruscan_group } }
+			}
+		}
+		leader_change_trigger_type = rulerchange
+		leader_change_method = vote
+		leadership_election_resolution = league_priest_election
+		wants_propose_policy = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = -100
+			}
+		}
+		wants_this_policy_bias = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = -40
+			}
+			add = league_member_law_desire
+		}
+		wants_keep_policy = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = 20
+			}
+		}
+	}
+}
+
+#################################################################
+# Administrative
+#################################################################
+
+# How the league votes. The votes are counted in policy_vote (resolutions/vanilla_resolutions.txt)
+league_representation = {
 	type = international_organization
 	law_category = administrative
-	potential = { international_organization_type = international_organization_type:league }
-	allow = {
+	custom_tags = { forbids_no_policy league_law }
+	potential = {
+		international_organization_type = international_organization_type:league
 	}
-	league_fixed_members = {
-		# on_activate = { custom_tooltip = sc_swiss_culture_and_geography_tt }
+	has_levels = yes
+	league_among_equals = {
+		level = 1
+		allow = {
+			league_law_step = { law = law:league_representation policy = policy:league_among_equals }
+		}
+		wants_propose_policy = {
+			add = league_lower_law_desire
+		}
+		wants_this_policy_bias = {
+			add = league_lower_law_desire
+		}
+		wants_keep_policy = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = 10
+			}
+		}
+	}
+	league_proportional_voting = {
+		level = 2
+		allow = {
+			league_law_step = { law = law:league_representation policy = policy:league_proportional_voting }
+		}
+		wants_propose_policy = {
+			if = {
+				limit = { scope:recipient = { international_organization_has_policy = policy:league_hegemon_will } }
+				add = league_lower_law_desire
+			}
+			else = {
+				add = league_member_law_proposal
+				# Good for the strong, bad for the weak
+				add = {
+					desc = "LEAGUE_REASON_STRENGTH"
+					value = country_strength
+					multiply = scope:recipient.total_members
+					divide = {
+						value = scope:recipient.league_total_strength
+						min = 0.01
+					}
+					subtract = 1
+					multiply = 20
+					min = -30
+					max = 30
+				}
+			}
+		}
 		wants_this_policy_bias = {
 			if = {
-				limit = { NOT = { scope:recipient = { international_organization_has_leader = yes } } }
+				limit = { scope:recipient = { international_organization_has_policy = policy:league_hegemon_will } }
+				add = league_lower_law_desire
+			}
+			else = {
+				add = league_member_law_desire
+				# Good for the strong, bad for the weak
 				add = {
-					desc = "VOTE_BASE_VALUE"
-					value = 10
+					desc = "LEAGUE_REASON_STRENGTH"
+					value = country_strength
+					multiply = scope:recipient.total_members
+					divide = {
+						value = scope:recipient.league_total_strength
+						min = 0.01
+					}
+					subtract = 1
+					multiply = 20
+					min = -30
+					max = 30
 				}
-				#our own dip rep in hope we get it
+			}
+		}
+		wants_keep_policy = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = 10
+			}
+		}
+	}
+	league_hegemon_will = {
+		level = 3
+		custom_tags = { league_hegemon_option }
+		allow = {
+			league_law_step = { law = law:league_representation policy = policy:league_hegemon_will }
+			league_needs_hegemon = yes
+		}
+		on_activate = {
+			league_alarm_overlords_effect = yes
+		}
+		#P:A TODO Choose the bonus: this block goes to the hegemon only. A second country_modifier with NOT = { ... } can charge the others
+		#country_modifier = {
+		#	potential_trigger = {
+		#		is_leader_of_international_organization = scope:recipient
+		#	}
+		#}
+		wants_propose_policy = {
+			add = league_hegemon_law_desire
+		}
+		wants_this_policy_bias = {
+			add = league_hegemon_law_desire
+		}
+		wants_keep_policy = {
+			if = {
+				limit = { is_leader_of_international_organization = scope:recipient }
 				add = {
-					desc = "game_concept_diplomatic_reputation"
-					value = modifier:diplomatic_reputation
+					desc = "BENEFITS_US"
+					value = 100
 				}
-				add = io_members_and_potential_members_opinion_value
+			}
+			else_if = {
+				limit = { exists = scope:recipient.leader_country }
+				add = {
+					desc = "LEAGUE_REASON_LEADER_OPINION"
+					value = "opinion(scope:recipient.leader_country)"
+					multiply = 0.3
+				}
+			}
+		}
+	}
+}
+
+# Whether members may fight each other. can_declare_war of the league type reads it
+league_legal_jurisdiction = {
+	type = international_organization
+	law_category = administrative
+	custom_tags = { forbids_no_policy league_law }
+	potential = {
+		international_organization_type = international_organization_type:league
+	}
+	has_levels = yes
+	league_complete_autonomy = {
+		level = 1
+		allow = {
+			league_law_step = { law = law:league_legal_jurisdiction policy = policy:league_complete_autonomy }
+			# Members can't go back while a stricter war law needs Dikai
+			custom_tooltip = {
+				text = league_autonomy_blocked_tt
+				NOR = {
+					international_organization_has_policy = policy:league_military_cooperation
+					international_organization_has_policy = policy:league_duty_for_defense
+					international_organization_has_policy = policy:league_assured_defense
+				}
+			}
+		}
+		wants_propose_policy = {
+			add = league_lower_law_desire
+		}
+		wants_this_policy_bias = {
+			add = league_lower_law_desire
+		}
+		wants_keep_policy = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = 10
+			}
+		}
+	}
+	league_dikai = {
+		level = 2
+		allow = {
+			league_law_step = { law = law:league_legal_jurisdiction policy = policy:league_dikai }
+		}
+		#P:A TODO Choose the bonus: country_modifier = { ... } goes to every member
+		wants_propose_policy = {
+			if = {
+				limit = { scope:recipient = { international_organization_has_policy = policy:league_hegemon_authority } }
+				add = league_lower_law_desire
+			}
+			else = {
+				add = league_member_law_proposal
+			}
+		}
+		wants_this_policy_bias = {
+			if = {
+				limit = { scope:recipient = { international_organization_has_policy = policy:league_hegemon_authority } }
+				add = league_lower_law_desire
+			}
+			else = {
+				add = league_member_law_desire
+			}
+		}
+		wants_keep_policy = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = 10
+			}
+		}
+	}
+	league_hegemon_authority = {
+		level = 3
+		custom_tags = { league_hegemon_option }
+		allow = {
+			league_law_step = { law = law:league_legal_jurisdiction policy = policy:league_hegemon_authority }
+			league_needs_hegemon = yes
+		}
+		#P:A TODO Choose the bonus: this block goes to the hegemon only. A second country_modifier with NOT = { ... } can charge the others
+		#country_modifier = {
+		#	potential_trigger = {
+		#		is_leader_of_international_organization = scope:recipient
+		#	}
+		#}
+		wants_propose_policy = {
+			add = league_hegemon_law_desire
+		}
+		wants_this_policy_bias = {
+			add = league_hegemon_law_desire
+		}
+		wants_keep_policy = {
+			if = {
+				limit = { is_leader_of_international_organization = scope:recipient }
+				add = {
+					desc = "BENEFITS_US"
+					value = 100
+				}
+			}
+			else_if = {
+				limit = { exists = scope:recipient.leader_country }
+				add = {
+					desc = "LEAGUE_REASON_LEADER_OPINION"
+					value = "opinion(scope:recipient.leader_country)"
+					multiply = 0.3
+				}
+			}
+		}
+	}
+}
+
+# Who hosts the assembly. It lapses without Dikai or Hegemon's Authority (league_lapse_laws_effect)
+league_assembly_location = {
+	type = international_organization
+	law_category = administrative
+	custom_tags = { forbids_no_policy league_law }
+	potential = {
+		international_organization_type = international_organization_type:league
+	}
+	has_levels = yes
+	allow = {
+		league_needs_dikai = yes
+	}
+	league_rotating_assembly = {
+		level = 1
+		# The members host it in turn, a year each (league_check_assembly_effect)
+		#P:A TODO Choose the host's bonus and drop the "#"
+		#country_modifier = {
+		#	potential_trigger = {
+		#		scope:recipient = {
+		#			has_variable = league_assembly_host
+		#			var:league_assembly_host = root
+		#		}
+		#	}
+		#}
+		wants_propose_policy = {
+			add = league_member_law_desire
+		}
+		wants_this_policy_bias = {
+			add = league_member_law_desire
+		}
+		wants_keep_policy = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = 10
+			}
+		}
+	}
+	league_dedicated_assembly = {
+		level = 1
+		#P:A TODO Hidden until its new city exists
+		potential = {
+			always = no
+		}
+	}
+	league_permanent_assembly = {
+		level = 1
+		# Always the same city, whoever in the league owns it. The leader picks it in pa_league.1
+		#P:A TODO Choose the host's bonus and drop the "#"
+		#country_modifier = {
+		#	potential_trigger = {
+		#		scope:recipient = {
+		#			has_variable = league_assembly_host
+		#			var:league_assembly_host = root
+		#		}
+		#	}
+		#}
+		wants_propose_policy = {
+			add = league_member_law_desire
+		}
+		wants_this_policy_bias = {
+			add = league_member_law_desire
+		}
+		wants_keep_policy = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = 10
+			}
+		}
+	}
+}
+
+# Which city holds the league's gold. It lapses without a tax (league_lapse_laws_effect)
+league_treasury_location = {
+	type = international_organization
+	law_category = administrative
+	custom_tags = { forbids_no_policy league_law }
+	potential = {
+		international_organization_type = international_organization_type:league
+	}
+	has_levels = yes
+	allow = {
+		custom_tooltip = {
+			text = league_needs_tax_tt
+			league_has_tax = yes
+		}
+	}
+	league_ceremonial_location = {
+		level = 1
+		# A city of another member. The leader picks it in pa_league.2, and its owner can skim (generic_actions/pa_league.txt)
+		#P:A TODO Choose the bonus of the city and its owner
+		wants_propose_policy = {
+			if = {
+				limit = { scope:recipient = { international_organization_has_policy = policy:league_hegemon_treasure } }
+				add = league_lower_law_desire
+			}
+			else = {
+				add = league_member_law_desire
+			}
+		}
+		wants_this_policy_bias = {
+			if = {
+				limit = { scope:recipient = { international_organization_has_policy = policy:league_hegemon_treasure } }
+				add = league_lower_law_desire
+			}
+			else = {
+				add = league_member_law_desire
+			}
+		}
+		wants_keep_policy = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = 10
+			}
+		}
+	}
+	league_hegemon_treasure = {
+		level = 2
+		custom_tags = { league_hegemon_option }
+		allow = {
+			league_needs_hegemon = yes
+		}
+		# Always the leader's capital
+		#P:A TODO Choose the bonus of the area around it
+		wants_propose_policy = {
+			add = league_hegemon_law_desire
+		}
+		wants_this_policy_bias = {
+			add = league_hegemon_law_desire
+		}
+		wants_keep_policy = {
+			if = {
+				limit = { is_leader_of_international_organization = scope:recipient }
+				add = {
+					desc = "BENEFITS_US"
+					value = 100
+				}
+			}
+			else_if = {
+				limit = { exists = scope:recipient.leader_country }
+				add = {
+					desc = "LEAGUE_REASON_LEADER_OPINION"
+					value = "opinion(scope:recipient.leader_country)"
+					multiply = 0.3
+				}
+			}
+		}
+	}
+}
+
+#################################################################
+# Military. Military Assistance sets which wars members can be called to, Mutual Defence and Mutual Offence how binding a call is.
+# While it doesn't allow them, the other laws keep their options but have no effect
+#################################################################
+
+# Which wars members can be called to
+league_military_assistance = {
+	type = international_organization
+	law_category = military
+	custom_tags = { forbids_no_policy league_law }
+	potential = {
+		international_organization_type = international_organization_type:league
+	}
+	has_levels = yes
+	# Closed during a crisis, but a vote that is already running may end
+	locked = {
+		has_variable = league_crisis_active
+		NOT = {
+			"active_resolution(resolution:policy_vote)" ?= {
+				"resolution_target(target)" ?= law:league_military_assistance
+			}
+		}
+	}
+	league_mutual_abandonment = {
+		level = 0
+		# Only during a crisis, and switched on and off by script (league_start_crisis_effect)
+		potential = {
+			has_variable = league_crisis_active
+		}
+	}
+	league_no_military_assistance = {
+		level = 1
+		allow = {
+			# During a crisis the league stands at Mutual Abandonment, so a running vote has no step to keep to
+			trigger_if = {
+				limit = { NOT = { has_variable = league_crisis_active } }
+				league_law_step = { law = law:league_military_assistance policy = policy:league_no_military_assistance }
+			}
+		}
+		wants_propose_policy = {
+			add = league_lower_law_desire
+		}
+		wants_this_policy_bias = {
+			add = league_lower_law_desire
+		}
+		wants_keep_policy = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = 10
+			}
+		}
+	}
+	league_defensive_assistance = {
+		level = 2
+		allow = {
+			# During a crisis the league stands at Mutual Abandonment, so a running vote has no step to keep to
+			trigger_if = {
+				limit = { NOT = { has_variable = league_crisis_active } }
+				league_law_step = { law = law:league_military_assistance policy = policy:league_defensive_assistance }
+			}
+		}
+		wants_propose_policy = {
+			if = {
+				limit = { scope:recipient = { international_organization_has_policy = policy:league_military_cooperation } }
+				add = league_lower_law_desire
+			}
+			else = {
+				add = league_member_law_proposal
+				add = {
+					desc = "NEEDS_ALLIES_AGAINST_STRONG_RIVALS_AND_NEIGHBOURS"
+					value = country_needs_allies_value
+					min = 0
+					max = 30
+				}
+			}
+		}
+		wants_this_policy_bias = {
+			if = {
+				limit = { scope:recipient = { international_organization_has_policy = policy:league_military_cooperation } }
+				add = league_lower_law_desire
+			}
+			else = {
+				add = league_member_law_desire
+				add = {
+					desc = "NEEDS_ALLIES_AGAINST_STRONG_RIVALS_AND_NEIGHBOURS"
+					value = country_needs_allies_value
+					min = 0
+					max = 30
+				}
+			}
+		}
+		wants_keep_policy = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = 10
+			}
+		}
+	}
+	league_military_cooperation = {
+		level = 3
+		allow = {
+			# During a crisis the league stands at Mutual Abandonment, so a running vote has no step to keep to
+			trigger_if = {
+				limit = { NOT = { has_variable = league_crisis_active } }
+				league_law_step = { law = law:league_military_assistance policy = policy:league_military_cooperation }
+			}
+			league_needs_dikai = yes
+		}
+		wants_propose_policy = {
+			add = league_member_law_proposal
+			add = {
+				desc = "NEEDS_ALLIES_AGAINST_DIFFICULT_CONQUEST_TARGETS"
+				value = country_needs_offensive_friends
+				min = 0
+				max = 30
 			}
 			add = {
 				desc = "BIAS_FROM_RULER_TRAITS"
 				value = modifier:bias_for_militarist_policies
 			}
 			add = {
-				desc = "OPPOSES_RULER_TRAITS"
-				value = modifier:bias_for_diplomat_policies
-				multiply = -1
+				desc = "DIPLOREASON_BASE"
+				value = -20
 			}
 		}
-	}
-	league_geographic_membership = {
-		# on_activate = { custom_tooltip = sc_just_swiss_culture_tt }
 		wants_this_policy_bias = {
-			if = {
-				limit = { NOT = { scope:recipient = { international_organization_has_leader = yes } } }
-				add = {
-					desc = "VOTE_BASE_VALUE"
-					value = 10
-				}
-				#our own dip rep in hope we get it
-				add = {
-					desc = "game_concept_diplomatic_reputation"
-					value = modifier:diplomatic_reputation
-				}
-				add = io_members_and_potential_members_opinion_value
+			add = league_member_law_desire
+			add = {
+				desc = "NEEDS_ALLIES_AGAINST_DIFFICULT_CONQUEST_TARGETS"
+				value = country_needs_offensive_friends
+				min = 0
+				max = 30
 			}
 			add = {
 				desc = "BIAS_FROM_RULER_TRAITS"
-				value = modifier:bias_for_balanced_policies
+				value = modifier:bias_for_militarist_policies
 			}
 			add = {
-				desc = "OPPOSES_RULER_TRAITS"
-				value = modifier:bias_for_diplomat_policies
-				add = modifier:bias_for_militarist_policies
-				multiply = -0.5
+				desc = "DIPLOREASON_BASE"
+				value = -20
 			}
 		}
-	}
-	league_open_membership = {
-		# on_activate = { custom_tooltip =  }
-		potential = { international_organization_has_policy = policy:league_open_membership }
+		wants_keep_policy = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = 10
+			}
+		}
 	}
 }
 
-#War Politics
-league_war_politics = {
+# How binding a call to a defensive war is
+league_mutual_defense = {
 	type = international_organization
 	law_category = military
-	potential = { international_organization_type = international_organization_type:league }
-	league_defensive_pact = {
-		join_defensive_wars_always = {
-			custom_tooltip = {
-				text = sc_call_to_arms_conditions_tt
-				scope:target ?= { NOT = { is_member_of_international_organization = root } }
-				trigger_if = {
-					scope:actor.religion = scope:recipient.religion
+	custom_tags = { forbids_no_policy league_law }
+	potential = {
+		international_organization_type = international_organization_type:league
+	}
+	has_levels = yes
+	league_possible_defense = {
+		level = 1
+		allow = {
+			league_law_step = { law = law:league_mutual_defense policy = policy:league_possible_defense }
+		}
+		# The attacked member can call the others, who may refuse
+		join_defensive_wars_can_call = {
+			league_allows_defensive_calls = yes
+			league_answers_call = yes
+		}
+		wants_propose_policy = {
+			add = league_lower_law_desire
+		}
+		wants_this_policy_bias = {
+			add = league_lower_law_desire
+		}
+		wants_keep_policy = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = 10
+			}
+		}
+	}
+	league_duty_for_defense = {
+		level = 2
+		allow = {
+			league_law_step = { law = law:league_mutual_defense policy = policy:league_duty_for_defense }
+			league_needs_dikai = yes
+			# Only on the way up, or the league couldn't come back down
+			trigger_if = {
+				limit = { NOT = { international_organization_has_policy = policy:league_assured_defense } }
+				league_needs_defensive_calls = yes
+			}
+		}
+		# The others are called at once, but may refuse
+		join_defensive_wars_auto_call = {
+			league_allows_defensive_calls = yes
+			league_answers_call = yes
+		}
+		wants_propose_policy = {
+			if = {
+				limit = { scope:recipient = { international_organization_has_policy = policy:league_assured_defense } }
+				add = league_lower_law_desire
+			}
+			else = {
+				add = league_member_law_proposal
+				add = {
+					desc = "NEEDS_ALLIES_AGAINST_STRONG_RIVALS_AND_NEIGHBOURS"
+					value = country_needs_allies_value
+					min = 0
+					max = 30
 				}
 			}
 		}
 		wants_this_policy_bias = {
-			add = {
-				desc = "POLICY_BIAS_GOOD_IDEA"
-				value = 100
+			if = {
+				limit = { scope:recipient = { international_organization_has_policy = policy:league_assured_defense } }
+				add = league_lower_law_desire
 			}
-		}
-	}
-	league_alliance = {
-		join_defensive_wars_always = {
-			custom_tooltip = {
-				text = sc_call_to_arms_conditions_tt
-				scope:target ?= { NOT = { is_member_of_international_organization = root } }
-				trigger_if = {
-					scope:actor.religion = scope:recipient.religion
+			else = {
+				add = league_member_law_desire
+				add = {
+					desc = "NEEDS_ALLIES_AGAINST_STRONG_RIVALS_AND_NEIGHBOURS"
+					value = country_needs_allies_value
+					min = 0
+					max = 30
 				}
 			}
 		}
+		wants_keep_policy = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = 10
+			}
+		}
+	}
+	league_assured_defense = {
+		level = 3
+		allow = {
+			league_law_step = { law = law:league_mutual_defense policy = policy:league_assured_defense }
+			league_needs_dikai = yes
+			league_needs_defensive_calls = yes
+		}
+		# The others join at once
+		join_defensive_wars_always = {
+			league_allows_defensive_calls = yes
+			league_answers_call = yes
+		}
+		wants_propose_policy = {
+			add = league_member_law_proposal
+			add = {
+				desc = "NEEDS_ALLIES_AGAINST_STRONG_RIVALS_AND_NEIGHBOURS"
+				value = country_needs_allies_value
+				min = 0
+				max = 30
+			}
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = -10
+			}
+		}
+		wants_this_policy_bias = {
+			add = league_member_law_desire
+			add = {
+				desc = "NEEDS_ALLIES_AGAINST_STRONG_RIVALS_AND_NEIGHBOURS"
+				value = country_needs_allies_value
+				min = 0
+				max = 30
+			}
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = -10
+			}
+		}
+		wants_keep_policy = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = 10
+			}
+		}
+	}
+}
 
+# How binding a call to an offensive war is
+league_mutual_offense = {
+	type = international_organization
+	law_category = military
+	custom_tags = { forbids_no_policy league_law }
+	potential = {
+		international_organization_type = international_organization_type:league
+	}
+	has_levels = yes
+	league_possible_offense = {
+		level = 1
+		allow = {
+			league_law_step = { law = law:league_mutual_offense policy = policy:league_possible_offense }
+		}
+		# The attacking member can call the others, who may refuse
+		join_offensive_wars_can_call = {
+			league_allows_offensive_calls = yes
+			league_answers_call = yes
+		}
+		wants_propose_policy = {
+			add = league_lower_law_desire
+		}
+		wants_this_policy_bias = {
+			add = league_lower_law_desire
+		}
+		wants_keep_policy = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = 10
+			}
+		}
+	}
+	league_duty_for_offense = {
+		level = 2
+		allow = {
+			league_law_step = { law = law:league_mutual_offense policy = policy:league_duty_for_offense }
+			# Only on the way up, or the league couldn't come back down
+			trigger_if = {
+				limit = { NOT = { international_organization_has_policy = policy:league_assured_offense } }
+				league_needs_cooperation = yes
+			}
+		}
+		# The others are called at once, but may refuse
 		join_offensive_wars_auto_call = {
-			custom_tooltip = {
-				text = sc_call_to_arms_conditions_tt
-				scope:target ?= { NOT = { is_member_of_international_organization = root } }
-				trigger_if = {
-					scope:actor.religion = scope:recipient.religion
+			league_allows_offensive_calls = yes
+			league_answers_call = yes
+		}
+		wants_propose_policy = {
+			if = {
+				limit = { scope:recipient = { international_organization_has_policy = policy:league_assured_offense } }
+				add = league_lower_law_desire
+			}
+			else = {
+				add = league_member_law_proposal
+				add = {
+					desc = "NEEDS_ALLIES_AGAINST_DIFFICULT_CONQUEST_TARGETS"
+					value = country_needs_offensive_friends
+					min = 0
+					max = 30
+				}
+				add = {
+					desc = "BIAS_FROM_RULER_TRAITS"
+					value = modifier:bias_for_militarist_policies
+				}
+				add = {
+					desc = "DIPLOREASON_BASE"
+					value = -20
 				}
 			}
 		}
 		wants_this_policy_bias = {
 			if = {
-				limit = { NOT = { scope:recipient = { international_organization_has_leader = yes } } }
+				limit = { scope:recipient = { international_organization_has_policy = policy:league_assured_offense } }
+				add = league_lower_law_desire
+			}
+			else = {
+				add = league_member_law_desire
 				add = {
-					desc = "VOTE_BASE_VALUE"
-					value = 10
+					desc = "NEEDS_ALLIES_AGAINST_DIFFICULT_CONQUEST_TARGETS"
+					value = country_needs_offensive_friends
+					min = 0
+					max = 30
 				}
-				#our own dip rep in hope we get it
 				add = {
-					desc = "game_concept_diplomatic_reputation"
-					value = modifier:diplomatic_reputation
+					desc = "BIAS_FROM_RULER_TRAITS"
+					value = modifier:bias_for_militarist_policies
 				}
-				add = io_members_and_potential_members_opinion_value
+				add = {
+					desc = "DIPLOREASON_BASE"
+					value = -20
+				}
 			}
+		}
+		wants_keep_policy = {
 			add = {
-				desc = "BIAS_FROM_RULER_TRAITS"
-				value = modifier:bias_for_diplomat_policies
-				add = modifier:bias_for_militarist_policies
-			}
-			add = {
-				desc = "OPPOSES_RULER_TRAITS"
-				value = modifier:bias_for_capitalist_policies
-				multiply = -1
-			}
-			add = {
-				desc = "BENEFITS_US"
-				value = io_get_average_tax_base
-				subtract = country_tax_base
+				desc = "DIPLOREASON_BASE"
+				value = 10
 			}
 		}
 	}
-	league_united_war_efforts = {
-		join_defensive_wars_always = {
-			custom_tooltip = {
-				text = sc_call_to_arms_conditions_tt
-				scope:target ?= { NOT = { is_member_of_international_organization = root } }
-				trigger_if = {
-					scope:actor.religion = scope:recipient.religion
+	league_assured_offense = {
+		level = 3
+		allow = {
+			league_law_step = { law = law:league_mutual_offense policy = policy:league_assured_offense }
+			league_needs_cooperation = yes
+		}
+		# The others join at once
+		join_offensive_wars_always = {
+			league_allows_offensive_calls = yes
+			league_answers_call = yes
+		}
+		wants_propose_policy = {
+			add = league_member_law_proposal
+			add = {
+				desc = "NEEDS_ALLIES_AGAINST_DIFFICULT_CONQUEST_TARGETS"
+				value = country_needs_offensive_friends
+				min = 0
+				max = 30
+			}
+			add = {
+				desc = "BIAS_FROM_RULER_TRAITS"
+				value = modifier:bias_for_militarist_policies
+			}
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = -20
+			}
+		}
+		wants_this_policy_bias = {
+			add = league_member_law_desire
+			add = {
+				desc = "NEEDS_ALLIES_AGAINST_DIFFICULT_CONQUEST_TARGETS"
+				value = country_needs_offensive_friends
+				min = 0
+				max = 30
+			}
+			add = {
+				desc = "BIAS_FROM_RULER_TRAITS"
+				value = modifier:bias_for_militarist_policies
+			}
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = -20
+			}
+		}
+		wants_keep_policy = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = 10
+			}
+		}
+	}
+}
+
+# What members give for a common army
+league_unity_of_arms = {
+	type = international_organization
+	law_category = military
+	custom_tags = { forbids_no_policy league_law }
+	potential = {
+		international_organization_type = international_organization_type:league
+	}
+	has_levels = yes
+	league_no_common_army = {
+		level = 1
+		allow = {
+			league_law_step = { law = law:league_unity_of_arms policy = policy:league_no_common_army }
+		}
+		payments_repealed = {
+			league_army_of_nations_manpower
+			league_army_of_nations_gold
+		}
+		wants_propose_policy = {
+			add = league_lower_law_desire
+		}
+		wants_this_policy_bias = {
+			add = league_lower_law_desire
+		}
+		wants_keep_policy = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = 10
+			}
+		}
+	}
+	league_gilded_arms = {
+		level = 2
+		allow = {
+			league_law_step = { law = law:league_unity_of_arms policy = policy:league_gilded_arms }
+			# Only on the way up, or the league couldn't come back down
+			trigger_if = {
+				limit = { NOT = { international_organization_has_policy = policy:league_army_of_nations } }
+				league_needs_cooperation = yes
+			}
+		}
+		# Mercenaries cost every member less, as long as Military Assistance is at Military Co-operation
+		#P:A TODO Placeholder amounts: how much cheaper is still open
+		country_modifier = {
+			potential_trigger = {
+				scope:recipient = { league_allows_offensive_calls = yes }
+			}
+			mercenary_maintenance_efficiency = 0.1
+			hire_mercenary_premium_cost_modifier = -0.1
+		}
+		payments_repealed = {
+			league_army_of_nations_manpower
+			league_army_of_nations_gold
+		}
+		wants_propose_policy = {
+			if = {
+				limit = { scope:recipient = { international_organization_has_policy = policy:league_army_of_nations } }
+				add = league_lower_law_desire
+			}
+			else = {
+				add = league_member_law_proposal
+			}
+		}
+		wants_this_policy_bias = {
+			if = {
+				limit = { scope:recipient = { international_organization_has_policy = policy:league_army_of_nations } }
+				add = league_lower_law_desire
+			}
+			else = {
+				add = league_member_law_desire
+			}
+		}
+		wants_keep_policy = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = 10
+			}
+		}
+	}
+	league_army_of_nations = {
+		level = 3
+		allow = {
+			league_law_step = { law = law:league_unity_of_arms policy = policy:league_army_of_nations }
+			league_needs_cooperation = yes
+		}
+		# Members pay manpower and gold to the leader (international_organization_payments/pa_league.txt)
+		payments_implemented = {
+			league_army_of_nations_manpower
+			league_army_of_nations_gold
+		}
+		wants_propose_policy = {
+			add = league_hegemon_law_desire
+		}
+		wants_this_policy_bias = {
+			add = league_hegemon_law_desire
+		}
+		wants_keep_policy = {
+			if = {
+				limit = { is_leader_of_international_organization = scope:recipient }
+				add = {
+					desc = "BENEFITS_US"
+					value = 100
+				}
+			}
+			else_if = {
+				limit = { exists = scope:recipient.leader_country }
+				add = {
+					desc = "LEAGUE_REASON_LEADER_OPINION"
+					value = "opinion(scope:recipient.leader_country)"
+					multiply = 0.3
 				}
 			}
 		}
+	}
+}
 
-		join_offensive_wars_always = {
-			custom_tooltip = {
-				text = sc_call_to_arms_conditions_tt
-				scope:target ?= { NOT = { is_member_of_international_organization = root } }
-				trigger_if = {
-					scope:actor.religion = scope:recipient.religion
+#################################################################
+# Socioeconomic
+#################################################################
+
+# Whose coins the members mint
+league_currency = {
+	type = international_organization
+	law_category = socioeconomic
+	custom_tags = { forbids_no_policy league_law }
+	potential = {
+		international_organization_type = international_organization_type:league
+	}
+	has_levels = yes
+	league_independent_coinage = {
+		level = 1
+		allow = {
+			league_law_step = { law = law:league_currency policy = policy:league_independent_coinage }
+		}
+		wants_propose_policy = {
+			add = league_lower_law_desire
+		}
+		wants_this_policy_bias = {
+			add = league_lower_law_desire
+		}
+		wants_keep_policy = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = 10
+			}
+		}
+	}
+	league_common_mint = {
+		level = 2
+		allow = {
+			league_law_step = { law = law:league_currency policy = policy:league_common_mint }
+		}
+		#P:A TODO Choose the bonus: country_modifier = { ... } goes to every member
+		wants_propose_policy = {
+			if = {
+				limit = { scope:recipient = { international_organization_has_policy = policy:league_hegemon_coin } }
+				add = league_lower_law_desire
+			}
+			else = {
+				add = league_member_law_proposal
+			}
+		}
+		wants_this_policy_bias = {
+			if = {
+				limit = { scope:recipient = { international_organization_has_policy = policy:league_hegemon_coin } }
+				add = league_lower_law_desire
+			}
+			else = {
+				add = league_member_law_desire
+			}
+		}
+		wants_keep_policy = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = 10
+			}
+		}
+	}
+	league_hegemon_coin = {
+		level = 3
+		custom_tags = { league_hegemon_option }
+		allow = {
+			league_law_step = { law = law:league_currency policy = policy:league_hegemon_coin }
+			league_needs_hegemon = yes
+		}
+		#P:A TODO Choose the bonus: this block goes to the hegemon only. A second country_modifier with NOT = { ... } can charge the others
+		#country_modifier = {
+		#	potential_trigger = {
+		#		is_leader_of_international_organization = scope:recipient
+		#	}
+		#}
+		wants_propose_policy = {
+			add = league_hegemon_law_desire
+		}
+		wants_this_policy_bias = {
+			add = league_hegemon_law_desire
+		}
+		wants_keep_policy = {
+			if = {
+				limit = { is_leader_of_international_organization = scope:recipient }
+				add = {
+					desc = "BENEFITS_US"
+					value = 100
+				}
+			}
+			else_if = {
+				limit = { exists = scope:recipient.leader_country }
+				add = {
+					desc = "LEAGUE_REASON_LEADER_OPINION"
+					value = "opinion(scope:recipient.leader_country)"
+					multiply = 0.3
+				}
+			}
+		}
+	}
+}
+
+# What members pay. The taxes are payments with a slider (international_organization_payments/pa_league.txt)
+league_taxation = {
+	type = international_organization
+	law_category = socioeconomic
+	custom_tags = { forbids_no_policy league_law }
+	potential = {
+		international_organization_type = international_organization_type:league
+	}
+	has_levels = yes
+	league_no_taxation = {
+		level = 1
+		allow = {
+			league_law_step = { law = law:league_taxation policy = policy:league_no_taxation }
+		}
+		payments_repealed = {
+			league_phoros_payment
+			league_naval_contribution_payment
+			league_hegemon_dues_payment
+		}
+		wants_propose_policy = {
+			add = league_lower_law_desire
+		}
+		wants_this_policy_bias = {
+			add = league_lower_law_desire
+		}
+		wants_keep_policy = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = 10
+			}
+		}
+	}
+	league_phoros = {
+		level = 2
+		allow = {
+			league_law_step = { law = law:league_taxation policy = policy:league_phoros }
+		}
+		# Gold from every member for the league's treasury
+		payments_implemented = { league_phoros_payment }
+		payments_repealed = {
+			league_naval_contribution_payment
+			league_hegemon_dues_payment
+		}
+		wants_propose_policy = {
+			if = {
+				limit = { scope:recipient = { international_organization_has_policy = policy:league_hegemon_dues } }
+				add = league_lower_law_desire
+			}
+			else = {
+				add = league_member_law_proposal
+				add = {
+					desc = "LEAGUE_REASON_TAX"
+					value = -10
 				}
 			}
 		}
 		wants_this_policy_bias = {
 			if = {
-				limit = { NOT = { scope:recipient = { international_organization_has_leader = yes } } }
+				limit = { scope:recipient = { international_organization_has_policy = policy:league_hegemon_dues } }
+				add = league_lower_law_desire
+			}
+			else = {
+				add = league_member_law_desire
 				add = {
-					desc = "VOTE_BASE_VALUE"
-					value = 10
+					desc = "LEAGUE_REASON_TAX"
+					value = -10
 				}
-				#our own dip rep in hope we get it
+			}
+		}
+		wants_keep_policy = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = 10
+			}
+		}
+	}
+	league_naval_contribution = {
+		level = 2
+		allow = {
+			league_law_step = { law = law:league_taxation policy = policy:league_naval_contribution }
+		}
+		# Sailors from every member for the leader
+		payments_implemented = { league_naval_contribution_payment }
+		payments_repealed = {
+			league_phoros_payment
+			league_hegemon_dues_payment
+		}
+		wants_propose_policy = {
+			if = {
+				limit = { scope:recipient = { international_organization_has_policy = policy:league_hegemon_dues } }
+				add = league_lower_law_desire
+			}
+			else = {
+				add = league_member_law_proposal
 				add = {
-					desc = "game_concept_diplomatic_reputation"
-					value = modifier:diplomatic_reputation
+					desc = "LEAGUE_REASON_TAX"
+					value = -10
 				}
-				add = io_members_and_potential_members_opinion_value
 			}
-			add = {
-				desc = "BIAS_FROM_RULER_TRAITS"
-				value = modifier:bias_for_diplomat_policies
-				add = modifier:bias_for_militarist_policies
+		}
+		wants_this_policy_bias = {
+			if = {
+				limit = { scope:recipient = { international_organization_has_policy = policy:league_hegemon_dues } }
+				add = league_lower_law_desire
 			}
-			add = {
-				desc = "OPPOSES_RULER_TRAITS"
-				value = modifier:bias_for_capitalist_policies
-				multiply = -1
+			else = {
+				add = league_member_law_desire
+				add = {
+					desc = "LEAGUE_REASON_TAX"
+					value = -10
+				}
 			}
+		}
+		wants_keep_policy = {
 			add = {
-				desc = "BENEFITS_US"
-				value = io_get_average_tax_base
-				subtract = country_tax_base
+				desc = "DIPLOREASON_BASE"
+				value = 10
+			}
+		}
+	}
+	league_hegemon_dues = {
+		level = 3
+		custom_tags = { league_hegemon_option }
+		allow = {
+			league_law_step = { law = law:league_taxation policy = policy:league_hegemon_dues }
+			league_needs_hegemon = yes
+		}
+		# Much more gold for the league's treasury, from everyone but the hegemon
+		payments_implemented = { league_hegemon_dues_payment }
+		payments_repealed = {
+			league_phoros_payment
+			league_naval_contribution_payment
+		}
+		wants_propose_policy = {
+			add = league_hegemon_law_desire
+		}
+		wants_this_policy_bias = {
+			add = league_hegemon_law_desire
+		}
+		wants_keep_policy = {
+			if = {
+				limit = { is_leader_of_international_organization = scope:recipient }
+				add = {
+					desc = "BENEFITS_US"
+					value = 100
+				}
+			}
+			else_if = {
+				limit = { exists = scope:recipient.leader_country }
+				add = {
+					desc = "LEAGUE_REASON_LEADER_OPINION"
+					value = "opinion(scope:recipient.leader_country)"
+					multiply = 0.3
+				}
+			}
+		}
+	}
+}
+
+#################################################################
+# Centralisation
+#################################################################
+
+# From a loose assembly to one state
+league_unification = {
+	type = international_organization
+	law_category = centralization
+	custom_tags = { forbids_no_policy league_law }
+	potential = {
+		international_organization_type = international_organization_type:league
+	}
+	has_levels = yes
+	league_loose_assembly = {
+		level = 1
+		allow = {
+			league_law_step = { law = law:league_unification policy = policy:league_loose_assembly }
+		}
+		# Cohesion rises slowly (league_cohesion_pace), and after a vote it takes two years until the next one can start
+		international_organization_modifier = {
+			policy_vote_delay = 2
+		}
+		wants_propose_policy = {
+			add = league_lower_law_desire
+		}
+		wants_this_policy_bias = {
+			add = league_lower_law_desire
+		}
+		wants_keep_policy = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = 10
+			}
+		}
+	}
+	league_synedrion = {
+		level = 2
+		allow = {
+			league_law_step = { law = law:league_unification policy = policy:league_synedrion }
+			# A hegemon law in force needs Hegemonic Dictate
+			custom_tooltip = {
+				text = league_synedrion_blocked_tt
+				NOR = {
+					international_organization_has_policy = policy:league_hegemon_will
+					international_organization_has_policy = policy:league_hegemon_authority
+					international_organization_has_policy = policy:league_hegemon_coin
+					international_organization_has_policy = policy:league_hegemon_dues
+				}
+			}
+		}
+		wants_propose_policy = {
+			if = {
+				limit = { scope:recipient = { international_organization_has_policy = policy:league_hegemonic_dictate } }
+				add = league_lower_law_desire
+			}
+			else = {
+				add = league_member_law_proposal
+				if = {
+					limit = { league_votes_against_centralisation = { league = scope:recipient } }
+					add = {
+						desc = "LEAGUE_REASON_OUTSIDE_OVERLORD"
+						value = -1000
+					}
+				}
+			}
+		}
+		wants_this_policy_bias = {
+			if = {
+				limit = { scope:recipient = { international_organization_has_policy = policy:league_hegemonic_dictate } }
+				add = league_lower_law_desire
+			}
+			else = {
+				add = league_member_law_desire
+				if = {
+					limit = { league_votes_against_centralisation = { league = scope:recipient } }
+					add = {
+						desc = "LEAGUE_REASON_OUTSIDE_OVERLORD"
+						value = -1000
+					}
+				}
+			}
+		}
+		wants_keep_policy = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = 10
+			}
+		}
+	}
+	league_hegemonic_dictate = {
+		level = 3
+		custom_tags = { league_hegemon_option }
+		allow = {
+			league_law_step = { law = law:league_unification policy = policy:league_hegemonic_dictate }
+		}
+		# The leader becomes the hegemon
+		leader_title_key = "LEAGUE_HEGEMON"
+		on_activate = {
+			league_alarm_overlords_effect = yes
+		}
+		#P:A TODO Choose the bonus: this block goes to the hegemon only. A second country_modifier with NOT = { ... } can charge the others
+		#country_modifier = {
+		#	potential_trigger = {
+		#		is_leader_of_international_organization = scope:recipient
+		#	}
+		#}
+		wants_propose_policy = {
+			add = league_hegemon_law_desire
+		}
+		wants_this_policy_bias = {
+			add = league_hegemon_law_desire
+		}
+		wants_keep_policy = {
+			if = {
+				limit = { is_leader_of_international_organization = scope:recipient }
+				add = {
+					desc = "BENEFITS_US"
+					value = 100
+				}
+			}
+			else_if = {
+				limit = { exists = scope:recipient.leader_country }
+				add = {
+					desc = "LEAGUE_REASON_LEADER_OPINION"
+					value = "opinion(scope:recipient.leader_country)"
+					multiply = 0.3
+				}
+			}
+		}
+	}
+	league_permanent_unification = {
+		level = 4
+		allow = {
+			league_law_step = { law = law:league_unification policy = policy:league_permanent_unification }
+			custom_tooltip = {
+				text = league_unification_laws_tt
+				international_organization_has_policy = policy:league_hegemon_will
+				international_organization_has_policy = policy:league_hegemon_authority
+				international_organization_has_policy = policy:league_hegemon_treasure
+				international_organization_has_policy = policy:league_hegemon_dues
+				international_organization_has_policy = policy:league_hegemon_coin
+			}
+			league_members_accept_unification = yes
+		}
+		leader_title_key = "LEAGUE_HEGEMON"
+		# The hegemon annexes every member. A day later, so that the vote is over before the league ends
+		on_activate = {
+			custom_tooltip = league_unification_effect_tt
+			hidden_effect = {
+				save_scope_as = league_scope
+				leader_country ?= {
+					trigger_event_silently = { id = pa_league.41 days = 1 }
+				}
+			}
+		}
+		wants_propose_policy = {
+			if = {
+				limit = { is_leader_of_international_organization = scope:recipient }
+				add = {
+					desc = "BENEFITS_US"
+					value = 200
+				}
+			}
+			else = {
+				add = {
+					desc = "DOES_NOT_BENEFITS_US"
+					value = -1000
+				}
+			}
+		}
+		wants_this_policy_bias = {
+			if = {
+				limit = { is_leader_of_international_organization = scope:recipient }
+				add = {
+					desc = "BENEFITS_US"
+					value = 1000
+				}
+			}
+			else = {
+				add = {
+					desc = "DOES_NOT_BENEFITS_US"
+					value = -100
+				}
+				if = {
+					limit = { exists = scope:recipient.leader_country }
+					add = {
+						desc = "LEAGUE_REASON_LEADER_OPINION"
+						value = "opinion(scope:recipient.leader_country)"
+						multiply = 0.7
+					}
+				}
 			}
 		}
 	}

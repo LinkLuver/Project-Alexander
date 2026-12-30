@@ -1,0 +1,698 @@
+﻿# Proposing a league to another country: first the partner, then the kind, and then a rival if that kind has one.
+# The game shows the partner's acceptance once nothing is left to choose. It checks that for every row of a list, so a Koinon
+# shows it among the kinds, and a Symmachia only among its possible rivals
+pa_found_league = {
+	type = diplomacy
+	category = CATEGORY_FRIENDLY_ACTIONS
+	price = price:league_founding_price
+
+	ai_tick = monthly
+	ai_tick_frequency = 6
+	ai_limit_per_check = 1
+
+	ai_prerequisite = {
+		country_rank_level <= 2
+		at_war = no
+		is_subject = no
+		country_type = location
+		prestige >= 10
+		# A leader has its own league to look after. A plain member may still found a Symmachia with outsiders
+		NOT = {
+			any_international_organizations_member_of = {
+				international_organization_type = international_organization_type:league
+				leader_country ?= root
+			}
+		}
+	}
+
+	potential = {
+		scope:actor = {
+			country_type = location
+			is_rebel_country = no
+		}
+	}
+
+	allow = {
+		scope:actor = {
+			custom_tooltip = {
+				text = league_founder_rank_tt
+				country_rank_level <= 2
+			}
+			custom_tooltip = {
+				text = league_no_war_tt
+				at_war = no
+			}
+		}
+	}
+
+	# 1. The partner
+	select_trigger = {
+		looking_for_a = country
+		target_flag = recipient
+		name = "choose_country"
+		none_available_msg_key = "no_countries_available"
+		interaction_source_list = {
+			scope:actor = {
+				every_country_in_diplomatic_range = {
+					limit = {
+						country_type = location
+						is_rebel_country = no
+					}
+					add_to_list = source
+				}
+			}
+		}
+		ai_interaction_source_list = {
+			scope:actor = {
+				every_neighbor_country = {
+					limit = {
+						country_type = location
+						is_rebel_country = no
+						"opinion(scope:actor)" > 0
+						# Nobody who refused in the last four years (reject_effect)
+						save_temporary_scope_as = league_asked
+						scope:actor = {
+							NOT = { is_target_in_variable_list = { name = league_not_founded_with target = scope:league_asked } }
+						}
+					}
+					add_to_list = source
+				}
+			}
+		}
+		default_sort = opinion
+		column = {
+			data = country_diplomacy_info
+		}
+		visible = {
+			this != scope:actor
+		}
+		enabled = {
+			custom_tooltip = {
+				text = league_no_war_tt
+				at_war = no
+			}
+			custom_tooltip = {
+				text = league_already_shared_tt
+				NOT = {
+					any_international_organizations_member_of = {
+						international_organization_type = international_organization_type:league
+						has_member = scope:actor
+					}
+				}
+			}
+			custom_tooltip = {
+				text = league_former_partner_tt
+				scope:actor = {
+					NOT = { is_target_in_variable_list = { name = league_former_partners target = root } }
+				}
+			}
+		}
+	}
+
+	# 2. The laws of the founder's last league, if it had one that ended or that it left in a crisis
+	select_trigger = {
+		looking_for_a = boolean
+		target_flag = old_laws
+		name = "pa_found_league_select_old_laws"
+		show_if = {
+			scope:actor = {
+				has_variable_list = league_remembered_policies
+				NOT = { has_variable = league_laws_fresh }
+			}
+		}
+		column = {
+			data = name
+		}
+	}
+
+	# 3. The kind of league
+	select_trigger = {
+		looking_for_a = policy
+		target_flag = kind
+		name = "pa_found_league_select_kind"
+		none_available_msg_key = "pa_found_league_no_kinds"
+		interaction_source_list = {
+			law:league_foundation_law = {
+				every_policy_in_law = {
+					add_to_list = source
+				}
+			}
+		}
+		default_sort = select_target_acceptance_frame
+		column = {
+			data = name
+		}
+		column = {
+			data = select_target_acceptance_frame
+		}
+		visible = {
+			OR = {
+				this = policy:league_koinon_foundation
+				this = policy:league_symmachia_foundation
+				this = policy:league_confederation_foundation
+				this = policy:league_dodecapolis_foundation
+				#P:A TODO Add policy:league_amphictyony_foundation for a temple's owner once holy sites exist
+			}
+		}
+		enabled = {
+			# One main league for each country
+			trigger_if = {
+				limit = { this != policy:league_symmachia_foundation }
+				custom_tooltip = {
+					text = league_both_free_tt
+					scope:actor = { league_is_in_main_league = no }
+					scope:recipient ?= { league_is_in_main_league = no }
+				}
+			}
+			trigger_if = {
+				limit = { this = policy:league_koinon_foundation }
+				custom_tooltip = {
+					text = league_partner_county_tt
+					scope:recipient ?= { country_rank_level = 1 }
+				}
+			}
+			# Whoever could join a Koinon in its own neighbourhood has to join that one
+			trigger_if = {
+				limit = { this = policy:league_koinon_foundation }
+				custom_tooltip = {
+					text = league_no_koinon_nearby_tt
+					scope:actor = { league_has_koinon_nearby = no }
+				}
+				custom_tooltip = {
+					text = league_no_koinon_nearby_partner_tt
+					scope:recipient ?= { league_has_koinon_nearby = no }
+				}
+			}
+			trigger_if = {
+				limit = { this = policy:league_confederation_foundation }
+				scope:actor = { league_is_tribe = yes }
+				scope:recipient ?= { league_is_tribe = yes }
+			}
+			trigger_if = {
+				limit = {
+					OR = {
+						this = policy:league_koinon_foundation
+						this = policy:league_confederation_foundation
+					}
+				}
+				custom_tooltip = {
+					text = league_founder_culture_tt
+					scope:actor = {
+						OR = {
+							culture = scope:recipient.culture
+							culture = { cultural_view = { target = scope:recipient.culture value >= positive } }
+						}
+					}
+				}
+			}
+			trigger_if = {
+				limit = { this = policy:league_dodecapolis_foundation }
+				scope:actor = { league_is_etruscan = yes }
+				scope:recipient ?= { league_is_etruscan = yes }
+				custom_tooltip = {
+					text = league_kind_one_dodecapolis_tt
+					NOT = {
+						any_international_organization = {
+							international_organization_type = international_organization_type:league
+							international_organization_has_policy = policy:league_dodecapolis_foundation
+						}
+					}
+				}
+			}
+		}
+	}
+
+	# 4. The rival of a Symmachia or Confederation. The list holds only countries that can be one, and those against which the
+	# partner is most willing to found the league come first
+	select_trigger = {
+		looking_for_a = country
+		target_flag = rival
+		name = "pa_found_league_select_rival"
+		none_available_msg_key = "pa_found_league_no_rivals"
+		show_if = {
+			exists = scope:kind
+			scope:kind = { league_kind_uses_rival = yes }
+		}
+		interaction_source_list = {
+			scope:actor = {
+				every_country_in_diplomatic_range = {
+					limit = {
+						country_type = location
+						is_rebel_country = no
+					}
+					add_to_list = source
+				}
+			}
+		}
+		# The AI takes the strongest country that it dislikes and that owns land in its capital's region
+		ai_interaction_source_list = {
+			scope:actor = {
+				save_scope_as = league_chooser
+				ordered_country_in_diplomatic_range = {
+					limit = {
+						this != scope:league_chooser
+						this != scope:recipient
+						country_type = location
+						is_rebel_country = no
+						scope:league_chooser = { "opinion(prev)" < 0 }
+						any_owned_location = { region = scope:league_chooser.capital.region }
+						NOT = { is_subject_or_below_of = scope:actor }
+						NOT = { is_subject_or_below_of = scope:recipient }
+					}
+					order_by = country_strength
+					max = 1
+					check_range_bounds = no
+					add_to_list = source
+				}
+			}
+		}
+		default_sort = will
+		column = {
+			data = country_diplomacy_info
+		}
+		visible = {
+			this != scope:actor
+			this != scope:recipient
+			NOT = { is_subject_or_below_of = scope:actor }
+			NOT = { is_subject_or_below_of = scope:recipient }
+			scope:actor = { NOT = { is_subject_or_below_of = root } }
+			scope:recipient = { NOT = { is_subject_or_below_of = root } }
+			# Strong enough
+			country_strength > {
+				value = scope:actor.country_strength
+				add = scope:recipient.country_strength
+				# Their subjects come along
+				scope:actor = {
+					every_subject = { add = country_strength }
+				}
+				scope:recipient = {
+					every_subject = { add = country_strength }
+				}
+				multiply = league_rival_drop_ratio
+			}
+		}
+	}
+
+	diplo_chance = {
+		base = 0
+		opinion = 0
+		capital_distance = 0
+	}
+
+	# The partner's answer, once the request is complete: the kind is picked, and the rival too if that kind has one.
+	# Until then it only counts as a country that can be asked: the game's general list of actions shows how many there are
+	accept = {
+		if = {
+			limit = {
+				exists = scope:kind
+				OR = {
+					exists = scope:rival
+					scope:kind = { league_kind_uses_rival = no }
+				}
+			}
+			scope:recipient = { save_temporary_scope_as = league_candidate }
+			scope:actor = { save_temporary_scope_as = league_partner }
+			add = league_company_appeal
+			if = {
+				limit = { scope:kind = { league_kind_uses_rival = yes } }
+				scope:rival = { save_temporary_scope_as = league_enemy }
+				add = league_rival_appeal
+			}
+			if = {
+				limit = { scope:kind != policy:league_symmachia_foundation }
+				add = league_culture_appeal
+			}
+			if = {
+				limit = { scope:kind = policy:league_dodecapolis_foundation }
+				add = league_religion_appeal
+			}
+			# Whoever could join a league nearby would rather do that. This has to stay the last line (league_open_leagues_appeal)
+			add = {
+				desc = "LEAGUE_REASON_OPEN_LEAGUES"
+				scope:recipient = { value = league_open_leagues_appeal }
+			}
+		}
+		else = {
+			add = {
+				desc = "LEAGUE_REASON_KIND_OPEN"
+				value = 1
+			}
+		}
+	}
+
+	effect = {
+		if = {
+			limit = {
+				exists = scope:recipient
+				exists = scope:kind
+				league_founders_are_free = yes
+			}
+			custom_tooltip = pa_found_league_effect_tt
+			if = {
+				limit = {
+					exists = scope:rival
+					scope:kind = { league_kind_uses_rival = yes }
+				}
+				custom_tooltip = pa_found_league_rival_effect_tt
+			}
+			hidden_effect = {
+				league_create_effect = {
+					founder = scope:actor
+					partner = scope:recipient
+					kind = scope:kind
+				}
+				if = {
+					limit = {
+						exists = scope:rival
+						scope:kind = { league_kind_uses_rival = yes }
+					}
+					scope:new_league ?= { set_variable = { name = league_rival value = scope:rival } }
+				}
+				if = {
+					limit = {
+						exists = scope:old_laws
+						scope:old_laws = yes
+					}
+					scope:actor = {
+						every_in_list = {
+							variable = league_remembered_policies
+							save_scope_as = league_kept_policy
+							scope:new_league ?= { add_policy_to_international_organization = scope:league_kept_policy }
+						}
+						clear_variable_list = league_remembered_policies
+					}
+				}
+				scope:new_league ?= { league_set_pace_effect = yes }
+				scope:actor = { trigger_event_non_silently = pa_league.3 }
+				scope:recipient = { trigger_event_non_silently = pa_league.3 }
+			}
+		}
+		# Weeks can pass until a player answers
+		else_if = {
+			limit = {
+				exists = scope:recipient
+				exists = scope:kind
+			}
+			custom_tooltip = pa_found_league_too_late_tt
+		}
+		else = {
+			custom_tooltip = pa_found_league_effect_tt
+		}
+	}
+
+	# The game sends the same offer to the same country again only after 48 months (MIN_MONTHS_BETWEEN_REJECTED_OFFERS). Until then,
+	# an AI founder has to look at other partners, or it would go on choosing this one for nothing
+	reject_effect = {
+		hidden_effect = {
+			scope:actor = {
+				if = {
+					limit = { is_ai = yes }
+					add_to_variable_list = { name = league_not_founded_with target = scope:recipient years = 4 }
+				}
+			}
+		}
+	}
+
+	ai_will_do = {
+		if = {
+			limit = { exists = scope:kind }
+			if = {
+				limit = { exists = scope:rival }
+				scope:rival = { save_temporary_scope_as = league_enemy }
+			}
+			# What the founder thinks of it
+			scope:actor = { save_temporary_scope_as = league_candidate }
+			scope:recipient = { save_temporary_scope_as = league_partner }
+			add = league_founding_appeal
+			if = {
+				limit = { scope:kind = policy:league_koinon_foundation }
+				add = 10
+			}
+			# What the partner would answer. The game sends no offer that would be refused, so the AI has to look for another one
+			scope:recipient = { save_temporary_scope_as = league_candidate }
+			scope:actor = { save_temporary_scope_as = league_partner }
+			if = {
+				limit = { league_founding_appeal <= 0 }
+				add = -1000
+			}
+		}
+	}
+}
+
+# Asking the leader of a league for a place in it. Only the AI needs this: it never uses the game's own request for a league, while
+# players have it in the league's window, next to the decisions (decisions/pa_league.txt)
+pa_ask_to_join_league = {
+	type = diplomacy
+	category = CATEGORY_FRIENDLY_ACTIONS
+
+	ai_tick = monthly
+	ai_tick_frequency = 6
+	ai_limit_per_check = 1
+
+	# A subject follows its overlord instead
+	ai_prerequisite = {
+		at_war = no
+		is_subject = no
+		country_type = location
+		is_rebel_country = no
+	}
+
+	potential = {
+		scope:actor = {
+			is_ai = yes
+			country_type = location
+			is_rebel_country = no
+		}
+	}
+
+	allow = {
+		scope:actor = {
+			custom_tooltip = {
+				text = league_no_war_tt
+				at_war = no
+			}
+		}
+	}
+
+	# 1. The leader: of leagues with land in the region of the country's capital, and of those that its neighbours are in.
+	# league_can_be_asked leaves only leagues that would take it in today
+	select_trigger = {
+		looking_for_a = country
+		target_flag = recipient
+		name = "choose_country"
+		none_available_msg_key = "no_countries_available"
+		interaction_source_list = {
+			scope:actor = {
+				capital.region ?= {
+					every_owner_in_region = {
+						every_international_organizations_member_of = {
+							limit = {
+								leader_country ?= { NOT = { is_in_list = source } }
+								league_can_be_asked = { country = scope:actor }
+							}
+							leader_country = { add_to_list = source }
+						}
+					}
+				}
+				every_neighbor_country = {
+					every_international_organizations_member_of = {
+						limit = {
+							leader_country ?= { NOT = { is_in_list = source } }
+							league_can_be_asked = { country = scope:actor }
+						}
+						leader_country = { add_to_list = source }
+					}
+				}
+			}
+		}
+		default_sort = will
+		column = {
+			data = country_diplomacy_info
+		}
+		visible = {
+			this != scope:actor
+		}
+		enabled = {
+		}
+	}
+
+	# 2. The league, because a country can lead more than one
+	select_trigger = {
+		looking_for_a = international_organization
+		target_flag = organization
+		name = "choose_international_organization"
+		interaction_source_list = {
+			scope:recipient = {
+				every_international_organizations_member_of = {
+					limit = {
+						international_organization_type = international_organization_type:league
+						leader_country ?= scope:recipient
+					}
+					add_to_list = source
+				}
+			}
+		}
+		column = {
+			data = name
+		}
+		visible = {
+			international_organization_type = international_organization_type:league
+			leader_country ?= scope:recipient
+		}
+		enabled = {
+			league_can_be_asked = { country = scope:actor }
+		}
+	}
+
+	diplo_chance = {
+		base = 0
+		opinion = 0
+		capital_distance = 0
+	}
+
+	# An AI leader weighs the request like the game's own one (ai_desire_to_allow_new_member). A player decides about each request,
+	# but the game wouldn't even send it below 0
+	accept = {
+		if = {
+			limit = { scope:recipient = { is_ai = yes } }
+			scope:actor = { save_temporary_scope_as = league_candidate }
+			scope:recipient = { save_temporary_scope_as = league_partner }
+			add = league_leader_approval
+		}
+		else = {
+			add = {
+				desc = "DIPLOREASON_BASE"
+				value = 1
+			}
+		}
+	}
+
+	effect = {
+		if = {
+			limit = {
+				exists = scope:organization
+				scope:actor = {
+					NOT = { is_member_of_international_organization = scope:organization }
+					can_join_international_organization = scope:organization
+				}
+			}
+			scope:organization = { add_country_to_international_organization = scope:actor }
+		}
+		# Weeks can pass until a player answers
+		else_if = {
+			limit = { exists = scope:organization }
+			custom_tooltip = pa_ask_to_join_league_too_late_tt
+		}
+		else = {
+			custom_tooltip = pa_ask_to_join_league_effect_tt
+		}
+	}
+
+	# As above: it has to look at other leagues now
+	reject_effect = {
+		hidden_effect = {
+			scope:actor = {
+				add_to_variable_list = { name = league_refused_by target = scope:recipient years = 4 }
+			}
+		}
+	}
+
+	# As much as it would like to be invited: ai_desire_to_join of the league, and what the game adds to that by itself
+	ai_will_do = {
+		if = {
+			limit = { exists = scope:organization }
+			scope:actor = {
+				add = "join_organization_ai_desire(scope:organization)"
+			}
+		}
+	}
+}
+
+# In a debate about a law, a member grants what another one wants for its vote, as the estates want something in a parliament.
+# That one then leans more towards our side, and wants something new. The window of the debate offers it beside bribes
+# (gui/shared/pa_league_debate.gui). Such a request comes from league_new_request_effect
+#P:A TODO The AI should do favours too. ai_will_do is 0 until the real requests exist, and a league without a player has no requests
+pa_league_favour = {
+	type = diplomacy
+	category = CATEGORY_FRIENDLY_ACTIONS
+
+	ai_tick = never
+
+	potential = {
+		hidden_trigger = {
+			scope:actor = {
+				is_ai = no
+				any_international_organizations_member_of = {
+					international_organization_type = international_organization_type:league
+					resolution_is_active = resolution:policy_vote
+				}
+			}
+		}
+	}
+
+	allow = {
+		trigger_if = {
+			limit = { exists = scope:recipient }
+			league_can_grant_request = yes
+		}
+	}
+
+	# The window gives both, so no list appears
+	select_trigger = {
+		looking_for_a = country
+		source = actor
+		source_flags = same_international_organization
+		target_flag = recipient
+		name = "choose_country"
+		none_available_msg_key = "no_countries_available"
+		column = {
+			data = country_diplomacy_info
+		}
+		visible = {
+			this != scope:actor
+			has_variable = league_request
+		}
+		enabled = {
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = international_organization
+		source = recipient
+		target_flag = organization
+		name = "choose_international_organization"
+		column = {
+			data = name
+		}
+		visible = {
+			international_organization_type = international_organization_type:league
+			resolution_is_active = resolution:policy_vote
+			has_member = scope:actor
+		}
+		enabled = {
+			league_favour_would_help = { country = scope:recipient }
+		}
+	}
+
+	effect = {
+		if = {
+			limit = {
+				exists = scope:recipient
+				exists = scope:organization
+			}
+			league_grant_request_effect = yes
+			custom_tooltip = league_favour_done_tt
+			hidden_effect = {
+				scope:organization = { league_note_favour_effect = yes }
+				scope:recipient = {
+					remove_variable = league_request
+					league_new_request_effect = yes
+				}
+			}
+		}
+	}
+
+	ai_will_do = {
+		value = 0
+	}
+}

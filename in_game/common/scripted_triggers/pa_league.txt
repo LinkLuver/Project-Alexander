@@ -1,0 +1,701 @@
+﻿# Triggers of the leagues (international_organizations/league.txt)
+
+#################################################################
+# Asked on a league
+#################################################################
+
+# Symmachiai and Confederations have a rival. The other kinds keep theirs stored, but never use it
+league_uses_rival = {
+	OR = {
+		international_organization_has_policy = policy:league_symmachia_foundation
+		international_organization_has_policy = policy:league_confederation_foundation
+	}
+}
+
+# The same, asked on a kind of league (a policy of law:league_foundation_law) before the league exists
+league_kind_uses_rival = {
+	OR = {
+		this = policy:league_symmachia_foundation
+		this = policy:league_confederation_foundation
+	}
+}
+
+league_has_rival = {
+	league_uses_rival = yes
+	has_variable = league_rival
+	country_exists = var:league_rival
+}
+
+# The leader is called hegemon from Hegemonic Dictate on
+league_has_hegemon = {
+	OR = {
+		international_organization_has_policy = policy:league_hegemonic_dictate
+		international_organization_has_policy = policy:league_permanent_unification
+	}
+}
+
+league_forbids_internal_wars = {
+	OR = {
+		international_organization_has_policy = policy:league_dikai
+		international_organization_has_policy = policy:league_hegemon_authority
+	}
+}
+
+league_has_tax = {
+	OR = {
+		international_organization_has_policy = policy:league_phoros
+		international_organization_has_policy = policy:league_naval_contribution
+		international_organization_has_policy = policy:league_hegemon_dues
+	}
+}
+
+league_allows_defensive_calls = {
+	OR = {
+		international_organization_has_policy = policy:league_defensive_assistance
+		international_organization_has_policy = policy:league_military_cooperation
+	}
+}
+
+league_allows_offensive_calls = {
+	international_organization_has_policy = policy:league_military_cooperation
+}
+
+# A war between two members, except a war of independence
+league_has_internal_war = {
+	save_temporary_scope_as = league_checked
+	any_international_organization_member = {
+		save_temporary_scope_as = league_attacker
+		any_current_war = {
+			attacker_leader = scope:league_attacker
+			defender_leader = { is_member_of_international_organization = scope:league_checked }
+			NOT = { casus_belli ?= casus_belli:cb_independence_war }
+		}
+	}
+}
+
+# Everything Permanent Unification needs besides its five laws
+league_members_accept_unification = {
+	custom_tooltip = {
+		text = league_unification_no_crisis_tt
+		NOT = { has_variable = league_crisis_active }
+	}
+	save_temporary_scope_as = league_checked
+	custom_tooltip = {
+		text = league_unification_overlord_tt
+		NOT = {
+			any_international_organization_member = {
+				league_overlord_is_outside = { league = scope:league_checked }
+			}
+		}
+	}
+	custom_tooltip = {
+		text = league_unification_opinion_tt
+		exists = leader_country
+		leader_country = { save_temporary_scope_as = league_hegemon_checked }
+		NOT = {
+			any_international_organization_member = {
+				this != scope:league_hegemon_checked
+				opinion = { target = scope:league_hegemon_checked value < league_unification_opinion }
+			}
+		}
+	}
+}
+
+#################################################################
+# Asked on a country, $league$ = the league
+#################################################################
+
+league_overlord_is_outside = {
+	is_subject = yes
+	overlord ?= { NOT = { is_member_of_international_organization = $league$ } }
+}
+
+# A loyal subject of an outsider always votes against centralisation
+league_votes_against_centralisation = {
+	league_overlord_is_outside = { league = $league$ }
+	subject_loyalty >= 50
+}
+
+league_in_other_main_league = {
+	any_international_organizations_member_of = {
+		this != $league$
+		international_organization_type = international_organization_type:league
+		NOT = { international_organization_has_policy = policy:league_symmachia_foundation }
+	}
+}
+
+league_is_in_main_league = {
+	any_international_organizations_member_of = {
+		international_organization_type = international_organization_type:league
+		NOT = { international_organization_has_policy = policy:league_symmachia_foundation }
+	}
+}
+
+# An offer to found a league is still good: since it was sent, scope:actor and scope:recipient may have joined others
+league_founders_are_free = {
+	scope:recipient = {
+		NOT = {
+			any_international_organizations_member_of = {
+				international_organization_type = international_organization_type:league
+				has_member = scope:actor
+			}
+		}
+	}
+	trigger_if = {
+		limit = { scope:kind != policy:league_symmachia_foundation }
+		scope:actor = { league_is_in_main_league = no }
+		scope:recipient = { league_is_in_main_league = no }
+	}
+}
+
+# Most of the other members share this country's culture or view it positively
+league_culture_fits = {
+	custom_tooltip = {
+		text = league_culture_fits_tt
+		save_temporary_scope_as = league_checked_country
+		$league$ = {
+			any_international_organization_member = {
+				percent > 0.5
+				OR = {
+					this = scope:league_checked_country
+					culture = scope:league_checked_country.culture
+					culture = { cultural_view = { target = scope:league_checked_country.culture value >= positive } }
+				}
+			}
+		}
+	}
+}
+
+league_is_tribe = {
+	custom_tooltip = {
+		text = league_is_tribe_tt
+		OR = {
+			government_type = government_type:tribe
+			government_type = government_type:amerindian_tribe
+		}
+	}
+}
+
+league_is_etruscan = {
+	custom_tooltip = {
+		text = league_is_etruscan_tt
+		culture = { has_culture_group = culture_group:etruscan_group }
+	}
+}
+
+# Koinon: ordinary members are counties, the leader can be anything up to a kingdom
+league_fits_koinon = {
+	league_culture_fits = { league = $league$ }
+	trigger_if = {
+		limit = { is_leader_of_international_organization = $league$ }
+		custom_tooltip = {
+			text = league_leader_rank_tt
+			country_rank_level <= 3
+		}
+	}
+	trigger_else = {
+		custom_tooltip = {
+			text = league_member_rank_tt
+			country_rank_level = 1
+		}
+	}
+}
+
+league_fits_confederation = {
+	league_is_tribe = yes
+	league_culture_fits = { league = $league$ }
+}
+
+#P:A TODO Ask for the temple's own religion once holy sites exist
+league_fits_amphictyony = {
+	custom_tooltip = {
+		text = league_religion_fits_tt
+		$league$ = {
+			leader_country ?= { save_temporary_scope_as = league_model }
+		}
+		religion = scope:league_model.religion
+	}
+}
+
+league_fits_dodecapolis = {
+	league_is_etruscan = yes
+}
+
+# The rules of the kind that the league has now
+league_fits_current_kind = {
+	trigger_if = {
+		limit = { $league$ = { international_organization_has_policy = policy:league_koinon_foundation } }
+		league_fits_koinon = { league = $league$ }
+	}
+	trigger_else_if = {
+		limit = { $league$ = { international_organization_has_policy = policy:league_confederation_foundation } }
+		league_fits_confederation = { league = $league$ }
+	}
+	trigger_else_if = {
+		limit = { $league$ = { international_organization_has_policy = policy:league_amphictyony_foundation } }
+		league_fits_amphictyony = { league = $league$ }
+	}
+	trigger_else_if = {
+		limit = { $league$ = { international_organization_has_policy = policy:league_dodecapolis_foundation } }
+		league_fits_dodecapolis = yes
+	}
+	trigger_else = {
+		hidden_trigger = { always = yes }
+	}
+}
+
+# One main league, plus any number of Symmachiai
+league_has_room_for = {
+	trigger_if = {
+		limit = { $league$ = { NOT = { international_organization_has_policy = policy:league_symmachia_foundation } } }
+		custom_tooltip = {
+			text = league_one_main_league_tt
+			NOT = { league_in_other_main_league = { league = $league$ } }
+		}
+	}
+	trigger_else = {
+		hidden_trigger = { always = yes }
+	}
+}
+
+# Two countries can share only one league. If this country joined, a stronger member that it already
+# shares a league with would push it out of this Symmachia again at once
+league_would_be_pushed_out = {
+	save_temporary_scope_as = league_checked_country
+	$league$ = {
+		international_organization_has_policy = policy:league_symmachia_foundation
+		save_temporary_scope_as = league_checked
+		any_international_organization_member = {
+			this != scope:league_checked_country
+			country_strength > scope:league_checked_country.country_strength
+			any_international_organizations_member_of = {
+				this != scope:league_checked
+				international_organization_type = international_organization_type:league
+				has_member = scope:league_checked_country
+				OR = {
+					NOT = { international_organization_has_policy = policy:league_symmachia_foundation }
+					total_members > scope:league_checked.total_members
+				}
+			}
+		}
+	}
+}
+
+# The rival, its subjects and whoever left less than ten years ago stay out
+league_is_kept_out = {
+	save_temporary_scope_as = league_checked_country
+	OR = {
+		custom_tooltip = {
+			text = league_kept_out_rival_tt
+			trigger_if = {
+				limit = { $league$ = { league_has_rival = yes } }
+				OR = {
+					this = $league$.var:league_rival
+					is_subject_or_below_of = $league$.var:league_rival
+				}
+			}
+			trigger_else = { always = no }
+		}
+		custom_tooltip = {
+			text = league_kept_out_years_tt
+			$league$ = {
+				is_target_in_variable_list = { name = league_barred target = scope:league_checked_country }
+			}
+		}
+	}
+}
+
+# The leader of $league$ would take this country in. A player decides about each request, so that counts as a yes
+league_leader_would_agree = {
+	save_temporary_scope_as = league_candidate
+	$league$ = {
+		leader_country ?= { save_temporary_scope_as = league_partner }
+	}
+	trigger_if = {
+		limit = { scope:league_partner = { is_ai = yes } }
+		save_temporary_scope_value_as = {
+			name = league_approval
+			value = league_leader_approval
+		}
+		scope:league_approval > 0
+	}
+}
+
+# Would $league$ take this country in if it asked today? The test is the one the game makes: it has to qualify,
+# and the leader has to like the idea
+league_would_be_taken_in = {
+	NOT = { is_member_of_international_organization = $league$ }
+	can_join_international_organization = $league$
+	league_leader_would_agree = { league = $league$ }
+}
+
+# A country that would accept an invitation of scope:league_inviter to its league scope:league_shown.
+# Not one of another player, who has to be asked
+league_is_willing = {
+	is_ai = yes
+	league_is_outsider = yes
+	can_join_international_organization = scope:league_shown
+	save_temporary_scope_as = league_asked
+	scope:league_inviter = {
+		NOR = {
+			is_target_in_variable_list = { name = league_not_invited target = scope:league_asked }
+			var:league_willing_1 ?= scope:league_asked
+			var:league_willing_2 ?= scope:league_asked
+			var:league_willing_3 ?= scope:league_asked
+		}
+	}
+	"join_organization_ai_desire(scope:league_shown)" > 0
+}
+
+# this = the player's country. The country in decision $slot$ would still accept
+league_still_willing = {
+	exists = var:league_willing_$slot$
+	exists = var:league_willing_for_$slot$
+	save_temporary_scope_as = league_checked_leader
+	var:league_willing_for_$slot$ = {
+		save_temporary_scope_as = league_offered
+		leader_country ?= scope:league_checked_leader
+	}
+	var:league_willing_$slot$ = {
+		NOT = { is_member_of_international_organization = scope:league_offered }
+		can_join_international_organization = scope:league_offered
+		"join_organization_ai_desire(scope:league_offered)" > 0
+	}
+}
+
+# A country outside scope:league_shown
+league_is_outsider = {
+	country_type = location
+	is_rebel_country = no
+	NOT = { is_member_of_international_organization = scope:league_shown }
+}
+
+# Asked on an organization: a league that $country$ can ask to take it in, with a yes from its leader if the AI leads it.
+# A leader who refused $country$ in the last four years isn't asked again (country_interactions/pa_league.txt)
+league_can_be_asked = {
+	international_organization_type = international_organization_type:league
+	leader_country ?= {
+		this != $country$
+		within_diplomatic_range = $country$
+		save_temporary_scope_as = league_asked
+	}
+	save_temporary_scope_as = league_nearby
+	$country$ = {
+		NOT = { is_target_in_variable_list = { name = league_refused_by target = scope:league_asked } }
+		league_would_be_taken_in = { league = scope:league_nearby }
+	}
+}
+
+# For the decisions of a player (decisions/pa_league.txt): a league in its reach that would take it in. The decisions join at once,
+# so they are only for leagues that the AI leads
+league_is_open = {
+	save_temporary_scope_as = league_candidate
+	$league$ = {
+		io_within_diplomatic_range = scope:league_candidate
+		leader_country ?= { is_ai = yes }
+	}
+	league_would_be_taken_in = { league = $league$ }
+}
+
+# This country could be a member of $league$: it qualifies, and the leader would agree. Wars don't count, because they only delay joining
+league_could_join = {
+	NOT = { is_member_of_international_organization = $league$ }
+	league_fits_current_kind = { league = $league$ }
+	league_has_room_for = { league = $league$ }
+	NOT = { league_would_be_pushed_out = { league = $league$ } }
+	NOT = { league_is_kept_out = { league = $league$ } }
+	league_leader_would_agree = { league = $league$ }
+}
+
+# The offer in decision $slot$ still stands
+league_is_still_open = {
+	custom_tooltip = {
+		text = league_still_open_tt
+		trigger_if = {
+			limit = { exists = var:league_open_$slot$ }
+			league_is_open = { league = var:league_open_$slot$ }
+		}
+		trigger_else = { always = no }
+	}
+}
+
+# A cabinet member of this country runs $action$ on $league$ (cabinet_actions/pa_league.txt)
+league_cabinet_works_on = {
+	any_cabinet = {
+		has_cabinet_action = yes
+		cabinet_action = cabinet_action:$action$
+		interaction_target:target ?= $league$
+	}
+}
+
+# There is a Koinon that this country could join, and one of its members owns land in an area where this country owns some too.
+# Wars don't count: they only delay joining
+league_has_koinon_nearby = {
+	save_temporary_scope_as = league_settler
+	any_international_organization = {
+		international_organization_type = international_organization_type:league
+		international_organization_has_policy = policy:league_koinon_foundation
+		save_temporary_scope_as = league_nearby
+		scope:league_settler = {
+			NOT = { is_member_of_international_organization = scope:league_nearby }
+			league_fits_koinon = { league = scope:league_nearby }
+			NOT = { league_is_kept_out = { league = scope:league_nearby } }
+			any_owned_location = {
+				area = {
+					any_location_in_area = {
+						owner ?= { is_member_of_international_organization = scope:league_nearby }
+					}
+				}
+			}
+		}
+	}
+}
+
+# Everything a subject needs to follow its overlord into the league
+league_can_follow_overlord = {
+	is_rebel_country = no
+	league_fits_current_kind = { league = $league$ }
+	NOT = { league_would_be_pushed_out = { league = $league$ } }
+	NOT = { league_is_kept_out = { league = $league$ } }
+}
+
+# An outside overlord that wins its war against the leader takes the lead, if it could be a member
+league_overlord_can_lead = {
+	league_has_room_for = { league = $league$ }
+	trigger_if = {
+		limit = { $league$ = { international_organization_has_policy = policy:league_koinon_foundation } }
+		league_culture_fits = { league = $league$ }
+		custom_tooltip = {
+			text = league_leader_rank_tt
+			country_rank_level <= 3
+		}
+	}
+	trigger_else = {
+		league_fits_current_kind = { league = $league$ }
+	}
+}
+
+# Who can be picked as the rival of $league$: this = the candidate. $actor$ = the leader or founder
+league_can_be_rival = {
+	country_type = location
+	is_rebel_country = no
+	save_temporary_scope_as = league_checked_country
+	custom_tooltip = {
+		text = league_rival_no_member_tt
+		$league$ = {
+			save_temporary_scope_as = league_checked
+			NOT = { has_member = scope:league_checked_country }
+			NOT = {
+				any_international_organization_member = {
+					OR = {
+						is_subject_or_below_of = scope:league_checked_country
+						scope:league_checked_country = { is_subject_or_below_of = prev }
+					}
+				}
+			}
+		}
+	}
+	custom_tooltip = {
+		text = league_rival_strength_tt
+		country_strength > {
+			value = $league$.league_total_strength
+			multiply = league_rival_drop_ratio
+		}
+	}
+}
+
+#################################################################
+# Laws. Asked on the league
+#################################################################
+
+# Laws change one step at a time. Options with the same level count as the same step
+league_law_step = {
+	$law$ = { save_temporary_scope_as = law_scope }
+	$policy$ = { save_temporary_scope_as = policy_scope }
+	trigger_if = {
+		limit = {
+			international_organization_has_law = scope:law_scope
+			exists = "law_policy(scope:law_scope)"
+		}
+		custom_tooltip = {
+			text = league_law_step_tt
+			"law_policy(scope:law_scope)" = {
+				policy_level <= policy_level_upper_level
+				policy_level >= policy_level_lower_level
+			}
+		}
+	}
+	trigger_else = {
+		hidden_trigger = { always = yes }
+	}
+}
+
+league_needs_dikai = {
+	custom_tooltip = {
+		text = league_needs_dikai_tt
+		league_forbids_internal_wars = yes
+	}
+}
+
+league_needs_hegemon = {
+	custom_tooltip = {
+		text = league_needs_hegemon_tt
+		league_has_hegemon = yes
+	}
+}
+
+league_needs_defensive_calls = {
+	custom_tooltip = {
+		text = league_needs_defensive_calls_tt
+		league_allows_defensive_calls = yes
+	}
+}
+
+league_needs_cooperation = {
+	custom_tooltip = {
+		text = league_needs_cooperation_tt
+		league_allows_offensive_calls = yes
+	}
+}
+
+#################################################################
+# Wars. root = the league, scope:actor = caller, scope:recipient = callee, scope:target = the enemy
+#################################################################
+
+#P:A TODO No file can stop an ordinary alliance from calling a member against its own league
+# In this order: the overlord, the main league, the Symmachiai. Members who can't join the higher side stay neutral.
+# The league stays out of wars between members and out of wars of independence
+league_answers_call = {
+	custom_tooltip = {
+		text = league_answers_call_tt
+		scope:target ?= {
+			NOT = { is_member_of_international_organization = root }
+			NOT = { is_subject_or_below_of = scope:actor }
+		}
+		scope:actor ?= {
+			NOT = { is_subject_or_below_of = scope:target }
+		}
+		scope:recipient ?= {
+			NOT = { is_subject_or_below_of = scope:target }
+			# Nor when its overlord fights on the other side as an ally
+			NOT = { overlord ?= { is_at_war_with = scope:actor } }
+		}
+		trigger_if = {
+			limit = { international_organization_has_policy = policy:league_symmachia_foundation }
+			scope:recipient ?= {
+				NOT = {
+					any_international_organizations_member_of = {
+						this != root
+						international_organization_type = international_organization_type:league
+						has_member = scope:target
+					}
+				}
+			}
+		}
+	}
+}
+
+# this = a member of the Symmachia $league$. A stronger member shares another league with it, and that one comes first:
+# a main league, a Symmachia with more members, or the older membership of the two
+league_has_to_leave = {
+	save_temporary_scope_as = league_checked_country
+	$league$ = {
+		save_temporary_scope_as = league_checked
+		any_international_organization_member = {
+			this != scope:league_checked_country
+			country_strength > scope:league_checked_country.country_strength
+			any_international_organizations_member_of = {
+				this != scope:league_checked
+				international_organization_type = international_organization_type:league
+				has_member = scope:league_checked_country
+				save_temporary_scope_as = league_other
+				OR = {
+					NOT = { international_organization_has_policy = policy:league_symmachia_foundation }
+					total_members > scope:league_checked.total_members
+					AND = {
+						total_members = scope:league_checked.total_members
+						scope:league_checked_country = {
+							"years_in_international_organization(scope:league_checked)" <= "years_in_international_organization(scope:league_other)"
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+# this = a country. $symmachia$ = yes for its Symmachiai, no for its main league
+league_leads_league_in_crisis = {
+	save_temporary_scope_as = league_checked_country
+	any_international_organizations_member_of = {
+		international_organization_type = international_organization_type:league
+		has_variable = league_crisis_active
+		leader_country ?= scope:league_checked_country
+		league_is_symmachia = $symmachia$
+	}
+}
+
+league_is_symmachia = {
+	international_organization_has_policy = policy:league_symmachia_foundation
+}
+
+#################################################################
+# Asked on a location
+#################################################################
+
+# The assembly and the treasury need a town or a city
+league_city_is_town = {
+	NOT = { location_rank = location_rank:rural_settlement }
+}
+
+# Cities that hosted a league in history
+#P:A TODO Complete this list. Mykonos stands in for Delos, which has no location of its own
+league_city_is_historical = {
+	OR = {
+		this = location:thermos # Aetolian League
+		this = location:aigion # Achaean League
+		this = location:dodona # Epirote League
+		this = location:mykonos # Delian and Nesiotic League
+	}
+}
+
+# scope:actor can grant what scope:recipient wants for its vote. One part for each kind of request (league_new_request_effect)
+league_can_grant_request = {
+	trigger_if = {
+		limit = { scope:recipient = { var:league_request ?= flag:league_request_prestige } }
+		scope:actor = { prestige >= league_request_prestige_amount }
+	}
+	trigger_else = {
+		always = no
+	}
+}
+
+# Asked on a league: scope:actor has voted, and $country$ would still vote differently
+league_favour_would_help = {
+	resolution_is_active = resolution:policy_vote
+	custom_tooltip = {
+		text = league_favour_vote_first_tt
+		OR = {
+			AND = {
+				has_variable = io_law_target
+				has_voted_for = {
+					voter = scope:actor
+					resolution = resolution:policy_vote
+					vote = var:io_law_target
+				}
+			}
+			AND = {
+				has_variable = io_current_law
+				has_voted_for = {
+					voter = scope:actor
+					resolution = resolution:policy_vote
+					vote = var:io_current_law
+				}
+			}
+		}
+	}
+	custom_tooltip = {
+		text = league_favour_vote_locked_tt
+		NOT = { vote_is_locked = { voter = $country$ resolution = resolution:policy_vote } }
+	}
+}

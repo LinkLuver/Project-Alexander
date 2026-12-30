@@ -1,0 +1,219 @@
+﻿# Actions in a league's window
+
+# The leader of a Symmachia or Confederation without a rival picks one
+pa_pick_league_rival = {
+	type = internationalorganization
+	ai_tick = monthly
+	ai_tick_frequency = 3
+
+	automation_tick = never
+	automation_tick_frequency = 12
+
+	ai_prerequisite = {
+		any_international_organizations_member_of = {
+			international_organization_type = international_organization_type:league
+			leader_country ?= root
+			league_uses_rival = yes
+			league_has_rival = no
+		}
+	}
+
+	potential = {
+		scope:actor = {
+			any_international_organizations_member_of = {
+				international_organization_type = international_organization_type:league
+				leader_country ?= scope:actor
+				league_uses_rival = yes
+			}
+		}
+	}
+
+	allow = {
+	}
+
+	select_trigger = {
+		looking_for_a = international_organization
+		source = actor
+		target_flag = recipient
+		name = "choose_international_organization"
+		column = {
+			data = name
+		}
+		visible = {
+			international_organization_type = international_organization_type:league
+			leader_country ?= scope:actor
+			league_uses_rival = yes
+		}
+		enabled = {
+			custom_tooltip = {
+				text = league_rival_only_one_tt
+				league_has_rival = no
+			}
+		}
+	}
+
+	select_trigger = {
+		looking_for_a = country
+		target_flag = target
+		name = "pa_pick_league_rival_select"
+		none_available_msg_key = "pa_found_league_no_rivals"
+		interaction_source_list = {
+			scope:actor = {
+				every_country_in_diplomatic_range = {
+					limit = {
+						country_type = location
+						is_rebel_country = no
+					}
+					add_to_list = source
+				}
+			}
+		}
+		ai_interaction_source_list = {
+			scope:actor = {
+				save_scope_as = league_chooser
+				ordered_country_in_diplomatic_range = {
+					limit = {
+						this != scope:league_chooser
+						scope:league_chooser = { "opinion(prev)" < 0 }
+						any_owned_location = { region = scope:league_chooser.capital.region }
+						league_can_be_rival = { league = scope:recipient }
+					}
+					order_by = country_strength
+					max = 1
+					check_range_bounds = no
+					add_to_list = source
+				}
+			}
+		}
+		column = {
+			data = country_diplomacy_info
+		}
+		# As when the league is founded, only countries that can be the rival are listed
+		visible = {
+			this != scope:actor
+			league_can_be_rival = { league = scope:recipient }
+		}
+	}
+
+	effect = {
+		if = {
+			limit = {
+				exists = scope:recipient
+				exists = scope:target
+			}
+			custom_tooltip = {
+				text = pa_pick_league_rival_tt
+				scope:recipient = { set_variable = { name = league_rival value = scope:target } }
+			}
+		}
+	}
+
+	ai_will_do = {
+		add = 10
+	}
+}
+
+# The owner of the treasury's city decides how much of the league's income it keeps
+pa_skim_league_treasury = {
+	type = internationalorganization
+	show_message = no # the others only suspect it (opinion_league_suspected_thief)
+	ai_tick = monthly
+	ai_tick_frequency = 12
+
+	automation_tick = never
+	automation_tick_frequency = 12
+
+	ai_prerequisite = {
+		any_international_organizations_member_of = {
+			international_organization_type = international_organization_type:league
+			var:league_treasury_city ?= { owner ?= root }
+		}
+	}
+
+	potential = {
+		scope:actor = {
+			any_international_organizations_member_of = {
+				international_organization_type = international_organization_type:league
+				var:league_treasury_city ?= { owner ?= scope:actor }
+			}
+		}
+	}
+
+	allow = {
+	}
+
+	select_trigger = {
+		looking_for_a = international_organization
+		source = actor
+		target_flag = recipient
+		name = "choose_international_organization"
+		column = {
+			data = name
+		}
+		visible = {
+			international_organization_type = international_organization_type:league
+			var:league_treasury_city ?= { owner ?= scope:actor }
+		}
+	}
+
+	# In per cent of the league's monthly income
+	select_trigger = {
+		looking_for_a = value
+		target_flag = target_value
+		name = "pa_skim_league_treasury_select_share"
+		min = 0
+		max = 100
+		step = 5
+		default = {
+			value = 0
+			if = {
+				limit = {
+					exists = scope:recipient
+					scope:recipient = { has_variable = league_skim_share }
+				}
+				value = scope:recipient.var:league_skim_share
+			}
+		}
+		# The AI skims a quarter when it is short of gold, but not while it could unify the league
+		ai_override_value = {
+			value = 0
+			if = {
+				limit = {
+					scope:actor = {
+						OR = {
+							num_loans > 0
+							monthly_balance < 0
+						}
+					}
+					NOT = {
+						scope:recipient = {
+							leader_country ?= scope:actor
+							league_has_hegemon = yes
+						}
+					}
+				}
+				value = 25
+			}
+		}
+	}
+
+	effect = {
+		if = {
+			limit = {
+				exists = scope:recipient
+				exists = scope:target_value
+			}
+			custom_tooltip = {
+				text = pa_skim_league_treasury_tt
+				scope:recipient = {
+					set_variable = { name = league_skim_share value = scope:target_value }
+					set_variable = { name = league_skim_owner value = scope:actor }
+				}
+			}
+		}
+	}
+
+	ai_will_do = {
+		add = 10
+	}
+}
